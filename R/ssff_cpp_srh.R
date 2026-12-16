@@ -2,21 +2,27 @@
 ##'
 ##' Extracts F0 and a voiced/unvoiced decision using SRH (Drugman & Alwan 2011),
 ##' a two-pass harmonic-summation pitch estimator operating on the LPC residual.
-##' SRH is robust in noisy conditions and produces an integrated VAD decision. Audio
-##' is resampled to 16 kHz internally. The fixed 10 ms hop differs from RAPT/SWIPE,
-##' which honour the \code{windowShift} parameter.
+##' SRH is robust in noisy conditions and produces an integrated VAD decision.
+##' The computation is done by the \pkg{covarepr} package (a port of MATLAB
+##' COVAREP's \code{pitch_srh}); it requires covarepr. Audio is read at full
+##' bit depth, channel 1, and is not resampled here: covarepr resamples signals
+##' above 16 kHz internally and leaves lower rates (e.g. 8 kHz) untouched.
 ##'
 ##' @inheritParams trk_pitch_rapt
 ##'
 ##' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 ##'   \describe{
-##'     \item{\code{f0}}{REAL32, fundamental frequency in Hz, n_frames × 1.
-##'       Zero indicates unvoiced frames.}
-##'     \item{\code{vad}}{REAL32, voiced/unvoiced decision (0 = unvoiced, 1 = voiced),
-##'       n_frames × 1.}
+##'     \item{\code{f0}}{REAL64, fundamental frequency in Hz, n_frames x 1.
+##'       Zero indicates unvoiced frames (SRH F0 estimate times the voicing decision).}
+##'     \item{\code{vad}}{REAL64, voiced/unvoiced decision (0 = unvoiced, 1 = voiced).}
+##'     \item{\code{srh}}{REAL64, SRH value (strength of the harmonic evidence).}
 ##'   }
-##'   Frame rate: 100 Hz (fixed 10 ms hop).
+##'   Frame rate: \code{1000 / windowShift} Hz. Frames are 100 ms long; the
+##'   first frame is centred 0.05 s into the analysed window, so
+##'   \code{start_time = beginTime + 0.05}.
 ##'   If \code{toFile = TRUE}: integer count of files written, returned invisibly.
+##'   A file that fails (unreadable, shorter than 100 ms, ...) gives a warning and
+##'   \code{NULL} (or \code{FALSE} counted as not written); other files still run.
 ##'
 ##' @usage trk_pitch_srh(
 ##'   listOfFiles,
@@ -24,6 +30,7 @@
 ##'   endTime = 0,
 ##'   minF = 50,
 ##'   maxF = 500,
+##'   windowShift = 10,
 ##'   toFile = FALSE,
 ##'   explicitExt = "srh",
 ##'   outputDirectory = NULL,
@@ -31,8 +38,9 @@
 ##' )
 ##' @param beginTime Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP function conventions, unlike [read_audio()] which uses `begin`/`end`.
 ##' @param endTime The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.
-##' @param minF Numeric. Minimum F0 in Hz for the internal pitch estimator. Lower values allow lower-pitched voices but may increase false positives. Default 40.0 Hz.
-##' @param maxF Numeric. Maximum F0 in Hz to treat as voiced. Default 400 Hz (speech). Must be <= 2093.75 Hz (model maximum; C7). For music, use 2093.75.
+##' @param minF Numeric. Lowest F0 to consider in Hz. Default 50.
+##' @param maxF Numeric. Highest F0 to consider in Hz. Default 500.
+##' @param windowShift Frame shift in ms. Default 10.
 ##' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the count written. If \code{FALSE}, return an \code{AsspDataObj} (single file only). Default \code{FALSE}.
 ##' @param explicitExt By default, a character "d" will be prepended to the file name suffix when writing the output to file. The user can also specify an explicit extension which will be used instead.
 ##' @param outputDirectory The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.
@@ -54,13 +62,23 @@ trk_pitch_srh <- function(listOfFiles,
                     endTime = 0.0,
                     minF = 50,
                     maxF = 500,
+                    windowShift = 10,
                     toFile = FALSE,
                     explicitExt = "srh",
                     outputDirectory = NULL,
                     verbose = TRUE) {
 
+  .require_covarepr("trk_pitch_srh")
+
   if (is.null(listOfFiles) || length(listOfFiles) == 0) {
     cli::cli_abort("No input files specified in {.arg listOfFiles}")
+  }
+  if (!is.numeric(minF) || !is.numeric(maxF) || length(minF) != 1L || length(maxF) != 1L ||
+      !(minF > 0) || !(maxF > minF)) {
+    cli::cli_abort("{.arg minF} and {.arg maxF} must be single numbers with 0 < minF < maxF.")
+  }
+  if (!is.numeric(windowShift) || length(windowShift) != 1L || !is.finite(windowShift) || windowShift <= 0) {
+    cli::cli_abort("{.arg windowShift} must be a single positive number (ms).")
   }
 
   listOfFiles <- fast_strip_file_protocol(listOfFiles)
@@ -76,11 +94,9 @@ trk_pitch_srh <- function(listOfFiles,
   }
 
   n_files <- length(listOfFiles)
-  .warn_if_lossy_input(listOfFiles)
 
   beginTime <- if (is.null(beginTime)) 0.0 else beginTime
   endTime <- if (is.null(endTime)) 0.0 else endTime
-
   if (length(beginTime) == 1) beginTime <- rep(beginTime, n_files)
   if (length(endTime) == 1) endTime <- rep(endTime, n_files)
 
@@ -98,61 +114,46 @@ trk_pitch_srh <- function(listOfFiles,
     )
   }
 
-  # SRH works at 16 kHz internally
-  target_sr <- 16000L
-
   for (i in seq_len(n_files)) {
     file_path <- listOfFiles[i]
-    bt <- beginTime[i]
-    et <- endTime[i]
 
-    results[[i]] <- tryCatch({
-      # Load audio via av, resample to 16 kHz
-      invisible(utils::capture.output(
-        audio_data <- av::read_audio_bin(
-          audio = file_path,
-          start_time = if (bt > 0) bt else NULL,
-          end_time = if (et > 0) et else NULL,
-          channels = 1,
-          sample_rate = target_sr
-        ),
-        type = "message"
-      ))
+    # One bad file (unreadable, < 100 ms, empty window) must not stop the batch.
+    results[i] <- list(tryCatch({
+      w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = "trk_pitch_srh")
+      srh <- .cvp_call(
+        covarepr::cvp_pitch_srh(w$x, w$fs, f0min = minF, f0max = maxF, hopsize = windowShift),
+        fn = "trk_pitch_srh", file = file_path, fs = w$fs
+      )
+      n_frames <- length(srh$F0s)
+      if (n_frames == 0L) {
+        cli::cli_abort("SRH returned no frames.")
+      }
+      out_obj <- list(
+        f0  = matrix(as.numeric(srh$F0s) * as.numeric(srh$VUVDecisions), ncol = 1),
+        vad = matrix(as.numeric(srh$VUVDecisions), ncol = 1),
+        srh = matrix(as.numeric(srh$SRHVal), ncol = 1)
+      )
+      attr(out_obj, "trackFormats") <- rep("REAL64", 3L)
+      attr(out_obj, "sampleRate")   <- 1000 / windowShift
+      attr(out_obj, "origFreq")     <- as.numeric(w$fs)
+      attr(out_obj, "startTime")    <- as.numeric(beginTime[i]) + as.numeric(srh$time[1])
+      attr(out_obj, "startRecord")  <- 1L
+      attr(out_obj, "endRecord")    <- as.integer(n_frames)
+      attr(out_obj, "fileInfo")     <- c(20L, 2L)
+      class(out_obj) <- "AsspDataObj"
 
-      audio_vec <- as.numeric(audio_data)
-      edge <- as.integer(round(c(minF, maxF)))
-      srh_result <- srh_variant_cpp(audio_vec, target_sr, edge)
-
-      n_frames <- length(srh_result$f0)
-      if (n_frames == 0) {
-        cli::cli_warn("SRH returned empty result for {.file {basename(file_path)}}")
-        if (toFile) FALSE else NULL
+      if (toFile) {
+        out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
+        write_ssff(out_obj, out_file)
+        TRUE
       } else {
-        out_obj <- list(
-          f0  = matrix(srh_result$f0, ncol = 1),
-          vad = matrix(as.numeric(srh_result$vad), ncol = 1)
-        )
-        attr(out_obj, "trackFormats") <- c("REAL32", "REAL32")
-        attr(out_obj, "sampleRate")   <- 100
-        attr(out_obj, "origFreq")     <- as.numeric(target_sr)
-        attr(out_obj, "startTime")    <- 0.0
-        attr(out_obj, "startRecord")  <- 1L
-        attr(out_obj, "endRecord")    <- as.integer(n_frames)
-        attr(out_obj, "fileInfo")     <- c(20L, 2L)
-        class(out_obj) <- "AsspDataObj"
-
-        if (toFile) {
-          out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
-          write.AsspDataObj(out_obj, out_file)
-          TRUE
-        } else {
-          out_obj
-        }
+        out_obj
       }
     }, error = function(e) {
-      cli::cli_warn("Error processing {.file {basename(file_path)}}: {conditionMessage(e)}")
+      cli::cli_warn(c("{.fn trk_pitch_srh}: {.file {basename(file_path)}} skipped.",
+                      "x" = "{conditionMessage(e)}"))
       if (toFile) FALSE else NULL
-    })
+    }))
 
     if (verbose && n_files > 1) {
       cli::cli_progress_update()
@@ -169,18 +170,13 @@ trk_pitch_srh <- function(listOfFiles,
       cli::cli_inform("Successfully processed {n_success} of {n_files} file{?s}")
     }
     return(invisible(n_success))
-  } else {
-    results <- results[!sapply(results, is.null)]
-    if (length(results) == 1) {
-      return(results[[1]])
-    } else {
-      return(results)
-    }
   }
+  # Failed files stay as NULL entries so positions match listOfFiles.
+  if (n_files == 1) results[[1]] else results
 }
 
 attr(trk_pitch_srh, "ext") <- "srh"
-attr(trk_pitch_srh, "tracks") <- c("f0", "vad")
+attr(trk_pitch_srh, "tracks") <- c("f0", "vad", "srh")
 attr(trk_pitch_srh, "outputType") <- "SSFF"
 attr(trk_pitch_srh, "nativeFiletypes") <- c("wav", "flac", "mp3", "mp4", "mkv", "avi")
 attr(trk_pitch_srh, "suggestCaching") <- FALSE

@@ -10,6 +10,7 @@ trk_pitch_srh(
   endTime = 0,
   minF = 50,
   maxF = 500,
+  windowShift = 10,
   toFile = FALSE,
   explicitExt = "srh",
   outputDirectory = NULL,
@@ -24,9 +25,11 @@ trk_pitch_srh(
 
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
-\item{minF}{Numeric. Minimum F0 in Hz for the internal pitch estimator. Lower values allow lower-pitched voices but may increase false positives. Default 40.0 Hz.}
+\item{minF}{Numeric. Lowest F0 to consider in Hz. Default 50.}
 
-\item{maxF}{Numeric. Maximum F0 in Hz to treat as voiced. Default 400 Hz (speech). Must be <= 2093.75 Hz (model maximum; C7). For music, use 2093.75.}
+\item{maxF}{Numeric. Highest F0 to consider in Hz. Default 500.}
+
+\item{windowShift}{Frame shift in ms. Default 10.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written. If \code{FALSE}, return an \code{AsspDataObj} (single file only). Default \code{FALSE}.}
 
@@ -39,20 +42,26 @@ trk_pitch_srh(
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{f0}}{REAL32, fundamental frequency in Hz, n_frames × 1.
-Zero indicates unvoiced frames.}
-\item{\code{vad}}{REAL32, voiced/unvoiced decision (0 = unvoiced, 1 = voiced),
-n_frames × 1.}
+\item{\code{f0}}{REAL64, fundamental frequency in Hz, n_frames x 1.
+Zero indicates unvoiced frames (SRH F0 estimate times the voicing decision).}
+\item{\code{vad}}{REAL64, voiced/unvoiced decision (0 = unvoiced, 1 = voiced).}
+\item{\code{srh}}{REAL64, SRH value (strength of the harmonic evidence).}
 }
-Frame rate: 100 Hz (fixed 10 ms hop).
+Frame rate: \code{1000 / windowShift} Hz. Frames are 100 ms long; the
+first frame is centred 0.05 s into the analysed window, so
+\code{start_time = beginTime + 0.05}.
 If \code{toFile = TRUE}: integer count of files written, returned invisibly.
+A file that fails (unreadable, shorter than 100 ms, ...) gives a warning and
+\code{NULL} (or \code{FALSE} counted as not written); other files still run.
 }
 \description{
 Extracts F0 and a voiced/unvoiced decision using SRH (Drugman & Alwan 2011),
 a two-pass harmonic-summation pitch estimator operating on the LPC residual.
-SRH is robust in noisy conditions and produces an integrated VAD decision. Audio
-is resampled to 16 kHz internally. The fixed 10 ms hop differs from RAPT/SWIPE,
-which honour the \code{windowShift} parameter.
+SRH is robust in noisy conditions and produces an integrated VAD decision.
+The computation is done by the \pkg{covarepr} package (a port of MATLAB
+COVAREP's \code{pitch_srh}); it requires covarepr. Audio is read at full
+bit depth, channel 1, and is not resampled here: covarepr resamples signals
+above 16 kHz internally and leaves lower rates (e.g. 8 kHz) untouched.
 }
 \examples{
 \dontrun{
