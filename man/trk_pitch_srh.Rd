@@ -21,7 +21,7 @@ trk_pitch_srh(
 \item{listOfFiles}{Character vector of audio file paths. Any format supported by
 \pkg{av} is accepted; non-native inputs are transcoded automatically.}
 
-\item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
+\item{beginTime}{Start time for the extracted portion in seconds. Default 0 (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
 
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
@@ -48,8 +48,9 @@ Zero indicates unvoiced frames (SRH F0 estimate times the voicing decision).}
 \item{\code{srh}}{REAL64, SRH value (strength of the harmonic evidence).}
 }
 Frame rate: \code{1000 / windowShift} Hz. Frames are 100 ms long; the
-first frame is centred 0.05 s into the analysed window, so
-\code{start_time = beginTime + 0.05}.
+first frame is centred \code{time[1]} seconds into the analysed window
+(0.05 s for the default settings), so
+\code{start_time = beginTime + time[1]}.
 If \code{toFile = TRUE}: integer count of files written, returned invisibly.
 A file that fails (unreadable, shorter than 100 ms, ...) gives a warning and
 \code{NULL} (or \code{FALSE} counted as not written); other files still run.
@@ -62,6 +63,17 @@ The computation is done by the \pkg{covarepr} package (a port of MATLAB
 COVAREP's \code{pitch_srh}); it requires covarepr. Audio is read at full
 bit depth, channel 1, and is not resampled here: covarepr resamples signals
 above 16 kHz internally and leaves lower rates (e.g. 8 kHz) untouched.
+}
+\details{
+The wrapper does \emph{not} correct signal polarity. MATLAB COVAREP's
+pipeline runs SRH on \code{polarity * x}; for a recording that may be
+inverted, call \code{\link{lst_polarity}} first and invert the input if it
+returns -1.
+
+A signal without voiced frames (silence, noise) gives a warning
+("no voiced frames") and a valid all-unvoiced object. A file that cannot be
+analysed gives a warning and \code{NULL} in its slot; in multi-file results
+slots keep the position of \code{listOfFiles}.
 }
 \examples{
 \dontrun{

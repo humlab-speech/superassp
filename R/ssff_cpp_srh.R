@@ -18,11 +18,23 @@
 ##'     \item{\code{srh}}{REAL64, SRH value (strength of the harmonic evidence).}
 ##'   }
 ##'   Frame rate: \code{1000 / windowShift} Hz. Frames are 100 ms long; the
-##'   first frame is centred 0.05 s into the analysed window, so
-##'   \code{start_time = beginTime + 0.05}.
+##'   first frame is centred \code{time[1]} seconds into the analysed window
+##'   (0.05 s for the default settings), so
+##'   \code{start_time = beginTime + time[1]}.
 ##'   If \code{toFile = TRUE}: integer count of files written, returned invisibly.
 ##'   A file that fails (unreadable, shorter than 100 ms, ...) gives a warning and
 ##'   \code{NULL} (or \code{FALSE} counted as not written); other files still run.
+##'
+##' @details
+##' The wrapper does \emph{not} correct signal polarity. MATLAB COVAREP's
+##' pipeline runs SRH on \code{polarity * x}; for a recording that may be
+##' inverted, call \code{\link{lst_polarity}} first and invert the input if it
+##' returns -1.
+##'
+##' A signal without voiced frames (silence, noise) gives a warning
+##' ("no voiced frames") and a valid all-unvoiced object. A file that cannot be
+##' analysed gives a warning and \code{NULL} in its slot; in multi-file results
+##' slots keep the position of \code{listOfFiles}.
 ##'
 ##' @usage trk_pitch_srh(
 ##'   listOfFiles,
@@ -36,7 +48,7 @@
 ##'   outputDirectory = NULL,
 ##'   verbose = TRUE
 ##' )
-##' @param beginTime Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP function conventions, unlike [read_audio()] which uses `begin`/`end`.
+##' @param beginTime Start time for the extracted portion in seconds. Default 0 (beginning of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP function conventions, unlike [read_audio()] which uses `begin`/`end`.
 ##' @param endTime The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.
 ##' @param minF Numeric. Lowest F0 to consider in Hz. Default 50.
 ##' @param maxF Numeric. Highest F0 to consider in Hz. Default 500.
@@ -127,6 +139,9 @@ trk_pitch_srh <- function(listOfFiles,
       n_frames <- length(srh$F0s)
       if (n_frames == 0L) {
         cli::cli_abort("SRH returned no frames.")
+      }
+      if (!any(srh$VUVDecisions == 1, na.rm = TRUE)) {
+        cli::cli_warn("{.fn trk_pitch_srh}: no voiced frames in {.file {basename(file_path)}}.")
       }
       out_obj <- list(
         f0  = matrix(as.numeric(srh$F0s) * as.numeric(srh$VUVDecisions), ncol = 1),

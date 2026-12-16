@@ -39,6 +39,10 @@ srh_golden_input <- function(id, env = parent.frame()) {
   withr::defer(unlink(f), envir = env)
   list(file = f, begin = 0, end = 0)
 }
+# Mute only the expected informational warnings (unvoiced input, untabulated rate).
+srh_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
+  if (grepl("no voiced frames|no tabulated filter", conditionMessage(w))) invokeRestart("muffleWarning")
+})
 srh_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "superassp")
 
 test_that("trk_pitch_srh == direct covarepr call on the loader output (a)", {
@@ -48,9 +52,9 @@ test_that("trk_pitch_srh == direct covarepr call on the loader output (a)", {
     s <- srh_case_source(id)
     expect_true(file.exists(s$file), info = paste("input not found for", id))
     if (!file.exists(s$file)) next
-    w <- suppressWarnings(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
-    d <- suppressWarnings(covarepr::cvp_pitch_srh(w$x, w$fs, 50, 500, 10))
-    got <- suppressWarnings(trk_pitch_srh(s$file, s$begin, s$end, verbose = FALSE))
+    w <- .cvp_load_wave(s$file, s$begin, s$end, fn = "t")
+    d <- srh_quiet(covarepr::cvp_pitch_srh(w$x, w$fs, 50, 500, 10))
+    got <- srh_quiet(trk_pitch_srh(s$file, s$begin, s$end, verbose = FALSE))
     expect_identical(as.numeric(got$f0), as.numeric(d$F0s * d$VUVDecisions), info = id)
     expect_identical(as.numeric(got$vad), as.numeric(d$VUVDecisions), info = id)
     expect_identical(as.numeric(got$srh), as.numeric(d$SRHVal), info = id)
@@ -64,7 +68,7 @@ test_that("trk_pitch_srh matches MATLAB COVAREP: F0/VUV exact, SRHVal within bou
     inp <- srh_golden_input(id)
     expect_false(is.null(inp), info = paste("input not found for", id))
     if (is.null(inp)) next
-    got <- suppressWarnings(trk_pitch_srh(inp$file, inp$begin, inp$end, verbose = FALSE))
+    got <- srh_quiet(trk_pitch_srh(inp$file, inp$begin, inp$end, verbose = FALSE))
     vuv <- read_golden(id, "srh_VUV")
     expect_parity(as.numeric(got$vad), vuv, rel = 0, abs = 0, label = paste(id, "VUV"))
     expect_parity(as.numeric(got$f0), read_golden(id, "srh_F0s") * vuv, rel = 0, abs = 0,
@@ -79,7 +83,7 @@ test_that("frame times: startTime = beginTime + first frame centre, rate = 1000/
   for (id in srh_cases()) {
     inp <- srh_golden_input(id)
     if (is.null(inp)) next
-    got <- suppressWarnings(trk_pitch_srh(inp$file, inp$begin, inp$end, verbose = FALSE))
+    got <- srh_quiet(trk_pitch_srh(inp$file, inp$begin, inp$end, verbose = FALSE))
     tm <- read_golden(id, "srh_time")
     expect_equal(start_time(got), inp$begin + tm[1], tolerance = 1e-12, info = id)
     expect_equal(sample_rate(got), 100, info = id)
@@ -152,10 +156,16 @@ test_that("failures warn and the batch continues (e)", {
   expect_s3_class(r2[[1]], "AsspDataObj")
   expect_null(r2[[2]])
   # silence: must not crash; yields a result with no voiced frames (or a warned skip)
-  r3 <- suppressWarnings(trk_pitch_srh(c(silent, good), verbose = FALSE))
+  expect_warning(r3 <- trk_pitch_srh(c(silent, good), verbose = FALSE), "no voiced frames")
   expect_length(r3, 2L)
+  expect_s3_class(r3[[1]], "AsspDataObj")
+  expect_true(all(r3[[1]]$vad == 0))
+  expect_true(all(r3[[1]]$f0 == 0))
   expect_s3_class(r3[[2]], "AsspDataObj")
-  if (!is.null(r3[[1]])) expect_true(all(r3[[1]]$vad == 0))
+  # multi-file results keep one slot per input, NULL for failures
+  r4 <- suppressWarnings(trk_pitch_srh(c(short, good, short), verbose = FALSE))
+  expect_length(r4, 3L)
+  expect_identical(vapply(r4, is.null, NA), c(TRUE, FALSE, TRUE))
   # toFile counts only successes
   out <- tempfile(); dir.create(out); on.exit(unlink(out, recursive = TRUE), add = TRUE)
   fs <- file.path(out, c("short.wav", "good.wav"))
@@ -166,7 +176,7 @@ test_that("failures warn and the batch continues (e)", {
   expect_false(file.exists(file.path(out, "short.srh")))
 })
 
-test_that("untabulated rate (12 kHz) warns once per file", {
+test_that("12 kHz input works and raises no untabulated-rate warning (covarepr SRH has none)", {
   skip_if_not_installed("covarepr")
   s <- srh_case_source("vowel_12k")
   skip_if(!file.exists(s$file), "input not found")
@@ -176,9 +186,12 @@ test_that("untabulated rate (12 kHz) warns once per file", {
   run <- function() withCallingHandlers(
     trk_pitch_srh(f, verbose = FALSE),
     warning = function(w) { msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning") })
-  r <- run(); run()
+  hit <- function() sum(grepl("parity with MATLAB COVAREP is not established", msgs, ignore.case = TRUE))
+  r <- run()
   expect_s3_class(r, "AsspDataObj")
-  expect_lte(sum(grepl("parity with MATLAB COVAREP is not established", msgs, ignore.case = TRUE)), 1L)
+  run()
+  expect_equal(length(msgs), 0L)
+  expect_equal(hit(), 0L)
 })
 
 test_that("toFile = TRUE round-trips through read_ssff (f)", {
