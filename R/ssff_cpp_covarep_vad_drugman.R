@@ -4,6 +4,9 @@
 #' independent ANN classifiers (MFCC-based, Sadjadi pitch-related, and CPP/SRH
 #' features) combined by geometric mean \insertCite{Drugman2016VAD}{superassp}.
 #' Suitable for pre-filtering frames before pitch or voice quality analysis.
+#' The computation is done by the \pkg{covarepr} package (a port of MATLAB
+#' COVAREP's \code{VAD_Drugman}); it requires covarepr. Audio is read at full bit
+#' depth, channel 1.
 #'
 #' @inheritParams trk_acf
 #' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the
@@ -13,19 +16,29 @@
 #'
 #' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 #'   \describe{
-#'     \item{\code{vad_final}}{FLOAT, ensemble voicing posterior (geometric mean of
-#'       three branches), 0–1, n_frames × 1. Recommended for downstream use.}
-#'     \item{\code{vad_mfcc}}{FLOAT, MFCC-branch posterior, 0–1, n_frames × 1.}
-#'     \item{\code{vad_sadjadi}}{FLOAT, Sadjadi pitch-feature posterior, 0–1, n_frames × 1.}
-#'     \item{\code{vad_new}}{FLOAT, CPP/SRH-feature posterior, 0–1, n_frames × 1.}
+#'     \item{\code{vad_final}}{REAL64, ensemble voicing posterior (geometric mean of
+#'       three branches), 0-1, n_frames x 1. Recommended for downstream use.}
+#'     \item{\code{vad_mfcc}}{REAL64, MFCC-branch posterior, 0-1, n_frames x 1.}
+#'     \item{\code{vad_sadjadi}}{REAL64, Sadjadi pitch-feature posterior, 0-1, n_frames x 1.}
+#'     \item{\code{vad_new}}{REAL64, CPP/SRH-feature posterior, 0-1, n_frames x 1.}
 #'   }
-#'   Frame rate: 200 Hz (5 ms hop, interpolated from 10 ms internal hop).
-#'   If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+#'   Frame rate: 100 Hz (10 ms hop, covarepr's own frame grid; the frames are not
+#'   interpolated). The first frame is at \code{beginTime + t[1]} (about 0.015 s: the
+#'   centre of the first 30 ms window), so \code{start_time} carries that offset.
+#'   The object also carries \code{origFreq}, the sample rate of the audio file.
+#'   If \code{toFile = TRUE}: the number of files written, invisibly.
+#'   A file that fails (unreadable, shorter than about 0.1 s, digitally silent)
+#'   gives a warning and \code{NULL} (\code{FALSE} when writing); the batch continues.
 #'
 #' @details
-#' Audio is resampled to 16 kHz internally. A threshold of 0.5 on \code{vad_final}
-#' gives a reasonable binary voiced/unvoiced decision; 0.7 is more conservative.
-#' Each branch applies an 11-frame median filter to the posterior before combination.
+#' covarepr resamples to 16 kHz internally (no resampling is done here), and the
+#' wrapper passes the signal to it at full amplitude (no normalisation). A threshold
+#' of 0.5 on \code{vad_final} gives a reasonable binary voiced/unvoiced decision; 0.7
+#' is more conservative. The ANN weights are those of COVAREP, bundled in covarepr.
+#' Signals shorter than a few hundred samples (below one 30 ms frame, or too short
+#' for the CPP feature) make covarepr error, so the file is skipped with a warning.
+#' A digitally silent signal gives \code{NaN} posteriors in covarepr (as in MATLAB);
+#' the file is then skipped with a warning.
 #'
 #' @references \insertAllCited{}
 #' @examples
@@ -57,113 +70,46 @@ trk_covarep_vad_drugman <- function(listOfFiles,
                                     outputDirectory = NULL,
                                     verbose = TRUE) {
 
-  nFiles <- length(listOfFiles)
-  .warn_if_lossy_input(listOfFiles)
+  .require_covarepr("trk_covarep_vad_drugman")
+  fn <- "trk_covarep_vad_drugman"
 
-  # Handle time parameters
-  beginTime <- if (is.null(beginTime)) 0.0 else beginTime
-  endTime <- if (is.null(endTime)) 0.0 else endTime
-  beginTime <- fast_recycle_times(beginTime, nFiles)
-  endTime <- fast_recycle_times(endTime, nFiles)
-
-  # Process each file
-  externalRes <- vector("list", nFiles)
-
-  for (idx in seq_len(nFiles)) {
-    if (verbose) {
-      cli::cli_progress_step("Processing {.file {basename(listOfFiles[idx])}} ({idx}/{nFiles})")
-    }
-
-    # Load audio
-    audio_data <- av::read_audio_bin(
-      listOfFiles[[idx]],
-      channels = 1,
-      start_time = if (beginTime[idx] > 0) beginTime[idx] else NULL,
-      end_time = if (endTime[idx] > 0) endTime[idx] else NULL
-    )
-
-    fs_orig <- attr(audio_data, "sample_rate")
-    wave_orig <- as.numeric(audio_data)
-
-    # Normalize
-    max_abs <- max(abs(wave_orig))
-    if (max_abs > 1) {
-      wave <- wave_orig / max_abs
-    } else {
-      wave <- wave_orig
-    }
-
-    # Resample to 16kHz if needed
-    if (fs_orig != 16000) {
-      wave <- .vad_resample_linear(wave, fs_orig, 16000)
-      fs <- 16000L
-    } else {
-      fs <- fs_orig
-    }
-
-    # Run VAD algorithm
-    vad_result <- .vad_drugman_analysis(wave, fs)
-
-    # Interpolate to 5ms grid for output
-    # Original output is 10ms, interpolate to 5ms
-    n_frames_out <- length(vad_result$t) * 2 - 1
-    t_interp <- seq(vad_result$t[1], vad_result$t[length(vad_result$t)],
-                    length.out = n_frames_out)
-
-    vad_final <- stats::approx(vad_result$t, vad_result$outs_final,
-                               xout = t_interp, method = "linear", rule = 2)$y
-    vad_mfcc <- stats::approx(vad_result$t, vad_result$outs_mfcc,
-                              xout = t_interp, method = "linear", rule = 2)$y
-    vad_sadjadi <- stats::approx(vad_result$t, vad_result$outs_sadjadi,
-                                 xout = t_interp, method = "linear", rule = 2)$y
-    vad_new <- stats::approx(vad_result$t, vad_result$outs_new,
-                             xout = t_interp, method = "linear", rule = 2)$y
-
-    # Fix NAs and bounds
-    vad_final[is.na(vad_final)] <- 0
-    vad_mfcc[is.na(vad_mfcc)] <- 0
-    vad_sadjadi[is.na(vad_sadjadi)] <- 0
-    vad_new[is.na(vad_new)] <- 0
-
-    # Convert to AsspDataObj
-    assp_obj <- list(
-      vad_final = vad_final,
-      vad_mfcc = vad_mfcc,
-      vad_sadjadi = vad_sadjadi,
-      vad_new = vad_new
-    )
-
-    class(assp_obj) <- "AsspDataObj"
-    attr(assp_obj, "sampleRate") <- fs_orig
-    attr(assp_obj, "startTime") <- as.numeric(beginTime[idx])
-    attr(assp_obj, "startRecord") <- 1L
-    attr(assp_obj, "endRecord") <- n_frames_out
-    attr(assp_obj, "trackFormats") <- rep("FLOAT", 4)
-
-    if (toFile) {
-      out_dir <- if (is.null(outputDirectory)) dirname(listOfFiles[[idx]]) else outputDirectory
-      out_file <- file.path(
-        out_dir,
-        paste0(tools::file_path_sans_ext(basename(listOfFiles[[idx]])), ".", explicitExt)
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
+      r <- .cvp_call(covarepr::cvp_vad_drugman(w$x, w$fs), fn = fn, file = file, fs = w$fs)
+      if (length(r$t) == 0L || all(is.nan(r$Outs_Final))) {
+        cli::cli_abort("no speech-activity frames (the signal is digitally silent or too short).")
+      }
+      col <- function(v) matrix(as.numeric(v), ncol = 1L)
+      out_obj <- list(
+        vad_final   = col(r$Outs_Final),
+        vad_mfcc    = col(r$Outs_MFCC),
+        vad_sadjadi = col(r$Outs_Sadjadi),
+        vad_new     = col(r$Outs_New)
       )
-      write.AsspDataObj(assp_obj, out_file)
-      externalRes[[idx]] <- out_file
-    } else {
-      externalRes[[idx]] <- assp_obj
+      attr(out_obj, "trackFormats") <- rep("REAL64", 4L)
+      attr(out_obj, "sampleRate")   <- if (length(r$t) > 1L) 1 / stats::median(diff(r$t)) else 100
+      attr(out_obj, "origFreq")     <- as.numeric(w$fs)
+      attr(out_obj, "startTime")    <- as.numeric(begin) + as.numeric(r$t[1L])
+      attr(out_obj, "startRecord")  <- 1L
+      attr(out_obj, "endRecord")    <- length(r$t)
+      attr(out_obj, "fileInfo")     <- c(20L, 2L)
+      class(out_obj) <- "AsspDataObj"
+      out_obj
     }
-  }
-
-  if (verbose) {
-    cli::cli_progress_done()
-  }
-
-  # Return results
-  if (toFile) {
-    invisible(unlist(externalRes))
-  } else {
-    if (nFiles == 1) externalRes[[1]] else externalRes
-  }
+  )
 }
+
+# Set function attributes
+attr(trk_covarep_vad_drugman, "ext") <- "cvd"
+attr(trk_covarep_vad_drugman, "tracks") <- c("vad_final", "vad_mfcc", "vad_sadjadi", "vad_new")
+attr(trk_covarep_vad_drugman, "outputType") <- "SSFF"
+attr(trk_covarep_vad_drugman, "nativeFiletypes") <- character()
+
+# ---- Legacy R implementation (no longer used by trk_covarep_vad_drugman) ----
+# Kept only because tests/testthat/test-vad-polarity-helpers-equiv.R still pins it; deleted in Task 11
+# of the covarepr migration together with that test and inst/extdata/covarep_vad_models.
 
 # Internal: VAD Drugman analysis
 .vad_drugman_analysis <- function(wave, fs) {
@@ -635,8 +581,3 @@ trk_covarep_vad_drugman <- function(listOfFiles,
        srh2 = log10(pmax(srh2, .Machine$double.eps)))
 }
 
-# Set function attributes
-attr(trk_covarep_vad_drugman, "ext") <- "cvd"
-attr(trk_covarep_vad_drugman, "tracks") <- c("vad_final", "vad_mfcc", "vad_sadjadi", "vad_new")
-attr(trk_covarep_vad_drugman, "outputType") <- "SSFF"
-attr(trk_covarep_vad_drugman, "nativeFiletypes") <- character()
