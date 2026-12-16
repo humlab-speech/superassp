@@ -14,6 +14,7 @@
 #   old|new  run every in-scope function over every case with that library -> <out_dir>/res_<tag>.rds
 #   metrics  compare both result sets with the goldens -> <out_dir>/tables.md, metrics.rds
 #   timing   bench::mark, single thread, 4 s file, one process per library -> <out_dir>/timing_<tag>.rds
+# MATLAB: set the MATLAB env var to the matlab binary (default is this machine's R2025b path); covarep checkout expected at <root>/../covarep.
 # <lib_old>/<lib_new> are libraries holding superassp 3.3.1 (git 4f562d52) and this worktree (R CMD INSTALL
 # from `git archive`, so objects are -O2, not the -O0 of devtools::load_all()).
 args <- commandArgs(trailingOnly = TRUE)
@@ -178,8 +179,8 @@ if (stage == "timing") {
     if (file.exists(file.path(out, paste0("timing_", tag, ".rds"))) && !nzchar(Sys.getenv("RETIME"))) next  # RETIME=1 forces
     f <- file.path(out, paste0("timing_", tag, ".R"))
     writeLines(c(
-      sprintf(".libPaths(c('%s', .libPaths())); suppressMessages(library(superassp, lib.loc = '%s'))", lib, lib),
       "Sys.setenv(OMP_NUM_THREADS = '1', OPENBLAS_NUM_THREADS = '1', VECLIB_MAXIMUM_THREADS = '1'); options(mc.cores = 1L)",
+      sprintf(".libPaths(c('%s', .libPaths())); suppressMessages(library(superassp, lib.loc = '%s'))", lib, lib),
       sprintf("wav <- '%s'", sample_a1),
       "fns <- c('lst_polarity','trk_pitch_srh','lst_covarep_gci_sedreams','trk_covarep_iaif','lst_covarep_vq','trk_covarep_vq_gci',",
       "         'trk_peakslope','trk_covarep_creak','trk_covarep_vad_drugman','trk_formant_cgdzp','trk_hmpd','trk_covarep_env_te')",
@@ -428,7 +429,7 @@ if (!is.null(fld)) {
 tm <- function(tag) { f <- file.path(out, paste0("timing_", tag, ".rds")); if (file.exists(f)) readRDS(f) }
 to <- tm("old"); tn <- tm("new")
 if (!is.null(to) && !is.null(tn)) {
-  H("timing (4 s a1.wav, 44.1 kHz, single thread, installed -O2; median seconds; 7 timed runs after 1 warm-up, except trk_hmpd: one timed run for new, 7 for old)")
+  H("timing (4 s a1.wav, 44.1 kHz, single thread, installed -O2; median seconds; 7 timed runs after 1 warm-up, except trk_hmpd: one timed run for both old and new)")
   m <- merge(to[, c("fn", "median_s")], tn[, c("fn", "median_s", "timer")], by = "fn", suffixes = c("_old", "_new"))
   m <- m[match(to$fn, m$fn), ]
   md <- c(md, "| function | old s | new s | new/old | timer |", "|---|---|---|---|---|",
