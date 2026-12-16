@@ -26,8 +26,7 @@ covarepr_available <- function() {
 #' How to decode a file at full resolution.
 #'
 #' `read_audio()` (ASSP reader) is exact only for integer PCM at 16 or 32 bits;
-#' it narrows 24-bit PCM to 16 bits, and the native/av readers treat float and
-#' compressed containers differently. Those go through `av::read_audio_bin()`,
+#' it narrows 24-bit PCM to 16 bits, and float / compressed containers differ. Those go through `av::read_audio_bin()`,
 #' which always yields left-justified int32 (scale 2^31).
 #' @return `list(route = "assp" | "av", bits = integer)`
 #' @keywords internal
@@ -36,7 +35,9 @@ covarepr_available <- function() {
   a <- tryCatch(av::av_media_info(file)$audio, error = function(e) NULL)
   codec <- if (is.null(a)) "" else as.character(a$codec)
   m <- regmatches(codec, regexec("^pcm_s(\\d+)le$", codec))[[1]]
-  native <- tolower(tools::file_ext(file)) %in% c("wav", "au", "aiff", "aif")
+  # wav only: the exactness of the ASSP reader was verified for WAV PCM; other
+  # containers (au, aiff, ...) take the av path.
+  native <- tolower(tools::file_ext(file)) == "wav"
   if (native && length(m) == 2L && m[2] %in% c("16", "32")) {
     return(list(route = "assp", bits = as.integer(m[2])))
   }
@@ -66,10 +67,15 @@ covarepr_available <- function() {
     m <- if (i0 > i1) m[0L, , drop = FALSE] else m[i0:i1, , drop = FALSE]
     div <- 2^31
   } else {
-    obj <- tryCatch(read_audio(fname = file, begin = begin, end = end),
-                    error = function(e) NULL)
-    m <- if (is.null(obj)) matrix(numeric(), 0L, 1L) else as.matrix(obj[[1L]])
-    fs <- if (is.null(obj)) NA else sample_rate(obj)
+    # Window past EOF is detected here so genuine read errors (missing or
+    # corrupt file, bad argument) from read_audio() propagate unchanged.
+    dur <- av::av_media_info(file)$duration
+    if (begin > 0 && begin >= dur) {
+      cli::cli_abort("{.fn {fn}}: window ({begin}, {end}) selects no samples of {.file {basename(file)}}.")
+    }
+    obj <- read_audio(fname = file, begin = begin, end = end)
+    m <- as.matrix(obj[[1L]])
+    fs <- sample_rate(obj)
     div <- 2^(r$bits - 1L)
   }
   if (nrow(m) == 0L) {

@@ -164,3 +164,34 @@ test_that("24-bit FLAC keeps full resolution", {
   out <- superassp:::.cvp_load_wave(fl, fn = "t")
   expect_equal(as.vector(out$x), ref, tolerance = 0)
 })
+
+test_that("16-bit path surfaces the real error for missing/corrupt files", {
+  skip_if_not_installed("av")
+  e <- tryCatch(superassp:::.cvp_load_wave(file.path(tempdir(), "nope.wav"), fn = "t"),
+                error = function(e) conditionMessage(e))
+  expect_type(e, "character")
+  expect_false(grepl("selects no samples", e))
+  bad <- tempfile(fileext = ".wav"); on.exit(unlink(bad))
+  writeLines("this is not a wav file", bad)
+  e <- tryCatch(superassp:::.cvp_load_wave(bad, fn = "t"), error = function(e) conditionMessage(e))
+  expect_type(e, "character")
+  expect_false(grepl("selects no samples", e))
+})
+
+test_that("32-bit WAV is exact", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  write_pcm_wav(f, synth_int(4000, 32L), 16000L, 32L)
+  ref <- ref_decode_pcm_wav(f)$x[, 1] / 2^31
+  out <- superassp:::.cvp_load_wave(f, fn = "t")
+  expect_equal(as.vector(out$x), ref, tolerance = 0)
+})
+
+test_that("16-bit over-long end clamps to EOF (same as the av path)", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  write_pcm_wav(f, synth_int(32000, 16L), 16000L, 16L)
+  ref <- ref_decode_pcm_wav(f)$x[, 1] / 32768
+  w <- superassp:::.cvp_load_wave(f, begin = 1.5, end = 99, fn = "t")
+  expect_equal(as.vector(w$x), ref[24001:32000], tolerance = 0)
+})
