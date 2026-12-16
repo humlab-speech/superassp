@@ -41,7 +41,7 @@ srh_golden_input <- function(id, env = parent.frame()) {
 }
 # Mute only the expected informational warnings (unvoiced input, untabulated rate).
 srh_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
-  if (grepl("no voiced frames|no tabulated filter", conditionMessage(w))) invokeRestart("muffleWarning")
+  if (grepl("no voiced frames|no tabulated filter|channel 1 only", conditionMessage(w))) invokeRestart("muffleWarning")
 })
 srh_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "superassp")
 
