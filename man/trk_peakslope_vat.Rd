@@ -40,9 +40,11 @@ Frame rate: 100 Hz (10 ms hop).
 }
 \description{
 Computes the peak slope acoustic parameter \insertCite{KaneGobl2011}{superassp}
-using the bit-faithful Daless wavelet bank in \pkg{voiceanalysis}. Faster
-and more numerically stable than the pure-R \code{\link{trk_peakslope}}
-(which approximates Daless via db4 wavelets) for the same algorithm.
+with superassp's internal Rcpp port of the MATLAB Voice Analysis Toolkit
+(\code{.vat_peak_slope()}, Daless wavelet bank, in
+\code{R/vat_internal_peak_slope.R}); it does not call \pkg{voiceanalysis}.
+\code{\link{trk_peakslope}} computes the same measure through the
+\pkg{covarepr} port of COVAREP.
 }
 \examples{
 \dontrun{

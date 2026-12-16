@@ -54,6 +54,9 @@
 #' is not COVAREP's MCEP coefficients. Full fidelity needs covarepr to export
 #' \code{hspec2spec} and \code{hspec2fwcep}.
 #'
+#' The function is slow: every frame is a separate iterative covarepr call
+#' (about 19 s for 4 s of audio at the default settings).
+#'
 #' Each frame is estimated on its own. A frame for which covarepr's estimator
 #' fails (for example a digitally silent frame) has \code{NA} in both tracks and
 #' is reported in one warning; a file with no estimable frame is skipped.
@@ -146,7 +149,7 @@ trk_covarep_env_te <- function(listOfFiles,
     seg <- wave[s0 + seq_len(frameLength)] * win
     S <- matrix(stats::fft(c(seg, numeric(n_fft - frameLength))), nrow = 1L)
     E <- tryCatch(
-      covarepr::cvp_env_te(S, cep_order, 513, 200, 2, 2)$E,
+      .cvp_call(covarepr::cvp_env_te(S, cep_order, 513, 200, 2, 2)$E, fn = fn, file = file, fs = fs),
       error = function(e) { if (is.null(first_err)) first_err <<- conditionMessage(e); NULL }
     )
     if (is.null(E) || length(E) != n_bin || anyNA(E)) { failed[f] <- TRUE; next }

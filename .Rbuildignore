@@ -66,3 +66,4 @@
 \.gitkeep$
 \.[sS]w[opnvm]$
 ^\.superpowers$
+^tools/covarepr_migration$

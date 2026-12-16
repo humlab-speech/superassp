@@ -55,6 +55,7 @@ test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
 test_that("instant-level values match MATLAB get_vq_params; times one sample later (b, c)", {
   skip_if_not_installed("covarepr")
   pending <- NULL
+  expect_gte(length(vq_cases()), 7L)
   for (id in vq_cases()) {
     inp <- vq_golden_input(id)
     if (is.null(inp)) next

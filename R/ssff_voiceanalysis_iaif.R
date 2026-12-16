@@ -1,11 +1,13 @@
 ##' Estimate glottal flow via IAIF using voiceanalysis
 ##'
 ##' Iterative Adaptive Inverse Filtering \insertCite{Alku1992}{superassp},
-##' driven by the bit-faithful Rcpp port in the \pkg{voiceanalysis} package.
+##' driven by superassp's internal Rcpp port of the MATLAB Voice Analysis
+##' Toolkit (\code{.vat_iaif()}, in \code{R/vat_internal_iaif.R}); it does not
+##' call the \pkg{voiceanalysis} or \pkg{covarepr} packages.
 ##' GCIs are detected internally using SE-VQ.
 ##'
-##' Alternative to \code{\link{trk_covarep_iaif}}, which uses superassp's
-##' own native C++ IAIF implementation. The two implementations differ in
+##' Alternative to \code{\link{trk_covarep_iaif}}, which calls the
+##' \pkg{covarepr} port of COVAREP's IAIF. The two implementations differ in
 ##' parameterisation (\code{trk_iaif_vat} uses the MATLAB-VAT defaults and
 ##' the SE-VQ GCI grid; \code{trk_covarep_iaif} uses COVAREP defaults and a
 ##' contiguous frame grid).

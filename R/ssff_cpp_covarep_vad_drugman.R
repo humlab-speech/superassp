@@ -10,7 +10,7 @@
 #'
 #' @inheritParams trk_acf
 #' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the
-#'   paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+#'   number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 #'   Default \code{FALSE}.
 #' @param explicitExt Character. Output file extension. Default \code{"cvd"}.
 #'

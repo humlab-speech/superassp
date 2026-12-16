@@ -88,6 +88,9 @@ cepstrum of the envelope, not a warped one) are this package's, so the output
 is not COVAREP's MCEP coefficients. Full fidelity needs covarepr to export
 \code{hspec2spec} and \code{hspec2fwcep}.
 
+The function is slow: every frame is a separate iterative covarepr call
+(about 19 s for 4 s of audio at the default settings).
+
 Each frame is estimated on its own. A frame for which covarepr's estimator
 fails (for example a digitally silent frame) has \code{NA} in both tracks and
 is reported in one warning; a file with no estimable frame is skipped.

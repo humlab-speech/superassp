@@ -23,7 +23,7 @@ trk_covarep_vad_drugman(
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"cvd"}.}

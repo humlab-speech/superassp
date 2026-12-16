@@ -28,7 +28,7 @@ lst_covarep_gci_sedreams(
 
 \item{voiced_only}{Drop GCIs that fall in unvoiced frames (default TRUE, as in the COVAREP script).}
 
-\item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.}
+\item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. This function has no \code{toFile} argument; the object is returned (not written).}
 
 \item{verbose}{Show progress messages (default: TRUE)}
 }

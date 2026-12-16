@@ -70,7 +70,7 @@
 #'   return_jstf = FALSE,
 #'   verbose = TRUE
 #' )
-#' @param return_jstf Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.
+#' @param return_jstf Logical. Return JsonTrackObj instead of data.frame? Default FALSE. This function has no \code{toFile} argument; the object is returned (not written).
 #' @export
 lst_covarep_gci_sedreams <- function(listOfFiles,
                                      beginTime = 0.0,

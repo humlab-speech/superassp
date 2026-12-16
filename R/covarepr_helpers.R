@@ -276,10 +276,10 @@ covarepr_available <- function() {
 #' Batch driver shared by the single-track covarepr wrappers (`trk_peakslope`, `trk_covarep_creak`).
 #'
 #' Validates the inputs once, then loops over files: load channel 1 at full
-#' resolution, call `analyse(w, file)` (returns an `AsspDataObj`), write SSFF when
+#' resolution, call `analyse(w, file, begin)` (returns an `AsspDataObj`), write SSFF when
 #' `toFile`. A failing file gives a warning and a `NULL` slot (`FALSE` when
 #' writing); the batch continues.
-#' @param analyse Function `(w, file)` -> `AsspDataObj`; `w` is `(x, fs)` from `.cvp_load_wave()`.
+#' @param analyse Function `(w, file, begin)` -> `AsspDataObj`; `w` is `(x, fs)` from `.cvp_load_wave()`, `begin` the window start (s).
 #' @return `toFile = FALSE`: one object or a list (slots keep file positions);
 #'   `toFile = TRUE`: the number of files written, invisibly.
 #' @keywords internal

@@ -1,5 +1,6 @@
 # trk_hmpd on covarepr (recipe a-g). Golden: MATLAB COVAREP hmpd_analysis(x, fs, [], opt) on vowel_16k only,
-# with the MATLAB `rand` draws recorded (hmpd_u) and replayed. Each HMPD analysis takes about 5 s.
+# with the MATLAB `rand` draws recorded (hmpd_u) and replayed. Timed under devtools::load_all() (unoptimised): the whole file
+# takes about 31 s (golden-replay case 6.6 s, seeded-wrapper case 14.5 s, the rest under 6 s each), so nothing is gated.
 
 hp_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
   if (grepl("no tabulated filter|parity with MATLAB|channel 1\\s+only", conditionMessage(w))) {

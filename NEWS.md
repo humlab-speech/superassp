@@ -42,10 +42,35 @@ different and much cheaper computation).
   invert first where needed.
 
 * `lst_covarep_gci_sedreams()`: `gci_times` is now `gci / fs`, which is
-  `1/fs` later than the old `(gci - 1) / fs`.
+  `1/fs` later than the old `(gci - 1) / fs`. The new `voiced_only = TRUE`
+  default drops GCIs that fall in unvoiced frames, so the counts change; the
+  argument sits before `return_jstf`, so positional calls break. A file that
+  fails gives a warning and `n_gcis = 0` instead of an error, and `f0mean` and
+  `polarity` accept one value per file.
 
 * `toFile = TRUE` now returns, invisibly, the number of files written rather
-  than the output paths, in all migrated wrappers.
+  than the output paths in `trk_covarep_iaif()`, `trk_covarep_creak()`,
+  `trk_peakslope()`, `trk_covarep_vad_drugman()`, `trk_covarep_env_te()`,
+  `trk_formant_cgdzp()` and `trk_hmpd()`. `trk_covarep_vq_gci()` and
+  `lst_covarep_vq()` still return the output paths, and `trk_pitch_srh()`
+  already returned a count.
+
+* Input decoding: the wrappers that read audio with
+  `av::read_audio_bin(channels = 1)` (`trk_covarep_creak()`, `trk_peakslope()`,
+  `trk_covarep_vad_drugman()`, `trk_covarep_env_te()`, `trk_formant_cgdzp()`,
+  `trk_hmpd()`, `trk_covarep_vq_gci()`, `trk_pitch_srh()`, `lst_polarity()`,
+  `lst_covarep_gci_sedreams()`) took FFmpeg's mixdown of all channels. All
+  migrated wrappers now use channel 1 only (with a warning for multichannel
+  files), read at full bit depth, so results on stereo files change. On the
+  `av` route (non-WAV, float or 24-bit input) float values beyond +-1 are
+  clipped to +-1 by the int32 conversion.
+
+* Multi-file calls to any migrated `trk_*` wrapper leave `NULL` in the slot of
+  a file that fails (with a warning), instead of aborting the batch.
+
+* New arguments inserted before existing ones break positional calls:
+  `trk_covarep_iaif()` has `method` in position 4 (before `order_vt`), and
+  `lst_polarity()` has `use_maxlpresidual` before `toFile`.
 
 * `trk_covarep_iaif()`: `nativeFiletypes` is narrowed (`au` and `ogg` are no
   longer read natively). The default method is now `"gci"`, so unvoiced or
@@ -71,8 +96,12 @@ different and much cheaper computation).
   interpolated to 200 Hz) and `REAL64`. The old implementation failed on
   all nine short test cases (root cause not isolated).
 
-* `trk_covarep_env_te()`: new arguments `n_fft`, `env_cc`, `sampleRate` and
-  `startTime`. Input that is too short gives `NULL` plus a warning. It is slow
+* `trk_covarep_env_te()`: the signature is unchanged; the output changes.
+  `env_te` has `n_fft / 2 + 1` columns (513 up to a 1024-point DFT, more for
+  longer frames), `env_cc` is the plain real cepstrum of the envelope,
+  `sampleRate` is the frame rate `fs / hop` (was `fs`), `startTime` includes
+  the first frame centre, and the tracks are `REAL64` (was `FLOAT`). Input that
+  is too short gives `NULL` plus a warning. It is slow
   (about 19 s on 4 s of audio) and is documented as not following COVAREP's MCEP
   chain.
 

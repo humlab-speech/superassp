@@ -20,16 +20,22 @@
 #'
 #' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 #'   \describe{
-#'     \item{\code{naq}}{REAL32, Normalized Amplitude Quotient, 0–1, n_frames × 1.
-#'       Low = creaky, high = breathy (typical range 0.5–0.9).}
-#'     \item{\code{qoq}}{REAL32, Quasi-Open Quotient, 0–1, n_frames × 1.
-#'       Fraction of pitch period in open phase (typical range 0.3–0.7).}
+#'     \item{\code{naq}}{REAL32, Normalized Amplitude Quotient, n_frames × 1.
+#'       Low = creaky, high = breathy. Over the package's eight golden test
+#'       recordings, 90 \% of non-zero values lie in 0.02–0.16 (maximum 0.19).}
+#'     \item{\code{qoq}}{REAL32, Quasi-Open Quotient, n_frames × 1.
+#'       Fraction of pitch period in open phase. Over the golden recordings, 90 \%
+#'       of non-zero values lie in 0.09–0.66; isolated frames reach about 3.}
 #'     \item{\code{h1h2}}{REAL32, H1–H2 spectral difference in dB, n_frames × 1.
-#'       Positive = brighter/breathier, negative = darker/creakier.}
+#'       Positive = brighter/breathier, negative = darker/creakier. Over the golden
+#'       recordings, 90 \% of non-zero values lie in -2.7 to 5.4 dB (extremes -28
+#'       and 10 dB).}
 #'     \item{\code{hrf}}{REAL32, Harmonic Richness Factor, dimensionless, n_frames × 1.
-#'       Higher values indicate more periodic phonation (typical range 0.5–0.95).}
+#'       Not bounded by 1: over the golden recordings, 90 \% of values lie in
+#'       22–76 (maximum 152); an impulse-train glottal flow gives about 40.}
 #'     \item{\code{psp}}{REAL32, Parabolic Spectral Peak, dimensionless, n_frames × 1.
-#'       Higher values indicate smoother spectral envelope (typical range 0.5–0.95).}
+#'       Over the golden recordings, 90 \% of non-zero values lie in 0.07–0.40
+#'       (maximum 0.79).}
 #'   }
 #'   Frame rate: 100 Hz (10 ms grid), \code{origFreq} = audio sample rate.
 #'   If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.

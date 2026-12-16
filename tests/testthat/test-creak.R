@@ -135,7 +135,7 @@ test_that("trk_covarep_creak segments by default and equals the segmented direct
   expect_equal(n_records(got), floor(length(w$x) / 160))              # one frame per whole 10 ms
 })
 
-test_that("segment = FALSE == one direct call plus one approximate-parity warning (D7)", {
+test_that("segment = FALSE == one direct call plus one filtfilt-parity warning (D7)", {
   skip_if_not_installed("covarepr")
   s <- vq_case_source("vowel_16k")
   w <- cr_quiet(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
@@ -146,7 +146,7 @@ test_that("segment = FALSE == one direct call plus one approximate-parity warnin
     warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
   expect_identical(as.numeric(got$creak_pp), e$pp)
   expect_identical(as.numeric(got$creak_bin), e$bin)
-  expect_equal(sum(grepl("approximate", warns)), 1L)
+  expect_equal(sum(grepl("not guaranteed to match COVAREP", warns)), 1L)
   expect_length(warns, 1L)
   # a signal below the limit is not affected by `segment`, and does not warn
   s8 <- vq_case_source("creak_8k")

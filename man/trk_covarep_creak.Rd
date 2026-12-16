@@ -35,8 +35,8 @@ Default \code{FALSE}.}
 
 \item{segment}{Logical. Analyse signals of 10000 samples or more in
 non-overlapping pieces below 10000 samples (default \code{TRUE}); see
-Details. \code{FALSE} analyses the signal in one call and gives a warning
-for signals of 10000 samples or more.}
+Details. \code{FALSE} analyses the signal in one call, as MATLAB does, and
+gives a warning for signals of 10000 samples or more.}
 }
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
@@ -70,27 +70,36 @@ COVAREP's pipeline runs the detector on \code{polarity * x}; use
 \details{
 \strong{Deliberate deviation from COVAREP for long signals.} The detector's
 band-pass is applied with \code{filtfilt}. MATLAB's \code{filtfilt} changes
-algorithm at 10000 samples and covarepr reproduces MATLAB bit for bit only
-below that length; for longer signals results follow COVAREP only
-approximately. With \code{segment = TRUE} a signal of 10000 samples or more is
+algorithm at 10000 samples and covarepr's \code{filtfilt} agrees with MATLAB's
+only below that length. With \code{segment = TRUE} a signal of 10000 samples or more is
 cut into equal, non-overlapping pieces below 10000 samples, each a whole
 number of 10 ms hops (the last also holds the sub-hop remainder), so that the
 per-piece frame grids join into one 10 ms grid. Each piece is analysed
 separately and the sample numbers are offset by the piece start. Every piece
 is therefore exactly COVAREP's result on that piece, but the band-pass
 filter restarts at each boundary, so frames near the boundaries differ from
-COVAREP's single call on the whole signal. Signals below 10000 samples are
-not affected. \code{segment = FALSE} makes the single call and warns that
-parity is approximate.
+COVAREP's single call on the whole signal. Measured on the 4 s test
+vowel \code{a1}, the segmented default disagrees with MATLAB's single call on
+21.6 \\% of the binary decisions (largest probability error 0.757), while
+\code{segment = FALSE} reproduced all decisions with a probability error of
+about 1.3e-10. \code{segment = FALSE} makes the single call, as MATLAB does,
+and warns for signals of 10000 samples or more, because covarepr's
+\code{filtfilt} parity with MATLAB is established only below that length; it
+held on that file but is not guaranteed on every signal. Signals below 10000
+samples are not affected by \code{segment}.
 
 Silent-input behaviour applies per piece: a digitally silent (all-zero) piece
 gives \code{creak_pp = creak_bin = 0} on its frames and one warning naming
 the pieces' start times; only if every piece is silent is the file skipped
 (warning and \code{NULL}), as for a silent signal below 10000 samples.
 
-The detector's band-pass is unstable from 22.05 kHz (also in MATLAB; COVAREP
-errors there): input at 22.05 kHz or above gives a warning (once per file)
-and unreliable values; resample to 16 kHz or lower first. Rates without a
+The detector's band-pass is unstable from 22.05 kHz (also in MATLAB): input at
+22.05 kHz or above gives a warning (once per file). covarepr may then error
+(for example \dQuote{power contour is all zero or infinite} at 32 kHz, or
+\dQuote{frame and window lengths differ} at 22.05 kHz on noise); the file is
+then skipped with a warning and \code{NULL}, not returned with degraded
+values. Resample to 16 kHz or lower first. Any other covarepr error on a
+piece of a segmented signal likewise skips the whole file. Rates without a
 tabulated filter design (anything but 8, 11.025, 16, 22.05, 32, 44.1, 48 and
 96 kHz) give a warning that parity with COVAREP is not established.
 }
