@@ -165,17 +165,24 @@ test_that("24-bit FLAC keeps full resolution", {
   expect_equal(as.vector(out$x), ref, tolerance = 0)
 })
 
-test_that("16-bit path surfaces the real error for missing/corrupt files", {
+test_that("av route surfaces the real error for missing/corrupt files", {
   skip_if_not_installed("av")
-  e <- tryCatch(superassp:::.cvp_load_wave(file.path(tempdir(), "nope.wav"), fn = "t"),
-                error = function(e) conditionMessage(e))
-  expect_type(e, "character")
-  expect_false(grepl("selects no samples", e))
+  # .cvp_route() cannot probe these, so they take the av route.
+  expect_error(superassp:::.cvp_load_wave(file.path(tempdir(), "nope.wav"), fn = "t"),
+               "No such file")
   bad <- tempfile(fileext = ".wav"); on.exit(unlink(bad))
   writeLines("this is not a wav file", bad)
-  e <- tryCatch(superassp:::.cvp_load_wave(bad, fn = "t"), error = function(e) conditionMessage(e))
-  expect_type(e, "character")
-  expect_false(grepl("selects no samples", e))
+  expect_error(superassp:::.cvp_load_wave(bad, fn = "t"), "Invalid data")
+})
+
+test_that("assp route propagates read_audio() errors unchanged", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  write_pcm_wav(f, synth_int(16000, 16L), 16000L, 16L)
+  expect_identical(superassp:::.cvp_route(f)$route, "assp")
+  testthat::local_mocked_bindings(
+    read_audio = function(...) stop("boom from read_audio"), .package = "superassp")
+  expect_error(superassp:::.cvp_load_wave(f, fn = "t"), "boom from read_audio", fixed = TRUE)
 })
 
 test_that("32-bit WAV is exact", {
