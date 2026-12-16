@@ -63,7 +63,7 @@ test_that("begin/end window equals slice of full decode", {
   write_pcm_wav(f, synth_int(32000, 16L), 16000L, 16L)
   full <- superassp:::.cvp_load_wave(f, fn = "t")
   w <- superassp:::.cvp_load_wave(f, begin = 0.5, end = 1, fn = "t")
-  expect_lte(abs(length(w$x) - round(0.5 * 16000)), 1)
+  expect_identical(length(w$x), as.integer(round(1 * 16000) - round(0.5 * 16000)))
   i <- round(0.5 * 16000) + seq_along(w$x)
   expect_identical(as.vector(w$x), as.vector(full$x[i]))
 })
@@ -201,4 +201,24 @@ test_that("16-bit over-long end clamps to EOF (same as the av path)", {
   ref <- ref_decode_pcm_wav(f)$x[, 1] / 32768
   w <- superassp:::.cvp_load_wave(f, begin = 1.5, end = 99, fn = "t")
   expect_equal(as.vector(w$x), ref[24001:32000], tolerance = 0)
+})
+
+test_that("16-bit (ASSP route) and 24-bit (av route) windows agree in count and values", {
+  skip_if_not_installed("av")
+  fs <- 16000L
+  x24 <- synth_int(32000, 24L)
+  x16 <- round(x24 / 256)                       # same signal at 16 bits
+  f16 <- tempfile(fileext = ".wav"); f24 <- tempfile(fileext = ".wav"); on.exit(unlink(c(f16, f24)))
+  write_pcm_wav(f16, x16, fs, 16L); write_pcm_wav(f24, x24, fs, 24L)
+  for (win in list(c(0.5, 1), c(0.3, 0.7), c(0.2501, 1.3333), c(0, 0.5), c(1, 0))) {
+    a <- superassp:::.cvp_load_wave(f16, win[1], win[2], fn = "t")$x
+    b <- superassp:::.cvp_load_wave(f24, win[1], win[2], fn = "t")$x
+    i0 <- round(win[1] * fs) + 1
+    i1 <- if (win[2] > 0) round(win[2] * fs) else nrow(x16)
+    info <- paste(win, collapse = "-")
+    expect_identical(length(a), length(b), info = info)
+    expect_identical(length(a), as.integer(i1 - i0 + 1), info = info)
+    expect_equal(a, as.vector(x16[i0:i1, 1]) / 32768, tolerance = 0, info = info)
+    expect_equal(b, as.vector(x24[i0:i1, 1]) / 2^23, tolerance = 0, info = info)
+  }
 })

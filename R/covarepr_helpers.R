@@ -76,6 +76,12 @@ covarepr_available <- function() {
     obj <- read_audio(fname = file, begin = begin, end = end)
     m <- as.matrix(obj[[1L]])
     fs <- sample_rate(obj)
+    # One window convention on both routes: samples round(begin*fs)+1 .. round(end*fs).
+    # read_audio() returns one sample more at the end; trim it.
+    if (end > 0) {
+      n_win <- round(end * fs) - round(begin * fs)
+      if (nrow(m) > n_win) m <- m[seq_len(n_win), , drop = FALSE]
+    }
     div <- 2^(r$bits - 1L)
   }
   if (nrow(m) == 0L) {

@@ -75,6 +75,23 @@ test_that("superassp's loader decodes each input like MATLAB's audioread", {
   }
 })
 
+test_that("the window MATLAB read equals an independent base-R slice (begin, end]", {
+  for (id in golden_cases()) {
+    m <- jsonlite::read_json(file.path(golden_root(), id, "manifest.json"))
+    src <- golden_source(m)
+    skip_if(src == "" || !file.exists(src), paste("input not found for", id))
+    pcm <- ref_decode_pcm_wav(src)$x[, 1] / 2^(m$source$bits - 1)
+    fs <- m$source$fs
+    i0 <- if (m$source$begin > 0) round(m$source$begin * fs) + 1 else 1
+    i1 <- if (m$source$end > 0) round(m$source$end * fs) else length(pcm)
+    expect_identical(c(m$source$first, m$source$last), as.numeric(c(i0, i1)), info = id)
+    ref <- pcm[i0:i1]
+    chk <- read_golden(id, "input_check")
+    expect_equal(c(length(ref), sum(ref), sum(ref^2), ref[1], ref[length(ref)]), chk,
+                 tolerance = 1e-12, info = id)
+  }
+})
+
 test_that("read_golden restores shapes and complex values", {
   v <- read_golden("vowel_16k", "srh_F0s")
   expect_true(is.numeric(v) && is.null(dim(v)))

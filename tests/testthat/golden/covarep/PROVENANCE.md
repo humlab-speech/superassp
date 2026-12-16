@@ -9,7 +9,7 @@ Reference outputs of MATLAB COVAREP for the superassp wrappers that sit on `cova
 | item | value |
 |---|---|
 | MATLAB | 25.2.0.2998904 (R2025b), macOS arm64 |
-| COVAREP | pinned commit `5a2be5d`; the checkout used (`../covarep` branch `cpp-port`, `6a3dc88ff9135d4aeb4540b7577cebf1df492b5c`) differs from `5a2be5d` only in `docs/` (`git diff 5a2be5d HEAD -- . ':!rpkg'` is two plan/spec files) |
+| COVAREP | pinned commit `5a2be5d`; the checkout used (`../covarep` branch `cpp-port`, `6a3dc88ff9135d4aeb4540b7577cebf1df492b5c`) differs from `5a2be5d` only in non-MATLAB files: `git -C ../covarep diff --name-only 5a2be5d 6a3dc88` lists two files under `docs/superpowers/` plus files under `rpkg/` (the covarepr R package skeleton, removed from the MATLAB path by `run_matlab.sh`); no `.m` file outside `rpkg/` differs (verified 2026-12-16) |
 | covarepr | `3bcde506c2cf0a83d9c1610dd6a143773905049c` (0.1.0); only its git hash is recorded, nothing is read from it |
 | harness | `generate.m` adapts covarepr `tools/matlab/fx_{perfile,hmpd,vq,vad,env_te,creak,pitch_srh,iaif_gci,iaif_ola}.m`; `rnglog/` is covarepr's draw-logging `rand`/`randn` shim, copied verbatim |
 
@@ -32,15 +32,15 @@ Complex outputs are stored as `<name>_re.bin` / `<name>_im.bin`; `read_golden(ca
 
 ## Cases
 
-Sample-derived cases read `inst/samples/sustained/*` with the window shown (loader convention: first = `round(begin*fs)+1`;
-last = `round(end*fs)+1` for 16/32-bit WAV on the ASSP route, `round(end*fs)` for 24-bit on the av route; the test checks
-the loader against MATLAB `audioread` for every case). `inst/samples/sentences` is empty and every shipped sample is 44.1 kHz, so the other rates are synthesised.
+Sample-derived cases read `inst/samples/sustained/*` with the window shown. Window convention (planning ruling, both loader routes):
+samples `round(begin*fs)+1 .. round(end*fs)`. The test checks MATLAB's `input_check` against an independent base-R slice of the PCM
+and against `.cvp_load_wave()`. `inst/samples/sentences` is empty and every shipped sample is 44.1 kHz, so the other rates are synthesised.
 
 | case | input | rate Hz | bits | ch | window s | samples | role |
 |---|---|---|---|---|---|---|---|
-| a1_win_44k_16 | sustained/a1.wav | 44100 | 16 | 1 | 1.5-1.75 | 11026 | windowed read, 44.1 kHz |
-| a32b_win_44k_32 | sustained/a32b.wav | 44100 | 32 | 1 | 2.0-2.12 | 5293 | 32-bit |
-| a64b_win_44k_24 | sustained/a64b.wav | 44100 | 24 | 1 | 2.0-2.12 | 5292 | 24-bit (despite the file name) |
+| a1_win_44k_16 | sustained/a1.wav | 44100 | 16 | 1 | 1.5-1.75 | 11025 | windowed read, 44.1 kHz |
+| a32b_win_44k_32 | sustained/a32b.wav | 44100 | 32 | 1 | 2.0-2.5 | 22050 | 32-bit |
+| a64b_win_44k_24 | sustained/a64b.wav | 44100 | 24 | 1 | 2.0-2.5 | 22050 | 24-bit (despite the file name) |
 | a1_8k | a1.wav (1.5 s on), windowed-sinc resampled | 8000 | 16 | 1 | whole | 4000 | 8 kHz real speech |
 | stereo_22k | a1.wav resampled (ch1) + 0.1*N(0,1) noise (ch2) | 22050 | 16 | 2 | whole | 6615 | stereo, 22.05 kHz |
 | vowel_12k | synthetic vowel, f0 110 Hz, formants 700/1200/2600 | 12000 | 24 | 1 | whole | 3600 | untabulated rate |
@@ -49,7 +49,7 @@ the loader against MATLAB `audioread` for every case). `inst/samples/sentences` 
 | creak_8k | synthetic irregular, double-pulsed 55 Hz source | 8000 | 16 | 1 | whole | 5600 | creak parity (< 10000 samples) |
 
 The excerpts of a1.wav start at 1.5 s because SRH marks that file voiced only from about 1 s (0-0.5 s: 0 %, 0.5-1 s: 6 %, 1-1.5 s: 62 %, later 100 %).
-The 24/32-bit excerpts are only 0.12 s to keep the tree under 3 MB; with that SRH finds just enough voicing for 2 GCIs.
+The 24/32-bit excerpts are 0.5 s (48 GCIs each). To stay under 3 MB, the `light` cases (a1_win_44k_16, a32b, a64b, stereo_22k, vowel_12k, creak_8k) do not store `iaif_ola_g`/`iaif_ola_gd` (the full-resolution `a`, `ag` are stored; `iaif_ola` is exercised in full on vowel_16k, a1_8k and noise_16k; `params.iaif_ola_g_gd` says so in the manifest).
 Quirk check: in this run the raw `gci_sedreams` output for `vowel_16k` is strictly increasing (120 GCIs); after the voiced-only filter and `unique` 109 remain. The non-monotonic GCI behaviour of covarepr's forced-F0 cases is not triggered here.
 
 ## What each output is (the COVAREP per-file pipeline, SPIKE_NOTES.md)
@@ -88,4 +88,4 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 
 ## Size
 
-Whole tree about 2.8 MB (limit 3 MB, asserted by the test and by `generate.R --check`).
+Whole tree about 2.9 MB (limit 3 MB, asserted by the test and by `generate.R --check`).

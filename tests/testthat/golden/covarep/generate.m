@@ -80,7 +80,12 @@ else
 end
 try
     [g, gd, a, ag] = iaif_ola(x, fs);
-    R.iaif_ola_g = g(:); R.iaif_ola_gd = gd(:); R.iaif_ola_a = a; R.iaif_ola_ag = ag;
+    R.iaif_ola_a = a; R.iaif_ola_ag = ag;
+    if isfield(c, 'light') && c.light
+        P.iaif_ola_g_gd = 'not stored (size budget); computed but dropped';
+    else
+        R.iaif_ola_g = g(:); R.iaif_ola_gd = gd(:);
+    end
     S.iaif_ola = 'ok';
 catch e, S.iaif_ola = e.message; end
 if ~isempty(g_i)

@@ -3,7 +3,7 @@
   "matlab": "25.2.0.2998904 (R2025b)",
   "covarep_pinned": "5a2be5d",
   "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
-  "covarepr": "3bcde506c2cf0a83d9c1610dd6a143773905049c",
+  "covarepr": "06e7165a3b5945f80be40f21ed0b545885b8d90b",
   "layout": "column-major, little-endian float64",
   "source": {
     "file": "tests/testthat/golden/covarep/cases/a1_8k.wav",
@@ -123,18 +123,6 @@
       "shape": [5, 48],
       "md5": "1a5aa44599a5113954493f2e476f194e"
     },
-    "iaif_ola_g": {
-      "file": "iaif_ola_g.bin",
-      "dtype": "float64-le",
-      "shape": [4000, 1],
-      "md5": "c00332a83540e35bffd10d50d6322eb7"
-    },
-    "iaif_ola_gd": {
-      "file": "iaif_ola_gd.bin",
-      "dtype": "float64-le",
-      "shape": [4000, 1],
-      "md5": "faa17f5318ea345e74114d96a2b5f4c6"
-    },
     "iaif_ola_a": {
       "file": "iaif_ola_a.bin",
       "dtype": "float64-le",
@@ -146,6 +134,18 @@
       "dtype": "float64-le",
       "shape": [5, 98],
       "md5": "f48181a216b5509c1cc75670868000af"
+    },
+    "iaif_ola_g": {
+      "file": "iaif_ola_g.bin",
+      "dtype": "float64-le",
+      "shape": [4000, 1],
+      "md5": "c00332a83540e35bffd10d50d6322eb7"
+    },
+    "iaif_ola_gd": {
+      "file": "iaif_ola_gd.bin",
+      "dtype": "float64-le",
+      "shape": [4000, 1],
+      "md5": "faa17f5318ea345e74114d96a2b5f4c6"
     },
     "vq_NAQ": {
       "file": "vq_NAQ.bin",
