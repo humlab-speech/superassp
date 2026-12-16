@@ -33,6 +33,7 @@ gci_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
 })
 gci_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "superassp")
 
+# Note: (a) re-derives the pipeline from covarepr calls; (b), the MATLAB golden, is the real guard.
 test_that("wrapper == direct covarepr pipeline on the loader output (a)", {
   skip_if_not_installed("covarepr")
   expect_gte(length(gci_cases()), 8L)
@@ -50,8 +51,7 @@ test_that("wrapper == direct covarepr pipeline on the loader output (a)", {
     v <- stats::approx(round(srh$time * w$fs), srh$VUVDecisions, xout = g, rule = 1)$y
     v[is.na(v)] <- 0
     d <- sort(unique(g[v >= 0.5]))
-    got <- gci_quiet(suppressWarnings(
-      lst_covarep_gci_sedreams(s$file, s$begin, s$end, verbose = FALSE)))
+    got <- gci_quiet(lst_covarep_gci_sedreams(s$file, s$begin, s$end, verbose = FALSE))
     expect_identical(got$gci_times[[1]], d / w$fs, info = id)
     expect_identical(got$n_gcis, length(d), info = id)
   }
@@ -65,8 +65,7 @@ test_that("GCIs match MATLAB COVAREP (b)", {
     expect_true(file.exists(s$file), info = paste("input not found for", id))
     if (!file.exists(s$file)) next
     w <- .cvp_load_wave(s$file, s$begin, s$end, fn = "t")
-    got <- gci_quiet(suppressWarnings(
-      lst_covarep_gci_sedreams(s$file, s$begin, s$end, verbose = FALSE)))
+    got <- gci_quiet(lst_covarep_gci_sedreams(s$file, s$begin, s$end, verbose = FALSE))
     # the golden pipeline applies RESKEW polarity before the GCI search
     expect_gci(round(got$gci_times[[1]] * w$fs), read_golden(id, "gci"), id)
   }
@@ -100,7 +99,7 @@ test_that("windowing: times are relative to the window (d)", {
   expect_gt(r$n_gcis, 0L)
   expect_true(all(r$gci_times[[1]] > 0 & r$gci_times[[1]] <= 0.25))
   expect_equal(r$n_gcis, length(r$gci_times[[1]]))
-  expect_identical(r$file, "a1.wav")
+  expect_identical(r$file, f)
 })
 
 test_that("out-of-order covarepr output is sorted with a warning", {
@@ -153,4 +152,13 @@ test_that("return_jstf gives a JsonTrackObj", {
   f <- gci_a1(); skip_if(f == "", "Test file not found")
   r <- gci_quiet(lst_covarep_gci_sedreams(f, return_jstf = TRUE, verbose = FALSE))
   expect_s3_class(r, "JsonTrackObj")
+})
+
+test_that("bad arguments abort up front, not per file", {
+  skip_if_not_installed("covarepr")
+  f <- gci_a1(); skip_if(f == "", "Test file not found")
+  expect_error(lst_covarep_gci_sedreams(f, polarity = 2, verbose = FALSE), "polarity")
+  expect_error(lst_covarep_gci_sedreams(f, f0mean = -5, verbose = FALSE), "f0mean")
+  expect_error(lst_covarep_gci_sedreams(f, f0mean = NA_real_, verbose = FALSE), "f0mean")
+  expect_error(lst_covarep_gci_sedreams(f, voiced_only = NA, verbose = FALSE), "voiced_only")
 })

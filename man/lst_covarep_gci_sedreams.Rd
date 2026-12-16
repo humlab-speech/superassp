@@ -35,9 +35,9 @@ lst_covarep_gci_sedreams(
 \value{
 Data frame with columns:
 \itemize{
-\item \code{file}: Input file path
+\item \code{file}: Input file path, as given in \code{listOfFiles}
 \item \code{n_gcis}: Number of detected GCIs
-\item \code{gci_times}: List column of numeric vectors (GCI times in seconds)
+\item \code{gci_times}: List column of numeric vectors: GCI times in seconds, \code{gci / fs} with \code{gci} the 1-based sample index (COVAREP convention: the first sample is at 1/fs), relative to the start of the analysed window. The previous implementation used (gci - 1) / fs.
 }
 }
 \description{
@@ -73,11 +73,11 @@ does not stop the batch (warning, \code{n_gcis = 0}).
 \examples{
 \dontrun{
 # Single file
-gcis <- lst_covarep_gci_sedreams("speech.wav", f0mean = 100)
+gcis <- lst_covarep_gci_sedreams("speech.wav")
 
 # Batch process
 files <- c("file1.wav", "file2.wav")
-results <- lst_covarep_gci_sedreams(files, f0mean = 110)
+results <- lst_covarep_gci_sedreams(files)
 
 # View results
 results$gci_times[[1]]  # GCI times for first file (in seconds)

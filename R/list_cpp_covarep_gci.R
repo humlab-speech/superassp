@@ -13,9 +13,9 @@
 #'
 #' @return
 #' Data frame with columns:
-#' - `file`: Input file path
+#' - `file`: Input file path, as given in `listOfFiles`
 #' - `n_gcis`: Number of detected GCIs
-#' - `gci_times`: List column of numeric vectors (GCI times in seconds)
+#' - `gci_times`: List column of numeric vectors: GCI times in seconds, `gci / fs` with `gci` the 1-based sample index (COVAREP convention: the first sample is at 1/fs), relative to the start of the analysed window. The previous implementation used (gci - 1) / fs.
 #'
 #' @details
 #' Runs the COVAREP-script pipeline on the covarepr port of SEDREAMS
@@ -44,11 +44,11 @@
 #' @examples
 #' \dontrun{
 #' # Single file
-#' gcis <- lst_covarep_gci_sedreams("speech.wav", f0mean = 100)
+#' gcis <- lst_covarep_gci_sedreams("speech.wav")
 #'
 #' # Batch process
 #' files <- c("file1.wav", "file2.wav")
-#' results <- lst_covarep_gci_sedreams(files, f0mean = 110)
+#' results <- lst_covarep_gci_sedreams(files)
 #'
 #' # View results
 #' results$gci_times[[1]]  # GCI times for first file (in seconds)
@@ -88,10 +88,19 @@ lst_covarep_gci_sedreams <- function(listOfFiles,
   beginTime <- fast_recycle_times(beginTime, nFiles)
   endTime <- fast_recycle_times(endTime, nFiles)
   per_file <- function(v) if (is.null(v)) vector("list", nFiles) else as.list(rep_len(v, nFiles))
+  if (!is.null(f0mean) && !(is.numeric(f0mean) && all(is.finite(f0mean)) && all(f0mean > 0))) {
+    cli::cli_abort("{.arg f0mean} must be NULL or positive finite numbers.")
+  }
+  if (!is.null(polarity) && !all(polarity %in% c(-1, 1))) {
+    cli::cli_abort("{.arg polarity} must be NULL, 1 or -1.")
+  }
+  if (!(is.logical(voiced_only) && length(voiced_only) == 1L && !is.na(voiced_only))) {
+    cli::cli_abort("{.arg voiced_only} must be TRUE or FALSE.")
+  }
   f0mean <- per_file(f0mean)
   polarity <- per_file(polarity)
 
-  file_vec <- basename(as.character(listOfFiles))
+  file_vec <- as.character(listOfFiles)
   n_gcis_vec <- integer(nFiles)
   gci_list <- vector("list", nFiles)
 
