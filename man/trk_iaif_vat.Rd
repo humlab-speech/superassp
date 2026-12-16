@@ -17,8 +17,7 @@ trk_iaif_vat(
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths. Any format supported by
-\pkg{av} is accepted; non-native inputs are transcoded automatically.}
+\item{listOfFiles}{Character vector of input audio file paths.}
 
 \item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
 
@@ -34,7 +33,7 @@ trk_iaif_vat(
 
 \item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
 
-\item{...}{Additional arguments (currently unused).}
+\item{...}{Currently unused.}
 }
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
