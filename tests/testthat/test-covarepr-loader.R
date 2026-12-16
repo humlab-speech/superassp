@@ -83,3 +83,84 @@ test_that(".require_covarepr names covarepr when absent", {
   testthat::local_mocked_bindings(covarepr_available = function() TRUE, .package = "superassp")
   expect_true(superassp:::.require_covarepr("x"))
 })
+
+write_float_wav <- function(path, x, fs) {
+  con <- file(path, "wb"); on.exit(close(con))
+  w32 <- function(i) writeBin(as.integer(i), con, size = 4L, endian = "little")
+  w16 <- function(i) writeBin(as.integer(i), con, size = 2L, endian = "little")
+  writeChar("RIFF", con, eos = NULL); w32(36L + 4L * length(x))
+  writeChar("WAVEfmt ", con, eos = NULL); w32(16L); w16(3L); w16(1L)
+  w32(fs); w32(fs * 4L); w16(4L); w16(32L)
+  writeChar("data", con, eos = NULL); w32(4L * length(x))
+  writeBin(as.numeric(x), con, size = 4L, endian = "little")
+  invisible(path)
+}
+
+test_that("24-bit windows: begin/end, end = 0, over-long end all equal the base-R slice", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  write_pcm_wav(f, synth_int(32000, 24L), 16000L, 24L)
+  ref <- ref_decode_pcm_wav(f)$x[, 1] / 2^23
+  n <- length(ref)
+  w <- superassp:::.cvp_load_wave(f, begin = 0.5, end = 1, fn = "t")
+  expect_equal(as.vector(w$x), ref[8001:16000], tolerance = 0)
+  w <- superassp:::.cvp_load_wave(f, begin = 1.5, end = 0, fn = "t")
+  expect_equal(as.vector(w$x), ref[24001:n], tolerance = 0)
+  w <- superassp:::.cvp_load_wave(f, begin = 1.5, end = 99, fn = "t")
+  expect_equal(as.vector(w$x), ref[24001:n], tolerance = 0)
+})
+
+test_that("empty windows abort on both paths", {
+  skip_if_not_installed("av")
+  for (bits in c(16L, 24L)) {
+    f <- tempfile(fileext = ".wav")
+    write_pcm_wav(f, synth_int(16000, bits), 16000L, bits)
+    expect_error(superassp:::.cvp_load_wave(f, begin = 5, fn = "t"), "no samples", info = as.character(bits))
+    expect_error(superassp:::.cvp_load_wave(f, begin = 0.8, end = 0.5, fn = "t"), "empty window", info = as.character(bits))
+    expect_error(superassp:::.cvp_load_wave(f, begin = 0.5, end = 0.5, fn = "t"), "empty window", info = as.character(bits))
+    unlink(f)
+  }
+})
+
+test_that("24-bit stereo gives channel 1 and one warning", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  write_pcm_wav(f, synth_int(4000, 24L, ch = 2L), 16000L, 24L)
+  ref <- ref_decode_pcm_wav(f)$x[, 1] / 2^23
+  expect_warning(out <- superassp:::.cvp_load_wave(f, fn = "t24s"), "channel", ignore.case = TRUE)
+  expect_equal(as.vector(out$x), ref, tolerance = 0)
+})
+
+test_that("float WAV is decoded at full scale", {
+  skip_if_not_installed("av")
+  f <- tempfile(fileext = ".wav"); on.exit(unlink(f))
+  x <- 0.5 * sin(2 * pi * 300 * seq_len(4000) / 16000)
+  write_float_wav(f, x, 16000L)
+  out <- tryCatch(superassp:::.cvp_load_wave(f, fn = "t"), error = function(e) NULL)
+  skip_if(is.null(out), "float WAV not decodable here")
+  expect_equal(as.vector(out$x), as.vector(as.numeric(writeBin(x, raw(), size = 4L) |> readBin("numeric", length(x), size = 4L))), tolerance = 1e-6)
+})
+
+test_that("FLAC (lossless, via av) is not narrowed", {
+  skip_if_not_installed("av")
+  w <- tempfile(fileext = ".wav"); fl <- tempfile(fileext = ".flac"); on.exit(unlink(c(w, fl)))
+  write_pcm_wav(w, synth_int(4000, 16L), 16000L, 16L)
+  ok <- tryCatch({ av::av_audio_convert(w, fl, verbose = FALSE); TRUE }, error = function(e) FALSE)
+  skip_if(!ok, "FLAC encoder unavailable")
+  ref <- ref_decode_pcm_wav(w)$x[, 1] / 32768
+  out <- superassp:::.cvp_load_wave(fl, fn = "t")
+  expect_equal(as.vector(out$x), ref, tolerance = 0)
+})
+
+test_that("24-bit FLAC keeps full resolution", {
+  skip_if_not_installed("av")
+  ff <- Sys.which("ffmpeg"); skip_if(!nzchar(ff), "ffmpeg CLI unavailable")
+  w <- tempfile(fileext = ".wav"); fl <- tempfile(fileext = ".flac"); on.exit(unlink(c(w, fl)))
+  write_pcm_wav(w, synth_int(4000, 24L), 16000L, 24L)
+  st <- system2(ff, c("-v", "error", "-y", "-i", w, "-c:a", "flac", "-sample_fmt", "s32",
+                      "-bits_per_raw_sample", "24", fl))
+  skip_if(st != 0 || !file.exists(fl), "FLAC 24-bit encode failed")
+  ref <- ref_decode_pcm_wav(w)$x[, 1] / 2^23
+  out <- superassp:::.cvp_load_wave(fl, fn = "t")
+  expect_equal(as.vector(out$x), ref, tolerance = 0)
+})

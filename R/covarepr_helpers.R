@@ -23,44 +23,57 @@ covarepr_available <- function() {
   invisible(TRUE)
 }
 
-#' Source bit depth of an audio file (16 when it cannot be determined).
+#' How to decode a file at full resolution.
+#'
+#' `read_audio()` (ASSP reader) is exact only for integer PCM at 16 or 32 bits;
+#' it narrows 24-bit PCM to 16 bits, and the native/av readers treat float and
+#' compressed containers differently. Those go through `av::read_audio_bin()`,
+#' which always yields left-justified int32 (scale 2^31).
+#' @return `list(route = "assp" | "av", bits = integer)`
 #' @keywords internal
 #' @noRd
-.cvp_bit_depth <- function(file) {
+.cvp_route <- function(file) {
   a <- tryCatch(av::av_media_info(file)$audio, error = function(e) NULL)
-  if (is.null(a)) return(16L)
-  m <- regmatches(a$codec, regexec("^pcm_[su](\\d+)", a$codec))[[1]]
-  if (length(m) == 2L) return(as.integer(m[2]))
-  m <- regmatches(a$sample_fmt, regexec("^s(\\d+)", a$sample_fmt))[[1]]
-  if (length(m) == 2L) return(as.integer(m[2]))
-  16L
+  codec <- if (is.null(a)) "" else as.character(a$codec)
+  m <- regmatches(codec, regexec("^pcm_s(\\d+)le$", codec))[[1]]
+  native <- tolower(tools::file_ext(file)) %in% c("wav", "au", "aiff", "aif")
+  if (native && length(m) == 2L && m[2] %in% c("16", "32")) {
+    return(list(route = "assp", bits = as.integer(m[2])))
+  }
+  list(route = "av", bits = 32L)
 }
 
 #' Load audio for covarepr at full resolution.
 #'
-#' Channel 1, divided by `2^(bits - 1)` so samples lie in [-1, 1] with the
-#' source bit depth preserved (no int16 quantisation). `read_audio()` (ASSP
-#' reader) narrows 24-bit PCM to 16 bits, so 24-bit files are decoded with
-#' `av::read_audio_bin()` (left-justified int32, exact) and windowed here.
+#' Channel 1, scaled to [-1, 1] with the source bit depth preserved (no int16
+#' quantisation). See `.cvp_route()` for the decoding path. A window that
+#' selects no samples (begin at or beyond EOF, or end <= begin) aborts.
 #' @return `list(x = numeric vector, fs = sample rate)`
 #' @keywords internal
 #' @noRd
 .cvp_load_wave <- function(file, begin = 0, end = 0, fn) {
   .warn_if_lossy_input(file)
-  bits <- .cvp_bit_depth(file)
-  if (bits == 24L) {
+  if (end > 0 && end <= begin) {
+    cli::cli_abort("{.fn {fn}}: empty window ({.arg beginTime} = {begin}, {.arg endTime} = {end}).")
+  }
+  r <- .cvp_route(file)
+  if (r$route == "av") {
     raw <- av::read_audio_bin(file)
     fs <- attr(raw, "sample_rate")
     m <- matrix(as.numeric(raw), ncol = attr(raw, "channels"), byrow = TRUE)
     i0 <- if (begin > 0) round(begin * fs) + 1L else 1L
     i1 <- if (end > 0) min(round(end * fs), nrow(m)) else nrow(m)
-    m <- m[i0:i1, , drop = FALSE]
+    m <- if (i0 > i1) m[0L, , drop = FALSE] else m[i0:i1, , drop = FALSE]
     div <- 2^31
   } else {
-    obj <- read_audio(fname = file, begin = begin, end = end)
-    m <- as.matrix(obj[[1L]])
-    fs <- sample_rate(obj)
-    div <- 2^(bits - 1L)
+    obj <- tryCatch(read_audio(fname = file, begin = begin, end = end),
+                    error = function(e) NULL)
+    m <- if (is.null(obj)) matrix(numeric(), 0L, 1L) else as.matrix(obj[[1L]])
+    fs <- if (is.null(obj)) NA else sample_rate(obj)
+    div <- 2^(r$bits - 1L)
+  }
+  if (nrow(m) == 0L) {
+    cli::cli_abort("{.fn {fn}}: window ({begin}, {end}) selects no samples of {.file {basename(file)}}.")
   }
   if (ncol(m) > 1L) {
     cli::cli_warn(
