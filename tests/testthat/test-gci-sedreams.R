@@ -28,7 +28,7 @@ gci_write_wav32 <- function(path, x, fs) {
 }
 # Mute only the expected informational warnings.
 gci_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
-  if (grepl("no voiced frames|no tabulated filter|parity with MATLAB|channel 1 only|no polarity decision|out of time order", conditionMessage(w)))
+  if (grepl("no voiced frames|no tabulated filter|parity with MATLAB|channel 1\\s+only|no polarity decision|out of time order", conditionMessage(w)))
     invokeRestart("muffleWarning")
 })
 gci_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "superassp")
