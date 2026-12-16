@@ -43,6 +43,7 @@ jobs:
           # the repositories alone. The pladdrr tests skip when it is absent.
           extra-packages: |
             github::humlab-speech/pladdrr
+            github::humlab-speech/covarepr
             any::pkgdown
             any::Rcpp
             any::RcppXsimd

@@ -52,6 +52,7 @@ Suggests:
     pbapply,
     pbmcapply,
     pladdrr (>= 4.8.34),
+    covarepr (>= 0.1.0),
     geometry,
     ggplot2,
     units,
@@ -73,4 +74,4 @@ Roxygen: list(markdown = TRUE)
 URL: https://humlab-speech.github.io/superassp/
 LinkingTo: Rcpp, RcppXsimd, RcppArmadillo
 SystemRequirements: C++17, CMake (>= 3.15)
-Config/roxygen2/version: 8.1.0
+Config/roxygen2/version: 8.1.1
