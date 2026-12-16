@@ -75,4 +75,4 @@ URL: https://humlab-speech.github.io/superassp/
 Remotes: humlab-speech/covarepr
 LinkingTo: Rcpp, RcppXsimd, RcppArmadillo
 SystemRequirements: C++17, CMake (>= 3.15)
-Config/roxygen2/version: 8.1.1
+Config/roxygen2/version: 8.1.0
