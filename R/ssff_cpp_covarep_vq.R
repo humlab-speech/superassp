@@ -1,46 +1,53 @@
 #' Extract voice quality parameters (NAQ, QOQ, H1-H2, HRF, PSP) per utterance
 #'
-#' Computes five IAIF-derived glottal voice quality measures (NAQ, QOQ, H1-H2,
-#' HRF, PSP) summarised per utterance. For frame-by-frame trajectories see
-#' \code{\link{trk_covarep_vq_gci}}.
+#' Computes five glottal voice quality measures (NAQ, QOQ, H1-H2, HRF, PSP) as
+#' in COVAREP (via the \pkg{covarepr} package) and summarises them per utterance.
+#' For frame-by-frame trajectories see \code{\link{trk_covarep_vq_gci}}.
 #'
 #' @details
-#' Internally applies IAIF (Iterative Adaptive Inverse Filtering,
-#' \insertCite{Alku1992}{superassp}) to extract the glottal source, then
-#' computes GCI-anchored measures from the glottal flow and its derivative.
-#' Implemented in native C++ (no Python dependency).
+#' The pipeline is COVAREP's: polarity detection (RESKEW), SEDREAMS glottal
+#' closure instants (or the supplied \code{gci}), IAIF
+#' (\insertCite{Alku1992}{superassp}) anchored on the closure instants, then
+#' \code{covarepr::cvp_get_vq_params()} gives one value of each measure per
+#' closure instant. Each reported measure is the median over the instants with
+#' a valid (non-zero) value; instants whose period lies outside 20-500 Hz give 0
+#' in covarepr and are ignored, and \code{NA} is returned when no instant is
+#' valid. Fewer than two closure instants (e.g. no voiced frames) give a
+#' warning and \code{NULL} for that file; other files in a batch are still
+#' processed. The sample rate must be a whole number of Hz.
+#'
+#' Unit conventions: instants are \code{gci / fs} seconds with \code{gci} a
+#' 1-based sample index (the first sample is at 1/fs), relative to the start of
+#' the analysed window. covarepr reports the time of each value one sample
+#' after its instant (COVAREP convention); this function does not use those
+#' times.
 #'
 #' @inheritParams trk_acf
-#' @param f0 Optional F0 estimate. Can be:
-#'   \itemize{
-#'     \item Scalar: Single F0 value for entire signal
-#'     \item Vector: F0 contour (median of voiced frames will be used)
-#'     \item NULL: H1-H2 will not be computed (returns NA)
-#'   }
-#' @param gci Optional glottal closure instants. Can be:
-#'   \itemize{
-#'     \item Numeric vector of sample indices
-#'     \item Numeric vector of times in seconds (will be converted to samples)
-#'     \item NULL: NAQ and QOQ will not be computed (return NA)
-#'   }
+#' @param f0 Optional F0 estimate used as the mean F0 for GCI detection.
+#'   A scalar, or a vector (median of the voiced, positive values is used).
+#'   NULL (default): estimated automatically with SRH.
+#' @param gci Optional glottal closure instants (at least two, positive,
+#'   finite; sorted internally). Numeric vector of times in seconds
+#'   (default) or of 1-based sample indices (\code{gci_in_samples = TRUE}).
+#'   NULL: detected automatically with SEDREAMS.
 #' @param gci_in_samples Logical; if TRUE, gci is in sample indices; if FALSE,
 #'   gci is in seconds (default: FALSE)
 #' @param toFile Logical. If TRUE, write results to JSTF file. Default FALSE.
 #' @param explicitExt Character. File extension for output. Default "cvq".
 #'
 #' @return If \code{toFile=FALSE} (default), for single file: Named list with voice quality parameters.
-#'   For multiple files: List of named lists. If \code{toFile=TRUE}, invisibly returns the path(s) to the written JSTF file(s).
+#'   For multiple files: List of named lists (\code{NULL} for skipped files). If \code{toFile=TRUE}, invisibly returns the path(s) to the written JSTF file(s).
 #'
 #'   Each parameter list contains:
 #'   \describe{
 #'     \item{\code{glottal_flow_max}}{Peak glottal flow amplitude}
 #'     \item{\code{glottal_flow_min}}{Minimum glottal flow value}
 #'     \item{\code{glottal_derivative_peak}}{Maximum flow derivative (MFDR)}
-#'     \item{\code{NAQ}}{Normalized Amplitude Quotient (NA if no GCI)}
-#'     \item{\code{QOQ}}{Quasi-Open Quotient (NA if no GCI)}
-#'     \item{\code{H1_H2}}{First two harmonics difference in dB (NA if no F0)}
-#'     \item{\code{HRF}}{Harmonic Richness Factor}
-#'     \item{\code{PSP}}{Parabolic Spectral Parameter}
+#'     \item{\code{NAQ}}{Median Normalized Amplitude Quotient}
+#'     \item{\code{QOQ}}{Median Quasi-Open Quotient}
+#'     \item{\code{H1_H2}}{Median first two harmonics difference in dB}
+#'     \item{\code{HRF}}{Median Harmonic Richness Factor}
+#'     \item{\code{PSP}}{Median Parabolic Spectral Parameter}
 #'   }
 #'
 #' @references
@@ -54,12 +61,12 @@
 #'
 #' @examples
 #' \dontrun{
-#' # Basic usage (HRF and PSP only, no F0 or GCI)
+#' # Automatic F0 and GCIs
 #' vq <- lst_covarep_vq("vowel.wav")
 #' print(vq$HRF)
 #' print(vq$PSP)
 #'
-#' # With F0 for H1-H2 computation
+#' # With a known mean F0 for GCI detection
 #' vq <- lst_covarep_vq("vowel.wav", f0 = 150)
 #' print(vq$H1_H2)
 #'
@@ -96,6 +103,7 @@ lst_covarep_vq <- function(listOfFiles,
                            explicitExt = "cvq",
                            outputDirectory = NULL) {
 
+  .require_covarepr("lst_covarep_vq")
   # Validate JSTF parameters
   validate_jstf_parameters(toFile, explicitExt, outputDirectory, "lst_covarep_vq")
 
@@ -116,6 +124,7 @@ lst_covarep_vq <- function(listOfFiles,
   # Validate GCI if provided
   if (!is.null(gci)) {
     if (!is.numeric(gci)) cli::cli_abort("gci must be numeric vector")
+    .cvp_check_gci_times(gci, "gci")
   }
 
   # Initialize results
@@ -139,57 +148,44 @@ lst_covarep_vq <- function(listOfFiles,
     }
 
     tryCatch({
-      # Load audio via read_audio (C-level primary, av fallback)
-      audio_obj <- assp_load_audio_for_dsp(file_path,
-                              begin = beginTime[i],
-                              end   = if (endTime[i] > 0) endTime[i] else 0,
-                              framework = "raw")
-      sample_rate <- attr(audio_obj, "sampleRate")
-      samples <- as.numeric(audio_obj$audio[, 1]) / 32768.0
+      w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = "lst_covarep_vq")
+      sample_rate <- w$fs
 
-      # Run IAIF via C++
-      iaif_result <- iaif_cpp(samples, as.double(sample_rate))
-      glottal_flow <- iaif_result$glottal_flow
-      glottal_derivative <- iaif_result$glottal_derivative
-
-      if (length(glottal_flow) == 0) {
-        cli::cli_warn("{format_processing_warning(file_path, 'IAIF returned empty result', 'IAIF glottal flow')}")
-        results[i] <- list(NULL)
-        if (verbose && n_files > 1) cli::cli_progress_update()
-        next
-      }
-
-      # Prepare F0 parameter
-      cpp_f0 <- -1.0
+      # f0 only sets the mean F0 that SEDREAMS needs (NULL: from SRH)
+      f0mean <- NULL
       if (!is.null(f0)) {
-        if (length(f0) == 1) {
-          cpp_f0 <- as.numeric(f0)
-        } else {
-          f0_voiced <- f0[f0 > 0 & !is.na(f0)]
-          if (length(f0_voiced) > 0) cpp_f0 <- stats::median(f0_voiced)
-        }
+        f0v <- f0[!is.na(f0) & f0 > 0]
+        if (length(f0v) > 0) f0mean <- if (length(f0v) == 1L) as.numeric(f0v) else stats::median(f0v)
       }
 
-      # Prepare GCI parameter
-      cpp_gci <- NULL
+      # User GCIs -> seconds (gci / fs, first sample at 1/fs)
+      gci_sec <- NULL
       if (!is.null(gci)) {
-        if (gci_in_samples) {
-          cpp_gci <- as.integer(gci)
-        } else {
-          cpp_gci <- as.integer(gci * sample_rate)
-        }
-        cpp_gci <- cpp_gci[cpp_gci >= 0L & cpp_gci < length(glottal_flow)]
+        gci_sec <- .cvp_check_gci_times(if (gci_in_samples) gci / sample_rate else gci, "gci")
       }
 
-      # Extract VQ params via C++
-      results[[i]] <- extract_vq_params_cpp(
-        glottal_flow, glottal_derivative,
-        as.double(sample_rate), cpp_f0, cpp_gci
+      a <- .cvp_vq_analyse(w, gci_times = gci_sec, f0mean = f0mean,
+                           fn = "lst_covarep_vq", file = file_path)
+      # Per-utterance value: median over instants with a valid (non-zero) value
+      med <- function(m) {
+        v <- m[, 2][is.finite(m[, 2]) & m[, 2] != 0]
+        if (length(v)) stats::median(v) else NA_real_
+      }
+      results[[i]] <- list(
+        glottal_flow_max = max(a$g),
+        glottal_flow_min = min(a$g),
+        glottal_derivative_peak = max(abs(a$gd)),
+        NAQ = med(a$vq$NAQ),
+        QOQ = med(a$vq$QOQ),
+        H1_H2 = med(a$vq$H1H2),
+        HRF = med(a$vq$HRF),
+        PSP = med(a$vq$PSP)
       )
 
     }, error = function(e) {
-      cli::cli_warn("{format_processing_error(file_path, safe_error_message(e), 'voice quality extraction')}")
-      results[i] <- list(NULL)
+      cli::cli_warn(c("{.fn lst_covarep_vq}: {.file {basename(file_path)}} skipped.",
+                      "x" = "{conditionMessage(e)}"))
+      results[i] <<- list(NULL)
     })
 
     if (verbose && n_files > 1) cli::cli_progress_update()

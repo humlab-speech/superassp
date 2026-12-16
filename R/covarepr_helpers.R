@@ -206,3 +206,69 @@ covarepr_available <- function() {
   }
   list(gci = as.integer(sort(unique(g))), f0mean = f0mean, polarity = polarity)
 }
+
+#' Validate user-supplied glottal closure instants (seconds).
+#'
+#' @param x Numeric vector of times in seconds (first sample at 1/fs).
+#' @param arg Argument name for messages.
+#' @return Sorted unique numeric vector (at least two values).
+#' @keywords internal
+#' @noRd
+.cvp_check_gci_times <- function(x, arg = "gci_times") {
+  if (!is.numeric(x)) cli::cli_abort("{.arg {arg}} must be a numeric vector of times in seconds.")
+  if (anyNA(x) || any(!is.finite(x)) || any(x <= 0)) {
+    cli::cli_abort("{.arg {arg}} must be finite and positive (seconds; the first sample is at 1/fs).")
+  }
+  x <- sort(unique(as.numeric(x)))
+  if (length(x) < 2L) cli::cli_abort("{.arg {arg}} needs at least 2 distinct closure instants.")
+  x
+}
+
+#' COVAREP voice-quality pipeline on covarepr: IAIF (GCI variant) + get_vq_params.
+#'
+#' As in COVAREP's analysis script: polarity, GCIs (detected with
+#' `.cvp_gci_pipeline()`, or supplied), `cvp_iaif_gci(polarity * x, fs, GCI/fs)`,
+#' `cvp_get_vq_params(g, gd, fs, GCI/fs)`. covarepr's returned times are one
+#' sample after each instant (COVAREP convention), so instants are `gci / fs`
+#' and the returned time is `(gci + 1) / fs`.
+#' @param w List `(x, fs)` from `.cvp_load_wave()`.
+#' @param gci_times Optional closure instants in seconds (`gci / fs`), already
+#'   validated; instants beyond the signal are dropped.
+#' @param f0mean Optional mean F0 (Hz) for SEDREAMS; NULL = from SRH.
+#' @param fn,file Calling function and input path, for messages.
+#' @return `list(vq, g, gd, gci, fs, polarity)`; `gci` 1-based sample indices.
+#' @keywords internal
+#' @noRd
+.cvp_vq_analyse <- function(w, gci_times = NULL, f0mean = NULL, fn, file = "") {
+  fs <- w$fs
+  if (!isTRUE(abs(fs - round(fs)) < 1e-9)) {
+    cli::cli_abort(c(
+      "sample rate {fs} Hz is not a whole number; covarepr's voice quality needs a whole rate.",
+      "i" = "Resample the audio to a whole rate first (e.g. with {.fn prep_recode})."
+    ))
+  }
+  if (is.null(gci_times)) {
+    p <- .cvp_gci_pipeline(w$x, fs, f0mean = f0mean, fn = fn, file = file)
+    gci <- p$gci
+    pol <- p$polarity
+  } else {
+    pol <- .cvp_call(covarepr::cvp_polarity_reskew(w$x, fs), fn = fn, file = file, fs = fs)
+    if (!isTRUE(pol %in% c(-1, 1))) {
+      cli::cli_warn("{.fn {fn}}: no polarity decision for {.file {basename(file)}}; assuming 1.")
+      pol <- 1
+    }
+    gci <- round(gci_times * fs)
+    gci <- as.integer(sort(unique(gci[gci >= 1 & gci <= length(w$x)])))
+  }
+  if (length(gci) < 2L) {
+    cli::cli_abort("fewer than 2 glottal closure instants available.")
+  }
+  r <- .cvp_call(
+    covarepr::cvp_iaif_gci(pol * w$x, fs, gci / fs),
+    fn = fn, file = file, fs = fs
+  )
+  if (length(r$g) == 0L || length(r$gd) != length(r$g)) cli::cli_abort("IAIF returned no output.")
+  vq <- .cvp_call(covarepr::cvp_get_vq_params(r$g, r$gd, fs, gci / fs),
+                  fn = fn, file = file, fs = fs)
+  list(vq = vq, g = r$g, gd = r$gd, gci = gci, fs = fs, polarity = pol)
+}

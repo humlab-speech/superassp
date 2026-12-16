@@ -19,9 +19,12 @@ trk_covarep_vq_gci(
 \item{listOfFiles}{Character vector of audio file paths. Any format supported by
 \pkg{av} is accepted; non-native inputs are transcoded automatically.}
 
-\item{gci_times}{Optional numeric vector (or list of vectors for multiple files)
-of GCI times in seconds. If \code{NULL} (default), GCIs are computed internally
-via SEDREAMS.}
+\item{gci_times}{Optional numeric vector (or list of vectors, one per file,
+\code{NULL} entries allowed) of GCI times in seconds, \code{gci / fs} with
+\code{gci} a 1-based sample index (the first sample is at 1/fs), relative to
+the start of the analysed window. They must be finite and positive; they are
+sorted and de-duplicated and at least two are needed. If \code{NULL}
+(default), GCIs are computed internally via SEDREAMS (mean F0 from SRH).}
 
 \item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
 
@@ -51,7 +54,7 @@ Higher values indicate more periodic phonation (typical range 0.5–0.95).}
 \item{\code{psp}}{FLOAT, Parabolic Spectral Peak, dimensionless, n_frames × 1.
 Higher values indicate smoother spectral envelope (typical range 0.5–0.95).}
 }
-Frame rate: 100 Hz (10 ms grid).
+Frame rate: 100 Hz (10 ms grid), \code{origFreq} = audio sample rate.
 If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
 }
 \description{
@@ -62,9 +65,15 @@ function for time-varying voice quality trajectories; for scalar summaries see
 \code{lst_covarep_vq()}.
 }
 \details{
-GCI detection uses SEDREAMS on the LPC residual. Glottal flow is obtained via
-IAIF. Parameter values are linearly interpolated to the 10 ms grid; frames with
-no voiced GCIs nearby are set to zero.
+The pipeline is COVAREP's, via the \pkg{covarepr} package: polarity (RESKEW),
+SEDREAMS closure instants, IAIF anchored on them, then
+\code{covarepr::cvp_get_vq_params()}. Values are linearly interpolated at the
+instants \code{gci / fs} (covarepr stamps each value one sample after its
+instant; that stamp is not used) to the 10 ms grid; instants with a zero value
+(period outside 20-500 Hz) are ignored, and all-zero output results when none
+remains. A file with fewer than two closure instants (e.g. no voiced
+frames) gives a warning and \code{NULL}; the rest of a batch is still
+processed. The sample rate must be a whole number of Hz.
 }
 \examples{
 \dontrun{
