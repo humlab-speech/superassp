@@ -14,12 +14,16 @@ new code matches MATLAB to rounding on polarity (9/9 cases, old code 5/9), SRH
 voicing, GCI timing (0 ms nearest-neighbour error, old code up to 4.25 ms),
 IAIF (normalised RMS <= 3.4e-11, old code 0.40-1.1), `lst_covarep_vq` (all
 eight values <= 2.7e-11 relative; old code returned NA for NAQ/QOQ/H1-H2),
-`trk_covarep_vq_gci`, peak slope, VAD and CGDZP (100 % whole-Hz exact, old
-code 49.5-97.8 %). The exceptions are creak (see below), HMPD (matches MATLAB
+`trk_covarep_vq_gci`, VAD and CGDZP (100 % whole-Hz exact, old
+code 49.5-97.8 %). Peak slope matched MATLAB to about 1e-15 in both the old and
+the new code (not an improvement), except that the old code returned 27
+frames instead of 26 on the stereo 22 kHz case. The exceptions are creak (see below), HMPD (matches MATLAB
 only when MATLAB's random draws are replayed; with an ordinary seed the
 phase-distortion mean differs by 0.012 rad) and `trk_covarep_env_te` (no
 MATLAB comparison exists). Several functions are slower, measured on one
-machine and noisy: IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
+machine and noisy (the new-code timings ran while another process loaded the
+machine, so only the large ratios, HMPD, env_te, `lst_covarep_vq` and IAIF,
+are robust): IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
 the old run time, while polarity, GCI, peak slope, CGDZP, SRH and VQ-GCI are
 faster (0.15-0.76x). `trk_hmpd()` takes about 500 s on 4 s of audio (old
 code 0.87 s) and `trk_covarep_env_te()` about 19 s (old code 0.11 s, a
@@ -65,11 +69,11 @@ different and much cheaper computation).
 
 * `trk_covarep_vad_drugman()`: output is at the native 100 Hz (was
   interpolated to 200 Hz) and `REAL64`. The old implementation failed on
-  all nine short test cases.
+  all nine short test cases (root cause not isolated).
 
 * `trk_covarep_env_te()`: new arguments `n_fft`, `env_cc`, `sampleRate` and
   `startTime`. Input that is too short gives `NULL` plus a warning. It is slow
-  (about 21 ms per frame) and is documented as not following COVAREP's MCEP
+  (about 19 s on 4 s of audio) and is documented as not following COVAREP's MCEP
   chain.
 
 * `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
@@ -88,7 +92,7 @@ different and much cheaper computation).
   `inst/extdata/`. The SIMD test bindings (`simd_*_cpp()`) moved to
   `src/simd_exports.cpp`.
 
-# superassp (development version)
+# superassp 3.3.0
 
 ## Breaking changes
 

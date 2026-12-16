@@ -23,7 +23,7 @@ using namespace Rcpp;
 
 namespace gfm {
 
-// Biased autocorrelation (note: divides by N, unlike iaif.cpp's unbiased version)
+// Biased autocorrelation (divides by N)
 static std::vector<double> autocorr(const double* x, int N, int max_lag) {
   std::vector<double> r(max_lag + 1, 0.0);
   for (int k = 0; k <= max_lag && k < N; k++) {
