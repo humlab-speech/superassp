@@ -393,3 +393,26 @@ covarepr_available <- function() {
   attr(out, "silent_start") <- s0[silent] / fs   # seconds, relative to x
   out
 }
+
+#' Evaluate `expr` with a fixed RNG seed, then restore the caller's RNG state (D8).
+#'
+#' `seed = NULL` leaves the generator alone (`expr` runs unseeded). Otherwise
+#' `set.seed(seed)` is called and, on exit, `.Random.seed` is put back (or removed
+#' when the session had none), so seeding a covarepr call does not disturb the user's
+#' random stream.
+#' @param seed `NULL` or a single finite number.
+#' @param expr Expression (lazy).
+#' @keywords internal
+#' @noRd
+.cvp_with_seed <- function(seed, expr) {
+  if (is.null(seed)) return(expr)
+  genv <- globalenv()
+  had <- exists(".Random.seed", envir = genv, inherits = FALSE)
+  old <- if (had) get(".Random.seed", envir = genv, inherits = FALSE)
+  on.exit({
+    if (had) assign(".Random.seed", old, envir = genv)
+    else if (exists(".Random.seed", envir = genv, inherits = FALSE)) rm(".Random.seed", envir = genv)
+  }, add = TRUE)
+  set.seed(seed)
+  expr
+}

@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_covarep_hmpd.R
 \name{trk_hmpd}
 \alias{trk_hmpd}
-\title{Extract harmonic model phase distortion features (HMPD): AE, PDM, PDD}
+\title{Extract harmonic model phase distortion features (HMPD): F0, AE, PDM, PDD}
 \usage{
 trk_hmpd(
   listOfFiles,
@@ -14,27 +14,28 @@ trk_hmpd(
   toFile = FALSE,
   explicitExt = "hpd",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  options = list(),
+  seed = NULL
 )
 }
 \arguments{
 \item{listOfFiles}{Character vector of audio file paths. Any format supported by
 \pkg{av} is accepted; non-native inputs are transcoded automatically.}
 
-\item{f0s}{Optional numeric matrix with 2 columns (time in seconds, F0 in Hz).
-If \code{NULL} (default), a constant 100 Hz F0 is assumed with a warning;
-supply an accurate F0 track for reliable PDM/PDD values.}
+\item{f0s}{Optional numeric matrix with at least 2 columns (time in seconds from
+the start of the analysed window, F0 in Hz, 0 for unvoiced), used for every file.
+If \code{NULL} (default), F0 is estimated by covarepr (SRH).}
 
 \item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
 
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
-\item{f0min}{Numeric. Minimum F0 in Hz for sinusoidal analysis. Default 60 Hz.}
-
-\item{f0max}{Numeric. Maximum F0 in Hz for sinusoidal analysis. Default 440 Hz.}
+\item{f0min, f0max}{Numeric. F0 search range in Hz (also used by the SRH estimate when
+\code{f0s} is \code{NULL}). Defaults 60 and 440.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"hpd"}.}
@@ -42,45 +43,71 @@ Default \code{FALSE}.}
 \item{outputDirectory}{The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.}
 
 \item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
+
+\item{options}{Named list overriding entries of \code{covarepr::cvp_hmpd_options()}
+(applied after \code{f0min}/\code{f0max} and the script defaults above).}
+
+\item{seed}{\code{NULL} (default, unseeded) or a number. A number makes the random
+phases reproducible: \code{set.seed(seed)} is called before each file's analysis
+and \code{.Random.seed} restored afterwards.}
 }
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{ae}}{FLOAT, Mel-frequency-warped cepstral amplitude envelope,
-n_frames × 25 (coefficients 0–24). Dimensionless (log-amplitude units).}
-\item{\code{pdm}}{FLOAT, phase deviation mean on a log-harmonic scale,
-n_frames × 25. Units: radians.}
-\item{\code{pdd}}{FLOAT, phase deviation deviation (aperiodicity),
-n_frames × 13. Larger values indicate more noise-like phase scatter.}
+\item{\code{f0}}{REAL64, F0 in Hz (0 where unvoiced), n_frames x 1.}
+\item{\code{ae}}{REAL64, amplitude envelope (cepstrally coded), n_frames x 40.}
+\item{\code{pdm}}{REAL64, phase distortion mean (log-harmonic scale), radians,
+n_frames x 25.}
+\item{\code{pdd}}{REAL64, phase distortion deviation; larger values mean more
+noise-like phase scatter, n_frames x 13.}
 }
-Frame rate: 100 Hz (10 ms grid, resampled from variable-rate sinusoidal analysis).
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+Frame rate: 200 Hz (covarepr's regular 5 ms grid; the frames are not interpolated).
+The first frame is at \code{beginTime} plus covarepr's first frame time, so
+\code{start_time} carries that offset. The object also carries \code{origFreq}, the
+sample rate of the audio file.
+If \code{toFile = TRUE}: the number of files written, invisibly.
+A file that fails gives a warning and \code{NULL} (\code{FALSE} when writing);
+the batch continues.
 }
 \description{
-Returns amplitude envelope (AE), phase deviation mean (PDM), and phase
-deviation deviation (PDD) per frame using the HMPD method
-\insertCite{Degottex2014COVAREP}{superassp}. Suitable for voice quality
-characterization and vocoder-based resynthesis.
+Returns the F0 contour, the amplitude envelope (AE), the phase distortion mean
+(PDM) and the phase distortion deviation (PDD) per frame using the HMPD vocoder
+analysis \insertCite{Degottex2014COVAREP}{superassp}. Suitable for voice quality
+characterization and vocoder-based resynthesis. The computation is done by the
+\pkg{covarepr} package (a port of MATLAB COVAREP's \code{hmpd_analysis}); it
+requires covarepr. Audio is read at full bit depth, channel 1.
 }
 \details{
-HMPD captures both spectral shape (AE) and aperiodicity-related phase scatter
-(PDM, PDD). Phase deviations are computed relative to a deterministic sinusoidal
-model at each harmonic; the mean and standard deviation across harmonics give
-PDM and PDD.
+HMPD fits harmonic sinusoids (adaptive least squares, four analysis instants per
+period), then encodes the amplitude envelope, the phase distortion mean and its
+deviation on a regular 5 ms grid. Without \code{f0s}, covarepr estimates F0 with
+SRH (50-500 Hz search limited by \code{f0min}/\code{f0max}, 5 ms hop) on the signal
+as read; the wrapper does \emph{not} correct polarity (neither does COVAREP's
+\code{hmpd_analysis}), applies no resampling and no amplitude normalisation.
 
-When \code{f0s} is \code{NULL} the function falls back to a constant 100 Hz F0
-and emits a warning. AE is computed by Mel-cepstrum (method 2 in COVAREP).
-PDM uses a log-harmonic scale with 8 harmonics in the linear region (Bezier
-interpolation above). PDD is derived from circular phase variance.
+The default options are those of COVAREP's feature-extraction script (the ones
+the golden MATLAB comparison uses): cepstral amplitude coding (\code{amp_enc_method
+= 2}, \code{amp_log}, \code{amp_order = 39}, 40 AE columns), log-harmonic PDM
+(\code{pdm_order = 24}, 25 columns) and PDD (\code{pdd_order = 12}, 13 columns).
+The previous implementation gave 25 AE columns. Any entry of
+\code{covarepr::cvp_hmpd_options()} can be changed with \code{options}.
+
+The phase features draw random phases for harmonics without data (R's generator,
+as MATLAB draws with \code{rand}); results therefore differ between runs unless
+\code{seed} is given. A \code{seed} is applied around each file's analysis and the
+caller's random stream is restored afterwards. Matching MATLAB numerically needs
+MATLAB's recorded draws, which is only possible inside covarepr's own tests. PDD
+in the first and last few frames is ill-conditioned (QUIRKS M5.3 of covarepr) and
+is not reproducible against MATLAB.
+
+Signals too short for the smoothing filters (roughly 0.15 s of voiced speech or less;
+COVAREP's feature-extraction script needs about 0.75 s, \code{hmpd_analysis} itself
+less) or without a voiced segment make covarepr error: the file gets a warning and a
+\code{NULL} slot.
 }
 \examples{
 \dontrun{
-# Single file, return object
-hmpd <- trk_hmpd("speech.wav", toFile = FALSE)
-
-# Batch process multiple files
-files <- c("file1.wav", "file2.wav")
-hmpd_results <- trk_hmpd(files, toFile = TRUE, outputDirectory = "output/")
+hmpd <- trk_hmpd("speech.wav", seed = 1)
 }
 
 }
