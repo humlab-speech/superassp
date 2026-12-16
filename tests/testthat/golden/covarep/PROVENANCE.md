@@ -89,3 +89,5 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 ## Size
 
 Whole tree about 2.9 MB (limit 3 MB, asserted by the test and by `generate.R --check`).
+
+Note: `R CMD check` still reports "executable files" for `a1_8k/creak_pp.dat` and `vowel_16k/hmpd_f0s.dat`. It is a content heuristic (the leading float64 bytes of these two happen to match an executable magic number), not the file extension or mode; the fixtures are raw data and cannot be altered without changing the golden values. Accepted as a known check warning.
