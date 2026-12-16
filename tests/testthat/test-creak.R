@@ -16,7 +16,7 @@ cr_direct <- function(w) cr_quiet(covarepr::cvp_detect_creaky_voice(w$x, w$fs))
 cr_wav <- function(x, fs, env = parent.frame()) {
   f <- tempfile(fileext = ".wav")
   withr::defer(unlink(f), envir = env)
-  superassp:::.write_wav_file(f, x, fs, channels = 1)
+  superassp:::.write_wav_file(f, pmin(pmax(x, -1), 1 - 2^-20) * 2^31, fs, channels = 1)  # takes s32 scale
   f
 }
 # Frame times implied by the sample numbers of a direct or segmented result
@@ -168,7 +168,7 @@ test_that("segmentation handles a signal that is not a whole number of hops and 
     fs <- spec[1]; n <- spec[2]
     lens <- integer()
     f <- function(x, fs_) { lens <<- c(lens, length(x)); fake(x, fs_) }
-    r <- .cvp_creak_segmented(numeric(n), fs, f)
+    r <- .cvp_creak_segmented(rep(0.1, n), fs, f)
     expect_equal(sum(lens), n, info = paste(fs, n))
     expect_true(all(lens < 10000L), info = paste(fs, n))
     expect_true(all(diff(r$creak_pp[, 2]) > 0), info = paste(fs, n))
@@ -264,4 +264,72 @@ test_that("trk_covarep_creak function attributes are set (g)", {
 test_that("trk_covarep_creak aborts with an install hint without covarepr", {
   testthat::local_mocked_bindings(covarepr_available = function() FALSE)
   expect_error(trk_covarep_creak("x.wav"), "covarepr")
+})
+
+test_that("a digitally silent piece of a long signal gives zeros and one warning (D7 fix)", {
+  skip_if_not_installed("covarepr")
+  s <- vq_case_source("vowel_16k")
+  w <- cr_quiet(.cvp_load_wave(s$file, fn = "t"))
+  x <- c(w$x, w$x, w$x)                               # 48000 samples, 5 pieces
+  hop <- 160
+  x[16001:32000] <- 0                                  # silent middle stretch
+  f <- cr_wav(x, 16000)
+  seen <- list()
+  rec <- function(xp, fs) { r <- cr_quiet(covarepr::cvp_detect_creaky_voice(xp, fs)); seen[[length(seen) + 1L]] <<- list(x = xp, r = r); r }
+  r <- .cvp_creak_segmented(x, 16000, rec)
+  # all pieces that were not silent equal direct calls on the piece
+  for (p in seen) {
+    d <- cr_quiet(covarepr::cvp_detect_creaky_voice(p$x, 16000))
+    expect_identical(p$r$creak_pp, d$creak_pp)
+  }
+  sm <- r$creak_pp[, 2]
+  expect_true(all(diff(sm) > 0))
+  expect_lte(max(abs(diff(sm) - hop)), 1)
+  expect_identical(r$creak_pp[, 2], r$creak_bin[, 2])
+  expect_length(attr(r, "silent_start"), 1L)           # one piece lies fully inside 16001:32000
+  z <- sm >= 20000 & sm <= 28000                       # inside the silent piece (about 19200-28800)
+  expect_true(sum(z) > 40)
+  expect_true(all(r$creak_pp[z, 1] == 0 & r$creak_bin[z, 1] == 0))
+  expect_true(all(r$creak_pp[sm <= 8000, 1] > 0))     # a non-silent piece is not zeroed
+  # through the wrapper: one warning naming the silent pieces, frames cover the whole file
+  warns <- character()
+  got <- withCallingHandlers(trk_covarep_creak(f, verbose = FALSE),
+    warning = function(w) { warns <<- c(warns, conditionMessage(w)); invokeRestart("muffleWarning") })
+  expect_s3_class(got, "AsspDataObj")
+  expect_equal(sum(grepl("digitally silent piece", warns)), 1L)
+  expect_identical(n_records(got), nrow(r$creak_pp))
+  expect_identical(as.numeric(got$creak_pp), as.numeric(r$creak_pp[, 1]))
+  expect_equal(n_records(got), floor(length(x) / hop))
+})
+
+test_that("a fully silent long file gives warning + NULL; other errors still propagate (D7 fix)", {
+  skip_if_not_installed("covarepr")
+  f <- cr_wav(rep(0, 30000), 16000)
+  expect_warning(r <- trk_covarep_creak(f, verbose = FALSE), "skipped")
+  expect_null(r)
+  boom <- function(x, fs) stop("boom")
+  expect_error(.cvp_creak_segmented(rnorm(30000), 16000, boom), "boom")
+  # through the wrapper the same error becomes a skipped file
+  testthat::local_mocked_bindings(.cvp_creak_segmented = function(...) stop("boom"))
+  g <- cr_wav(rnorm(30000) * 0.1, 16000)
+  expect_warning(r2 <- trk_covarep_creak(g, verbose = FALSE), "boom")
+  expect_null(r2)
+})
+
+test_that("rates above 22.05 kHz (32 kHz) warn about the unstable band-pass (covarepr call mocked)", {
+  skip_if_not_installed("covarepr")
+  # The real call errors at 32 kHz on noise ("power contour is all zero or infinite": the unstable
+  # band-pass), so the detector is replaced by a stand-in that returns a valid result.
+  testthat::local_mocked_bindings(
+    cvp_detect_creaky_voice = function(x, fs) {
+      m <- floor(length(x) / (fs / 100)); smp <- round(seq_len(m) * 0.01 * fs)
+      list(creak_pp = cbind(rep(0.5, m), smp), creak_bin = cbind(rep(1, m), smp))
+    }, .package = "covarepr")
+  f <- cr_wav(rnorm(8000) * 0.1, 32000)
+  msgs <- character()
+  got <- withCallingHandlers(trk_covarep_creak(f, verbose = FALSE),
+    warning = function(w) { msgs <<- c(msgs, conditionMessage(w)); invokeRestart("muffleWarning") })
+  expect_equal(sum(grepl("unstable at 32000 Hz", msgs)), 1L)
+  expect_s3_class(got, "AsspDataObj")
+  expect_equal(n_records(got), 25)
 })

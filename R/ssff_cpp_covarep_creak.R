@@ -53,6 +53,11 @@
 #' not affected. \code{segment = FALSE} makes the single call and warns that
 #' parity is approximate.
 #'
+#' Silent-input behaviour applies per piece: a digitally silent (all-zero) piece
+#' gives \code{creak_pp = creak_bin = 0} on its frames and one warning naming
+#' the pieces' start times; only if every piece is silent is the file skipped
+#' (warning and \code{NULL}), as for a silent signal below 10000 samples.
+#'
 #' The detector's band-pass is unstable from 22.05 kHz (also in MATLAB; COVAREP
 #' errors there): input at 22.05 kHz or above gives a warning (once per file)
 #' and unreliable values; resample to 16 kHz or lower first. Rates without a
@@ -115,6 +120,12 @@ trk_covarep_creak <- function(listOfFiles,
       }
       if (n >= 10000L && segment) {
         r <- .cvp_creak_segmented(w$x, w$fs, detect)
+        ss <- attr(r, "silent_start")
+        if (length(ss)) {
+          cli::cli_warn(c(
+            "{.fn {fn}}: {length(ss)} digitally silent piece{?s} in {.file {basename(file)}}; creak_pp and creak_bin are 0 there.",
+            "i" = "Piece start time{?s} (s, from the window start): {round(ss + begin, 3)}."))
+        }
       } else {
         if (n >= 10000L) {
           cli::cli_warn(c(

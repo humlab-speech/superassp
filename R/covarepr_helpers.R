@@ -355,7 +355,8 @@ covarepr_available <- function() {
 #' @param call Function `(x_piece, fs)` -> covarepr result (so the caller can
 #'   route it through `.cvp_call()`).
 #' @param max_len Largest piece length in samples.
-#' @return `list(creak_pp, creak_bin)`, each an n x 2 matrix (value, 1-based sample number into `x`).
+#' @return `list(creak_pp, creak_bin)`, each an n x 2 matrix (value, 1-based sample number into `x`);
+#'   attribute `silent_start`: start times (s) of digitally silent pieces (output 0 there).
 #' @keywords internal
 #' @noRd
 .cvp_creak_segmented <- function(x, fs, call, max_len = 9999L) {
@@ -370,12 +371,25 @@ covarepr_available <- function() {
   starts <- c(0L, utils::head(ends, -1L))
   e <- pmin(n, round(ends * hop)); e[n_pieces] <- n
   s0 <- round(starts * hop)                         # 0-based offset of each piece
+  silent <- logical(n_pieces)
   parts <- lapply(seq_len(n_pieces), function(j) {
-    r <- call(x[(s0[j] + 1L):e[j]], fs)
+    xp <- x[(s0[j] + 1L):e[j]]
+    if (!any(xp != 0)) {
+      # digitally silent piece: covarepr errors (power contour all zero); give 0 on the same
+      # 10 ms grid a non-silent piece of this length would have (floor(length / hop) frames)
+      silent[j] <<- TRUE
+      m <- floor(length(xp) / hop)
+      smp <- round(seq_len(m) * 0.01 * fs) + s0[j]
+      return(list(creak_pp = cbind(rep(0, m), smp), creak_bin = cbind(rep(0, m), smp)))
+    }
+    r <- call(xp, fs)
     r$creak_pp[, 2L] <- r$creak_pp[, 2L] + s0[j]
     r$creak_bin[, 2L] <- r$creak_bin[, 2L] + s0[j]
     r
   })
-  list(creak_pp = do.call(rbind, lapply(parts, `[[`, "creak_pp")),
-       creak_bin = do.call(rbind, lapply(parts, `[[`, "creak_bin")))
+  if (all(silent)) cli::cli_abort("the signal is digitally silent (power contour is all zero).")
+  out <- list(creak_pp = do.call(rbind, lapply(parts, `[[`, "creak_pp")),
+              creak_bin = do.call(rbind, lapply(parts, `[[`, "creak_bin")))
+  attr(out, "silent_start") <- s0[silent] / fs   # seconds, relative to x
+  out
 }

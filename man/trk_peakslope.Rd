@@ -35,7 +35,7 @@ Default \code{FALSE}.}
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with track:
 \describe{
-\item{\code{peakslope}}{FLOAT, spectral tilt slope (log10(magnitude) per scale
+\item{\code{peakslope}}{REAL32, spectral tilt slope (log10(magnitude) per scale
 unit), n_frames × 1. Negative = energy at low scales (bright/tense voice);
 positive = energy at high scales (breathy/relaxed voice).}
 }
