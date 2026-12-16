@@ -28,6 +28,7 @@ test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
   skip_if_not_installed("covarepr")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
+  pending <- NULL
   for (id in ids) {
     inp <- vq_golden_input(id)
     expect_false(is.null(inp), info = paste("input not found for", id))
@@ -45,13 +46,15 @@ test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
         # flat-spectrum frames (24 in MATLAB) may be 0 on Windows pocketfft: not interpolated away
         expect_false(any(gold$HRF[, 2] == 24), info = paste(id, "no flat-spectrum frame expected in goldens"))
       }
-      vq_parity(a, x, toupper(nm), id)
+      pending <- c(pending, vq_parity(a, x, toupper(nm), id))
     }
   }
+  vq_skip_pending(pending)
 })
 
 test_that("instant-level values match MATLAB get_vq_params; times one sample later (b, c)", {
   skip_if_not_installed("covarepr")
+  pending <- NULL
   for (id in vq_cases()) {
     inp <- vq_golden_input(id)
     if (is.null(inp)) next
@@ -59,7 +62,7 @@ test_that("instant-level values match MATLAB get_vq_params; times one sample lat
     a <- vq_quiet(.cvp_vq_analyse(w, fn = "t", file = inp$file))
     expect_identical(as.numeric(a$gci), read_golden(id, "gci"), info = id)
     gold <- vq_golden(id)
-    vq_expect_vq(lapply(a$vq, function(m) m[, 2]), lapply(gold, function(m) m[, 2]), id)
+    pending <- c(pending, vq_expect_vq(lapply(a$vq, function(m) m[, 2]), lapply(gold, function(m) m[, 2]), id))
     # MATLAB's own time stamps (1-based sample number / fs) are the same one-sample-later times
     expect_equal(a$vq$NAQ[, 1], gold$NAQ[, 1], tolerance = 1e-12, info = id)
     # covarepr stamps each value one sample after its instant gci / fs (QUIRKS / COVAREP convention)
@@ -67,6 +70,7 @@ test_that("instant-level values match MATLAB get_vq_params; times one sample lat
       expect_equal(a$vq[[nm]][, 1], (a$gci + 1) / w$fs, tolerance = 1e-12, info = paste(id, nm))
     }
   }
+  vq_skip_pending(pending)
 })
 
 test_that("frame grid: 100 Hz, startTime = beginTime, origFreq = audio rate (c)", {

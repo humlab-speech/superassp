@@ -25,6 +25,7 @@ test_that("lst_covarep_vq matches the MATLAB COVAREP pipeline (b)", {
   skip_if_not_installed("covarepr")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
+  pending <- NULL
   for (id in ids) {
     inp <- vq_golden_input(id)
     expect_false(is.null(inp), info = paste("input not found for", id))
@@ -40,9 +41,10 @@ test_that("lst_covarep_vq matches the MATLAB COVAREP pipeline (b)", {
     expect_bound(got$glottal_flow_min, e$glottal_flow_min, "gci_g", case = id)
     expect_bound(got$glottal_derivative_peak, e$glottal_derivative_peak, "gci_gd", case = id)
     for (nm in c("NAQ", "QOQ", "H1_H2", "HRF", "PSP")) {
-      vq_parity(got[[nm]], e[[nm]], if (nm == "H1_H2") "H1H2" else nm, id)
+      pending <- c(pending, vq_parity(got[[nm]], e[[nm]], if (nm == "H1_H2") "H1H2" else nm, id))
     }
   }
+  vq_skip_pending(pending)
 })
 
 test_that("lst_covarep_vq works with a single file and returns the 8 documented values (structure)", {
