@@ -13,7 +13,7 @@ srh_case_source <- function(id) {
 }
 srh_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "srh_F0s.bin"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "srh_F0s.dat"))]
 }
 # Exact mono 32-bit PCM writer (no int16 narrowing) for building inputs.
 srh_write_wav32 <- function(path, x, fs) {

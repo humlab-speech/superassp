@@ -47,7 +47,7 @@ test_that("every array matches the md5 and shape recorded in its manifest", {
       expect_identical(unname(tools::md5sum(f)), a$md5, info = paste(id, nm))
       expect_identical(file.size(f), prod(as.numeric(unlist(a$shape))) * 8, info = paste(id, nm))
     }
-    unlisted <- setdiff(list.files(file.path(golden_root(), id), pattern = "\\.bin$"),
+    unlisted <- setdiff(list.files(file.path(golden_root(), id), pattern = "\\.dat$"),
                         vapply(m$arrays, function(a) a$file, ""))
     expect_length(unlisted, 0L)
   }

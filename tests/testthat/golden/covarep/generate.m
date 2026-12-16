@@ -2,7 +2,7 @@ function generate(golden_dir, out_dir)
 % MATLAB COVAREP golden fixtures for the superassp covarepr wrappers.
 % Reads cases.json (written by generate.R), runs the COVAREP per-file pipeline
 % (COVAREP_feature_formant_extraction_perfile.m; see tools/covarepr_migration/SPIKE_NOTES.md)
-% on each case and writes <out_dir>/<case>/<name>.bin (little-endian float64,
+% on each case and writes <out_dir>/<case>/<name>.dat (little-endian float64,
 % column-major) plus shapes.json. generate.R turns shapes.json into manifest.json.
 % Adapted from covarepr tools/matlab/fx_perfile.m, fx_hmpd.m, fx_vq.m, fx_vad.m, fx_env_te.m.
 warning('off', 'all');
@@ -165,10 +165,10 @@ for k = 1:numel(names)
     v = R.(names{k});
     v = double(full(v));
     if isreal(v)
-        put(fullfile(d, [names{k} '.bin']), v); shapes.(names{k}) = size(v);
+        put(fullfile(d, [names{k} '.dat']), v); shapes.(names{k}) = size(v);
     else   % complex: separate real and imaginary parts
-        put(fullfile(d, [names{k} '_re.bin']), real(v)); shapes.([names{k} '_re']) = size(v);
-        put(fullfile(d, [names{k} '_im.bin']), imag(v)); shapes.([names{k} '_im']) = size(v);
+        put(fullfile(d, [names{k} '_re.dat']), real(v)); shapes.([names{k} '_re']) = size(v);
+        put(fullfile(d, [names{k} '_im.dat']), imag(v)); shapes.([names{k} '_im']) = size(v);
     end
 end
 fid = fopen(fullfile(d, 'shapes.json'), 'w');

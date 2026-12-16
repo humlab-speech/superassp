@@ -13,7 +13,7 @@ gci_case_source <- function(id) {
 }
 gci_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "gci.bin"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "gci.dat"))]
 }
 gci_write_wav32 <- function(path, x, fs) {
   v <- as.integer(pmin(pmax(round(x * 2^31), -2^31), 2^31 - 1))

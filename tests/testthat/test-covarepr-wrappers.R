@@ -14,7 +14,7 @@ cvp_case_source <- function(id) {
 }
 cvp_polarity_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "polarity.bin"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "polarity.dat"))]
 }
 
 test_that("lst_polarity == direct covarepr call on the loader output (a)", {

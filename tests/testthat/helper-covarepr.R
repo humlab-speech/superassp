@@ -128,7 +128,7 @@ ref_decode_pcm_wav <- function(path) {
 
 # MATLAB COVAREP golden fixtures (tests/testthat/golden/covarep, see PROVENANCE.md there).
 # read_golden("vowel_16k", "srh_F0s") -> numeric vector (one dimension is 1) or matrix.
-# Complex outputs are stored as <name>_re.bin / <name>_im.bin and come back as one complex array.
+# Complex outputs are stored as <name>_re.dat / <name>_im.dat and come back as one complex array.
 read_golden <- function(case, name) {
   dir <- test_path("golden", "covarep", case)
   if (!file.exists(file.path(dir, "manifest.json"))) stop("no golden case '", case, "'", call. = FALSE)

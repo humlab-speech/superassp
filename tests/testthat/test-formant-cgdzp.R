@@ -2,7 +2,7 @@
 
 cg_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "cgdzp_formants.bin"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "cgdzp_formants.dat"))]
 }
 # Only the expected informational warnings are muted.
 cg_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {

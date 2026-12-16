@@ -35,7 +35,7 @@ test_that("cvp_env_te equals the MATLAB COVAREP golden on the fixed spectrum (b)
   expect_parity(r$E, E, label = "vowel_16k env_te E")
   expect_identical(r$n, as.vector(read_golden("vowel_16k", "env_te_n")))
   # MATLAB returns cc empty (rows that never converged); the golden file is 0 bytes
-  expect_identical(file.size(test_path("golden", "covarep", "vowel_16k", "env_te_cc.bin")), 0)
+  expect_identical(file.size(test_path("golden", "covarep", "vowel_16k", "env_te_cc.dat")), 0)
   expect_identical(dim(r$cc), c(0L, 37L))
 })
 

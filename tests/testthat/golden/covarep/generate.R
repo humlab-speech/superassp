@@ -8,9 +8,9 @@
 #   Rscript tests/testthat/golden/covarep/generate.R --check    # verify md5s + input byte-stability; writes nothing
 #   Rscript tests/testthat/golden/covarep/generate.R --check --matlab
 #                                                               # additionally re-run MATLAB into a temp dir and
-#                                                               # compare every .bin byte for byte
+#                                                               # compare every .dat byte for byte
 #
-# Layout written here: cases/*.wav (synthesised inputs), cases.json, <case>/<name>.bin, <case>/manifest.json.
+# Layout written here: cases/*.wav (synthesised inputs), cases.json, <case>/<name>.dat, <case>/manifest.json.
 # Environment: MATLAB (default: the R2025b install used in Task 0), COVAREP_DIR (default ../covarep),
 # COVAREPR_DIR (default ../covarepr, read only: only its git hash is recorded).
 # Needs jsonlite and the `tools` package; does not need superassp installed.
@@ -176,7 +176,7 @@ verify_manifests <- function(cs) {
       p <- file.path(here, id, m$arrays[[nm]]$file)
       if (!file.exists(p) || md5(p) != m$arrays[[nm]]$md5) { msg("DRIFT ", id, "/", nm); ok <- FALSE }
     }
-    extra <- setdiff(list.files(file.path(here, id), pattern = "\\.bin$"),
+    extra <- setdiff(list.files(file.path(here, id), pattern = "\\.dat$"),
                      vapply(m$arrays, `[[`, "", "file"))
     if (length(extra)) { msg("UNLISTED ", id, ": ", paste(extra, collapse = ", ")); ok <- FALSE }
   }
@@ -199,7 +199,7 @@ if (check) {
     unlink(out, recursive = TRUE); dir.create(out)
     status <- system2(file.path(here, "run_matlab.sh"), c(shQuote(here), shQuote(out)))
     if (status != 0) stop("MATLAB run failed")
-    for (id in names(cs)) for (f in list.files(file.path(out, id), pattern = "\\.bin$")) {
+    for (id in names(cs)) for (f in list.files(file.path(out, id), pattern = "\\.dat$")) {
       a <- file.path(here, id, f)
       if (!file.exists(a) || md5(a) != md5(file.path(out, id, f))) { msg("MATLAB DRIFT ", id, "/", f); ok <- FALSE }
     }
@@ -231,7 +231,7 @@ for (id in names(cs)) {
   d <- file.path(here, id)
   sh <- jsonlite::read_json(file.path(d, "shapes.json"))
   arrays <- lapply(names(sh$shapes), function(nm) {
-    f <- paste0(nm, ".bin")
+    f <- paste0(nm, ".dat")
     list(file = f, dtype = "float64-le", shape = unlist(sh$shapes[[nm]]), md5 = md5(file.path(d, f)))
   })
   names(arrays) <- names(sh$shapes)

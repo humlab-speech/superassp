@@ -2,7 +2,7 @@
 
 ps_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "peakslope.bin"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "peakslope.dat"))]
 }
 ps_quiet <- vq_quiet
 ps_silent_wav <- function(env = parent.frame()) {

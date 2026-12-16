@@ -17,18 +17,18 @@ Reference outputs of MATLAB COVAREP for the superassp wrappers that sit on `cova
 
 ```sh
 Rscript tests/testthat/golden/covarep/generate.R --force          # inputs + MATLAB run (about 45 s) + manifests
-Rscript tests/testthat/golden/covarep/generate.R --check          # md5 of every .bin and input .wav, source md5s, size < 3 MB
-Rscript tests/testthat/golden/covarep/generate.R --check --matlab # also re-runs MATLAB into a temp dir; every .bin must be byte-identical
+Rscript tests/testthat/golden/covarep/generate.R --check          # md5 of every .dat and input .wav, source md5s, size < 3 MB
+Rscript tests/testthat/golden/covarep/generate.R --check --matlab # also re-runs MATLAB into a temp dir; every .dat must be byte-identical
 ```
 
 `run_matlab.sh` is the same invocation as covarepr's `tools/matlab/run.sh` without writing into `../covarepr`.
-Run 2 (`--check --matlab`) reproduced every `.bin` byte for byte. The synthesised `.wav` inputs are produced in base R
+Run 2 (`--check --matlab`) reproduced every `.dat` byte for byte. The synthesised `.wav` inputs are produced in base R
 (`stats::filter`, `rnorm` with fixed seeds); `--check` compares their md5 and would flag a different platform's rounding.
 
-Layout: `<case>/<name>.bin` (little-endian float64, column-major), `<case>/manifest.json`
+Layout: `<case>/<name>.dat` (little-endian float64, column-major), `<case>/manifest.json`
 (MATLAB version, COVAREP and covarepr commits, source file + md5 + window, `params`, per-step `status`, per-array shape + md5),
 `cases/*.wav` (synthesised inputs), `cases.json` (case table consumed by `generate.m`), `matlab_run.log`.
-Complex outputs are stored as `<name>_re.bin` / `<name>_im.bin`; `read_golden(case, name)` recombines them.
+Complex outputs are stored as `<name>_re.dat` / `<name>_im.dat`; `read_golden(case, name)` recombines them.
 
 ## Cases
 
@@ -69,7 +69,7 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 | `creak_{pp,bin}` | `detect_creaky_voice(x, fs)` on the whole case | exact covarepr parity only below 10000 samples (D7); for the longer cases this is MATLAB's single call, the reference for `segment = FALSE` |
 | `vad_{final,mfcc,sadjadi,new,t}` | `VAD_Drugman(x, fs, false)` | |
 | `cgdzp_{formants,t}` | `formant_CGDZP(x, fs, 30, 10)` | |
-| `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). COVAREP's MCEP chain (`sin_analysis` -> `hspec2spec` -> `env_te` -> `hspec2fwcep`) is not exported by covarepr, so no end-to-end `env_te` golden exists. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.bin` has 0 bytes |
+| `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). COVAREP's MCEP chain (`sin_analysis` -> `hspec2spec` -> `env_te` -> `hspec2fwcep`) is not exported by covarepr, so no end-to-end `env_te` golden exists. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.dat` has 0 bytes |
 | `hmpd_{f0s,AE,PDM,PDD}`, `hmpd_u`, `hmpd_n` | `hmpd_analysis(x, fs, [], opt)` with `opt = hmpd_analysis()` plus the script's overrides (`usemex=false, amp_enc_method=2, amp_log, pdd_log, pdm_log, amp_order=39, pdd_order=12, pdm_order=24`) | **`vowel_16k` only.** `hmpd_u` = every `rand` draw in call order (column-major) and `hmpd_n` every `randn` draw, logged by `rnglog/rand.m`/`randn.m` - the input of covarepr's replay mechanism (`covarepr:::.hmpd_analysis(..., rand)`); `hmpd_n` is empty (no `randn` draws) |
 | `input_check` | `[N, sum(x), sum(x.^2), x(1), x(end)]` of the decoded window (before polarity) | lets the R loader be checked against `audioread` |
 
