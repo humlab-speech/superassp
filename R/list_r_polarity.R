@@ -82,7 +82,7 @@ lst_polarity <- function(listOfFiles,
       )
     }, error = function(e) {
       cli::cli_warn(c("{.fn lst_polarity}: {.file {basename(f)}} skipped.",
-                      "x" = conditionMessage(e)))
+                      "x" = "{conditionMessage(e)}"))
       NA_real_
     })
     if (!isTRUE(pol %in% c(-1, 1))) {
@@ -105,7 +105,8 @@ lst_polarity <- function(listOfFiles,
     jstf_objs <- build_lst_jstf_objects(
       results = results_as_lists, file_paths = listOfFiles,
       beginTime = beginTime, endTime = endTime,
-      function_name = "lst_polarity", parameters = list()
+      function_name = "lst_polarity",
+      parameters = list(use_maxlpresidual = use_maxlpresidual)
     )
     if (length(jstf_objs) == 1L) return(jstf_objs[[1L]])
     return(jstf_objs)

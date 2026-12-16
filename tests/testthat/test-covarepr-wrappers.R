@@ -18,10 +18,12 @@ cvp_polarity_cases <- function() {
 }
 
 test_that("lst_polarity == direct covarepr call on the loader output (a)", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
+  expect_gte(length(cvp_polarity_cases()), 8L)
   for (id in cvp_polarity_cases()) {
     s <- cvp_case_source(id)
-    skip_if(s$file == "" || !file.exists(s$file), paste("input not found for", id))
+    expect_true(file.exists(s$file), info = paste("input not found for", id))
+    if (!file.exists(s$file)) next
     w <- suppressWarnings(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
     direct <- suppressWarnings(covarepr::cvp_polarity_reskew(w$x, w$fs))
     got <- suppressWarnings(lst_polarity(s$file, s$begin, s$end, verbose = FALSE))
@@ -30,17 +32,19 @@ test_that("lst_polarity == direct covarepr call on the loader output (a)", {
 })
 
 test_that("lst_polarity equals MATLAB COVAREP polarity_reskew exactly (b)", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
+  expect_gte(length(cvp_polarity_cases()), 8L)
   for (id in cvp_polarity_cases()) {
     s <- cvp_case_source(id)
-    skip_if(s$file == "" || !file.exists(s$file), paste("input not found for", id))
+    expect_true(file.exists(s$file), info = paste("input not found for", id))
+    if (!file.exists(s$file)) next
     got <- suppressWarnings(lst_polarity(s$file, s$begin, s$end, verbose = FALSE))
     expect_identical(got$polarity, as.integer(read_golden(id, "polarity")), info = id)
   }
 })
 
 test_that("use_maxlpresidual is forwarded to covarepr", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   s <- cvp_case_source("vowel_16k")
   skip_if(s$file == "" || !file.exists(s$file), "input not found")
   w <- .cvp_load_wave(s$file, fn = "t")
@@ -49,7 +53,7 @@ test_that("use_maxlpresidual is forwarded to covarepr", {
 })
 
 test_that("untabulated rate (12 kHz) warns once per file", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   s <- cvp_case_source("vowel_12k")
   skip_if(s$file == "" || !file.exists(s$file), "input not found")
   f <- tempfile(fileext = ".wav")  # unique path: the once-per-session key includes it
@@ -64,7 +68,7 @@ test_that("untabulated rate (12 kHz) warns once per file", {
 })
 
 test_that("silent input gives NA + warning and the batch continues (e)", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   good <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(good == "", "Test file not found")
   silent <- tempfile(fileext = ".wav")
@@ -77,7 +81,7 @@ test_that("silent input gives NA + warning and the batch continues (e)", {
 })
 
 test_that("unreadable file warns and yields NA without stopping the batch (e)", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   good <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(good == "", "Test file not found")
   expect_warning(r <- lst_polarity(c(tempfile(fileext = ".wav"), good), verbose = FALSE), "skipped")
@@ -86,13 +90,13 @@ test_that("unreadable file warns and yields NA without stopping the batch (e)", 
 })
 
 test_that(".cvp_call: errors become cli errors naming function and file", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   expect_error(.cvp_call(stop("boom"), fn = "lst_x", file = "/a/b.wav", fs = 16000),
                "lst_x.*b\\.wav.*boom")
 })
 
 test_that(".cvp_call: other warnings are re-signalled via cli", {
-  skip_if_not(covarepr_available(), "covarepr not installed")
+  skip_if_not_installed("covarepr")
   expect_warning(.cvp_call({ warning("odd"); 1 }, fn = "lst_x", file = "f.wav", fs = 16000), "lst_x.*odd")
 })
 
