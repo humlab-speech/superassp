@@ -97,3 +97,45 @@ covarepr_available <- function() {
   }
   list(x = as.numeric(m[, 1L]) / div, fs = fs)
 }
+
+#' Call a covarepr function with superassp's reporting conventions.
+#'
+#' Single place where a `covarepr::cvp_*` call is made. Checks that covarepr is
+#' installed, turns covarepr's untabulated-sample-rate warning ("parity with
+#' MATLAB COVAREP is not established") into one `cli` warning per file and rate
+#' per session, re-signals any other covarepr warning through `cli`, and turns a
+#' covarepr error into a `cli` error that names the function and file (the
+#' original condition is kept as `parent`).
+#' @param expr Expression calling a `covarepr::cvp_*` function (lazy).
+#' @param fn Name of the calling user-facing function.
+#' @param file Input path, used in messages.
+#' @param fs Sample rate in Hz, used to key the once-per-rate warning.
+#' @return The value of `expr`.
+#' @keywords internal
+#' @noRd
+.cvp_call <- function(expr, fn, file = "", fs = NA_real_) {
+  .require_covarepr(fn)
+  withCallingHandlers(
+    tryCatch(expr, error = function(e) {
+      cli::cli_abort(
+        "{.fn {fn}} failed on {.file {basename(file)}}: {conditionMessage(e)}",
+        parent = e, call = NULL
+      )
+    }),
+    warning = function(w) {
+      msg <- conditionMessage(w)
+      if (grepl("parity with MATLAB COVAREP is not established", msg, fixed = TRUE)) {
+        cli::cli_warn(
+          c("{.fn {fn}}: no tabulated filter design for {fs} Hz.",
+            "i" = "Parity with MATLAB COVAREP is not established at this sample rate."),
+          .frequency = "once",
+          .frequency_id = paste0("superassp_cvp_untabulated_", fn, "_",
+                                 normalizePath(file, mustWork = FALSE), "_", fs)
+        )
+      } else {
+        cli::cli_warn("{.fn {fn}}: {msg}")
+      }
+      invokeRestart("muffleWarning")
+    }
+  )
+}

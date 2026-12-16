@@ -1,5 +1,4 @@
-# Pins the vectorised / SIMD helpers of trk_covarep_vad_drugman() and
-# lst_polarity() against verbatim copies of the original scalar R
+# Pins the vectorised / SIMD helpers of trk_covarep_vad_drugman() against verbatim copies of the original scalar R
 # implementations they replaced (equal within rounding).
 
 # ---- original reference implementations ---------------------------------
@@ -94,16 +93,6 @@ ref_hps <- function(seg, fs) {
     vec_tmp[kk - lmin_hz + 1L] <- s
   }
   max(vec_tmp)
-}
-
-ref_polarity_lpc_autocorr <- function(x, order) {
-  n <- length(x)
-  r <- numeric(order + 1L)
-  for (k in 0:order) {
-    idx <- 1:(n - k)
-    if (length(idx) > 0) r[k + 1L] <- sum(x[idx] * x[(k + 1):n])
-  }
-  r
 }
 
 # ---- tests ----------------------------------------------------------------
@@ -212,22 +201,4 @@ test_that("HPS stays NA-propagating (known fft(seg)[1:1024] quirk preserved)", {
   feat <- suppressWarnings(superassp:::.vad_extract_features(rnorm(16000), 16000))$mat_feat
   # hps row (row 17) is zeroed by the !is.finite() sweep
   expect_true(all(feat[17, ] == 0))
-})
-
-test_that(".polarity_frame_autocorr / .polarity_lpc match the scalar loop", {
-  set.seed(13)
-  order <- 18L
-  fl <- 400L; sh <- 80L
-  x <- rnorm(16000)
-  w <- 0.5 * (1 - cos(2 * pi * (0:(fl - 1L)) / (fl - 1L)))
-  n_ok <- floor((length(x) - fl) / sh) + 1L
-  r_mat <- superassp:::.polarity_frame_autocorr(x, w, n_ok, fl, sh, order, chunk = 23L)
-  for (i in seq_len(n_ok)) {
-    fr <- x[(i - 1L) * sh + 1:fl] * w
-    r_ref <- ref_polarity_lpc_autocorr(fr, order)
-    expect_equal(r_mat[, i], r_ref, tolerance = 0)
-    expect_identical(superassp:::.polarity_levinson(r_mat[, i], order),
-                     superassp:::.polarity_lpc(fr, order))
-  }
-  expect_null(superassp:::.polarity_frame_autocorr(x, w[1:10], 3L, 10L, 5L, 18L))
 })
