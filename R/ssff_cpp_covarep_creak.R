@@ -50,7 +50,7 @@
 #' filter restarts at each boundary, so frames near the boundaries differ from
 #' COVAREP's single call on the whole signal. Measured on the 4 s test
 #' vowel \code{a1}, the segmented default disagrees with MATLAB's single call on
-#' 21.6 \% of the binary decisions (largest probability error 0.757), while
+#' 21.6 % of the binary decisions (largest probability error 0.757), while
 #' \code{segment = FALSE} reproduced all decisions with a probability error of
 #' about 1.3e-10. \code{segment = FALSE} makes the single call, as MATLAB does,
 #' and warns for signals of 10000 samples or more, because covarepr's
