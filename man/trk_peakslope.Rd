@@ -23,7 +23,7 @@ trk_peakslope(
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"psl"}.}
@@ -39,8 +39,11 @@ If \code{toFile = FALSE}: an \code{AsspDataObj} with track:
 unit), n_frames × 1. Negative = energy at low scales (bright/tense voice);
 positive = energy at high scales (breathy/relaxed voice).}
 }
-Frame rate: 100 Hz (10 ms hop; 40 ms analysis window).
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+Frame rate: 100 Hz (10 ms hop; 40 ms analysis window); at sampling rates where
+10 ms is not a whole number of samples (e.g. 22.05 kHz) the hop is
+\code{round(0.01 * fs)} samples and the rate is \code{fs} divided by that. The first frame is
+centred 0.02 s into the analysed window, so \code{start_time = beginTime + 0.02}.
+If \code{toFile = TRUE}: the number of files written, returned invisibly.
 }
 \description{
 Returns a per-frame spectral tilt estimate related to breathiness and voice
@@ -52,6 +55,14 @@ Spectral tilt is estimated by fitting a linear slope across peak magnitudes
 at seven Morlet wavelet scales. Lower (more negative) values indicate a steeper
 spectral slope, associated with creakier phonation; higher values indicate
 breathier or modal phonation.
+
+The computation is done by the \pkg{covarepr} package (a port of MATLAB
+COVAREP's \code{peakSlope}); it requires covarepr. Audio is read at full bit
+depth, channel 1, and is not resampled. The wrapper does \emph{not} correct
+signal polarity (the measure uses wavelet magnitudes and does not depend on
+it). A silent frame gives a slope of 0. A file shorter than one 40 ms frame,
+or one that cannot be read, gives a warning and \code{NULL} in its slot;
+other files still run.
 
 Seven D'Alessandro Morlet wavelets at octave-spaced scales (2^0 to 2^6) are
 convolved with the signal. The maximum magnitude in each 40 ms frame is taken per

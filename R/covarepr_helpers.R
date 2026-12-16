@@ -272,3 +272,110 @@ covarepr_available <- function() {
                   fn = fn, file = file, fs = fs)
   list(vq = vq, g = r$g, gd = r$gd, gci = gci, fs = fs, polarity = pol)
 }
+
+#' Batch driver shared by the single-track covarepr wrappers (`trk_peakslope`, `trk_covarep_creak`).
+#'
+#' Validates the inputs once, then loops over files: load channel 1 at full
+#' resolution, call `analyse(w, file)` (returns an `AsspDataObj`), write SSFF when
+#' `toFile`. A failing file gives a warning and a `NULL` slot (`FALSE` when
+#' writing); the batch continues.
+#' @param analyse Function `(w, file)` -> `AsspDataObj`; `w` is `(x, fs)` from `.cvp_load_wave()`.
+#' @return `toFile = FALSE`: one object or a list (slots keep file positions);
+#'   `toFile = TRUE`: the number of files written, invisibly.
+#' @keywords internal
+#' @noRd
+.cvp_trk_batch <- function(fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+                           outputDirectory, verbose, analyse) {
+  if (is.null(listOfFiles) || length(listOfFiles) == 0) {
+    cli::cli_abort("No input files specified in {.arg listOfFiles}")
+  }
+  listOfFiles <- fast_strip_file_protocol(listOfFiles)
+  listOfFiles <- normalizePath(path.expand(listOfFiles), mustWork = FALSE)
+  files_exist <- file.exists(listOfFiles)
+  if (!all(files_exist)) {
+    cli::cli_abort(c(
+      "!" = "Some files do not exist:",
+      "x" = "{.file {fast_basename(listOfFiles[!files_exist])}}"
+    ))
+  }
+  n_files <- length(listOfFiles)
+  beginTime <- if (is.null(beginTime)) 0.0 else beginTime
+  endTime <- if (is.null(endTime)) 0.0 else endTime
+  if (length(beginTime) == 1) beginTime <- rep(beginTime, n_files)
+  if (length(endTime) == 1) endTime <- rep(endTime, n_files)
+
+  makeOutputDirectory(outputDirectory, FALSE, fn)
+  if (verbose) format_apply_msg(fn, n_files, beginTime, endTime)
+
+  results <- vector("list", n_files)
+  if (verbose && n_files > 1) {
+    cli::cli_progress_bar(
+      "Processing files", total = n_files,
+      format = "{cli::pb_spin} {cli::pb_current}/{cli::pb_total} | ETA: {cli::pb_eta}"
+    )
+  }
+  for (i in seq_len(n_files)) {
+    file_path <- listOfFiles[i]
+    results[i] <- list(tryCatch({
+      w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = fn)
+      out_obj <- analyse(w, file_path, beginTime[i])
+      if (toFile) {
+        write_ssff(out_obj, generate_output_path(file_path, explicitExt, outputDirectory))
+        TRUE
+      } else {
+        out_obj
+      }
+    }, error = function(e) {
+      cli::cli_warn(c("{.fn {fn}}: {.file {basename(file_path)}} skipped.",
+                      "x" = "{conditionMessage(e)}"))
+      if (toFile) FALSE else NULL
+    }))
+    if (verbose && n_files > 1) cli::cli_progress_update()
+  }
+  if (verbose && n_files > 1) cli::cli_progress_done()
+
+  if (toFile) {
+    n_success <- sum(unlist(results), na.rm = TRUE)
+    if (verbose) cli::cli_inform("Successfully processed {n_success} of {n_files} file{?s}")
+    return(invisible(n_success))
+  }
+  if (n_files == 1) results[[1]] else results
+}
+
+#' Creak detection in pieces below covarepr's exact-`filtfilt` limit (D7).
+#'
+#' MATLAB's `filtfilt` changes algorithm at 10000 samples; covarepr reproduces
+#' it bit for bit only below that. `x` is cut into non-overlapping pieces of at
+#' most `max_len` (9999) samples, each a whole number of 10 ms hops (so the
+#' per-piece 10 ms frame grids join into one continuous grid); pieces differ by
+#' at most one hop and the last one also holds the sub-hop remainder. Each piece
+#' goes through `cvp_detect_creaky_voice()`; sample numbers are offset by the
+#' piece start and the pieces concatenated in order.
+#' @param x,fs Signal and rate.
+#' @param call Function `(x_piece, fs)` -> covarepr result (so the caller can
+#'   route it through `.cvp_call()`).
+#' @param max_len Largest piece length in samples.
+#' @return `list(creak_pp, creak_bin)`, each an n x 2 matrix (value, 1-based sample number into `x`).
+#' @keywords internal
+#' @noRd
+.cvp_creak_segmented <- function(x, fs, call, max_len = 9999L) {
+  n <- length(x)
+  hop <- fs / 100                                  # samples per 10 ms
+  k_max <- max(1L, floor((max_len - ceiling(hop)) / hop))   # hops per piece, leaving room for the remainder
+  n_hops <- floor(n / hop)
+  n_pieces <- max(1L, ceiling(n_hops / k_max))
+  # equal pieces in hops; the first (n_hops %% n_pieces) get one extra hop
+  k <- rep(n_hops %/% n_pieces, n_pieces) + (seq_len(n_pieces) <= n_hops %% n_pieces)
+  ends <- cumsum(k)
+  starts <- c(0L, utils::head(ends, -1L))
+  e <- pmin(n, round(ends * hop)); e[n_pieces] <- n
+  s0 <- round(starts * hop)                         # 0-based offset of each piece
+  parts <- lapply(seq_len(n_pieces), function(j) {
+    r <- call(x[(s0[j] + 1L):e[j]], fs)
+    r$creak_pp[, 2L] <- r$creak_pp[, 2L] + s0[j]
+    r$creak_bin[, 2L] <- r$creak_bin[, 2L] + s0[j]
+    r
+  })
+  list(creak_pp = do.call(rbind, lapply(parts, `[[`, "creak_pp")),
+       creak_bin = do.call(rbind, lapply(parts, `[[`, "creak_bin")))
+}
