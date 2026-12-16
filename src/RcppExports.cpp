@@ -273,37 +273,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// iaif_cpp
-Rcpp::List iaif_cpp(Rcpp::NumericVector x_in, double fs, int p_vt, int p_gl, double d, bool hpfilt);
-RcppExport SEXP _superassp_iaif_cpp(SEXP x_inSEXP, SEXP fsSEXP, SEXP p_vtSEXP, SEXP p_glSEXP, SEXP dSEXP, SEXP hpfiltSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type x_in(x_inSEXP);
-    Rcpp::traits::input_parameter< double >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< int >::type p_vt(p_vtSEXP);
-    Rcpp::traits::input_parameter< int >::type p_gl(p_glSEXP);
-    Rcpp::traits::input_parameter< double >::type d(dSEXP);
-    Rcpp::traits::input_parameter< bool >::type hpfilt(hpfiltSEXP);
-    rcpp_result_gen = Rcpp::wrap(iaif_cpp(x_in, fs, p_vt, p_gl, d, hpfilt));
-    return rcpp_result_gen;
-END_RCPP
-}
-// extract_vq_params_cpp
-Rcpp::List extract_vq_params_cpp(Rcpp::NumericVector glottal_flow, Rcpp::NumericVector glottal_derivative, double fs, double f0, Rcpp::Nullable<Rcpp::IntegerVector> gci);
-RcppExport SEXP _superassp_extract_vq_params_cpp(SEXP glottal_flowSEXP, SEXP glottal_derivativeSEXP, SEXP fsSEXP, SEXP f0SEXP, SEXP gciSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type glottal_flow(glottal_flowSEXP);
-    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type glottal_derivative(glottal_derivativeSEXP);
-    Rcpp::traits::input_parameter< double >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< double >::type f0(f0SEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::IntegerVector> >::type gci(gciSEXP);
-    rcpp_result_gen = Rcpp::wrap(extract_vq_params_cpp(glottal_flow, glottal_derivative, fs, f0, gci));
-    return rcpp_result_gen;
-END_RCPP
-}
 // opensmile_extract_cpp
 List opensmile_extract_cpp(SEXP audio_obj, std::string config_file, std::string feature_set_name, bool verbose);
 RcppExport SEXP _superassp_opensmile_extract_cpp(SEXP audio_objSEXP, SEXP config_fileSEXP, SEXP feature_set_nameSEXP, SEXP verboseSEXP) {
@@ -426,6 +395,53 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type session_xptr(session_xptrSEXP);
     rcpp_result_gen = Rcpp::wrap(ort_session_output_info_cpp(session_xptr));
+    return rcpp_result_gen;
+END_RCPP
+}
+// simd_dot_cpp
+double simd_dot_cpp(const Rcpp::NumericVector& a, const Rcpp::NumericVector& b);
+RcppExport SEXP _superassp_simd_dot_cpp(SEXP aSEXP, SEXP bSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type a(aSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type b(bSEXP);
+    rcpp_result_gen = Rcpp::wrap(simd_dot_cpp(a, b));
+    return rcpp_result_gen;
+END_RCPP
+}
+// simd_energy_cpp
+double simd_energy_cpp(const Rcpp::NumericVector& x);
+RcppExport SEXP _superassp_simd_energy_cpp(SEXP xSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
+    rcpp_result_gen = Rcpp::wrap(simd_energy_cpp(x));
+    return rcpp_result_gen;
+END_RCPP
+}
+// simd_fir_cpp
+Rcpp::NumericVector simd_fir_cpp(const Rcpp::NumericVector& x, const Rcpp::NumericVector& b);
+RcppExport SEXP _superassp_simd_fir_cpp(SEXP xSEXP, SEXP bSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type b(bSEXP);
+    rcpp_result_gen = Rcpp::wrap(simd_fir_cpp(x, b));
+    return rcpp_result_gen;
+END_RCPP
+}
+// simd_autocorr_cpp
+Rcpp::NumericVector simd_autocorr_cpp(const Rcpp::NumericVector& x, int order);
+RcppExport SEXP _superassp_simd_autocorr_cpp(SEXP xSEXP, SEXP orderSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
+    Rcpp::traits::input_parameter< int >::type order(orderSEXP);
+    rcpp_result_gen = Rcpp::wrap(simd_autocorr_cpp(x, order));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -596,109 +612,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type voicing_threshold(voicing_thresholdSEXP);
     Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
     rcpp_result_gen = Rcpp::wrap(harvest_cpp(audio_obj, minF, maxF, windowShift, voicing_threshold, verbose));
-    return rcpp_result_gen;
-END_RCPP
-}
-// resample_polyphase_cpp
-Rcpp::NumericVector resample_polyphase_cpp(const Rcpp::NumericVector& x, const Rcpp::NumericVector& h, const int up, const int down, const int n_out, const int trim);
-RcppExport SEXP _superassp_resample_polyphase_cpp(SEXP xSEXP, SEXP hSEXP, SEXP upSEXP, SEXP downSEXP, SEXP n_outSEXP, SEXP trimSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type h(hSEXP);
-    Rcpp::traits::input_parameter< const int >::type up(upSEXP);
-    Rcpp::traits::input_parameter< const int >::type down(downSEXP);
-    Rcpp::traits::input_parameter< const int >::type n_out(n_outSEXP);
-    Rcpp::traits::input_parameter< const int >::type trim(trimSEXP);
-    rcpp_result_gen = Rcpp::wrap(resample_polyphase_cpp(x, h, up, down, n_out, trim));
-    return rcpp_result_gen;
-END_RCPP
-}
-// srh_core_cpp
-Rcpp::List srh_core_cpp(const Rcpp::NumericVector& sig, const int fs, const Rcpp::IntegerVector& edge, const int n_candidate);
-RcppExport SEXP _superassp_srh_core_cpp(SEXP sigSEXP, SEXP fsSEXP, SEXP edgeSEXP, SEXP n_candidateSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type sig(sigSEXP);
-    Rcpp::traits::input_parameter< const int >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type edge(edgeSEXP);
-    Rcpp::traits::input_parameter< const int >::type n_candidate(n_candidateSEXP);
-    rcpp_result_gen = Rcpp::wrap(srh_core_cpp(sig, fs, edge, n_candidate));
-    return rcpp_result_gen;
-END_RCPP
-}
-// srh_variant_cpp
-Rcpp::List srh_variant_cpp(const Rcpp::NumericVector& wave, const int fs, const Rcpp::IntegerVector& edge);
-RcppExport SEXP _superassp_srh_variant_cpp(SEXP waveSEXP, SEXP fsSEXP, SEXP edgeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type wave(waveSEXP);
-    Rcpp::traits::input_parameter< const int >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type edge(edgeSEXP);
-    rcpp_result_gen = Rcpp::wrap(srh_variant_cpp(wave, fs, edge));
-    return rcpp_result_gen;
-END_RCPP
-}
-// srh_variant_debug_cpp
-Rcpp::List srh_variant_debug_cpp(const Rcpp::NumericVector& wave, const int fs, const Rcpp::IntegerVector& edge);
-RcppExport SEXP _superassp_srh_variant_debug_cpp(SEXP waveSEXP, SEXP fsSEXP, SEXP edgeSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type wave(waveSEXP);
-    Rcpp::traits::input_parameter< const int >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type edge(edgeSEXP);
-    rcpp_result_gen = Rcpp::wrap(srh_variant_debug_cpp(wave, fs, edge));
-    return rcpp_result_gen;
-END_RCPP
-}
-// simd_dot_cpp
-double simd_dot_cpp(const Rcpp::NumericVector& a, const Rcpp::NumericVector& b);
-RcppExport SEXP _superassp_simd_dot_cpp(SEXP aSEXP, SEXP bSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type a(aSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type b(bSEXP);
-    rcpp_result_gen = Rcpp::wrap(simd_dot_cpp(a, b));
-    return rcpp_result_gen;
-END_RCPP
-}
-// simd_energy_cpp
-double simd_energy_cpp(const Rcpp::NumericVector& x);
-RcppExport SEXP _superassp_simd_energy_cpp(SEXP xSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
-    rcpp_result_gen = Rcpp::wrap(simd_energy_cpp(x));
-    return rcpp_result_gen;
-END_RCPP
-}
-// simd_fir_cpp
-Rcpp::NumericVector simd_fir_cpp(const Rcpp::NumericVector& x, const Rcpp::NumericVector& b);
-RcppExport SEXP _superassp_simd_fir_cpp(SEXP xSEXP, SEXP bSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type b(bSEXP);
-    rcpp_result_gen = Rcpp::wrap(simd_fir_cpp(x, b));
-    return rcpp_result_gen;
-END_RCPP
-}
-// simd_autocorr_cpp
-Rcpp::NumericVector simd_autocorr_cpp(const Rcpp::NumericVector& x, int order);
-RcppExport SEXP _superassp_simd_autocorr_cpp(SEXP xSEXP, SEXP orderSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Rcpp::NumericVector& >::type x(xSEXP);
-    Rcpp::traits::input_parameter< int >::type order(orderSEXP);
-    rcpp_result_gen = Rcpp::wrap(simd_autocorr_cpp(x, order));
     return rcpp_result_gen;
 END_RCPP
 }

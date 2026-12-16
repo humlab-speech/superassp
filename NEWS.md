@@ -1,3 +1,93 @@
+# superassp 3.4.0
+
+COVAREP-derived functions now call the `covarepr` package, a port of COVAREP
+that is checked against MATLAB reference output, instead of superassp's
+own re-implementations. `covarepr` is a Suggests dependency: the affected
+functions abort with an install hint when it is missing. Install it with
+`remotes::install_github("humlab-speech/covarepr")`. The package licence
+(GPL >= 2) will change to GPL (>= 3) when covarepr moves from Suggests to
+Imports; that has not happened yet.
+
+Measured against MATLAB COVAREP on the package's own test recordings (see
+`planning/2026-12-13-covarepr-delta.md` for the full tables and caveats), the
+new code matches MATLAB to rounding on polarity (9/9 cases, old code 5/9), SRH
+voicing, GCI timing (0 ms nearest-neighbour error, old code up to 4.25 ms),
+IAIF (normalised RMS <= 3.4e-11, old code 0.40-1.1), `lst_covarep_vq` (all
+eight values <= 2.7e-11 relative; old code returned NA for NAQ/QOQ/H1-H2),
+`trk_covarep_vq_gci`, peak slope, VAD and CGDZP (100 % whole-Hz exact, old
+code 49.5-97.8 %). The exceptions are creak (see below), HMPD (matches MATLAB
+only when MATLAB's random draws are replayed; with an ordinary seed the
+phase-distortion mean differs by 0.012 rad) and `trk_covarep_env_te` (no
+MATLAB comparison exists). Several functions are slower, measured on one
+machine and noisy: IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
+the old run time, while polarity, GCI, peak slope, CGDZP, SRH and VQ-GCI are
+faster (0.15-0.76x). `trk_hmpd()` takes about 500 s on 4 s of audio (old
+code 0.87 s) and `trk_covarep_env_te()` about 19 s (old code 0.11 s, a
+different and much cheaper computation).
+
+## Breaking changes
+
+* `lst_polarity()`: a missing input file now gives `NA` plus a warning
+  instead of an error.
+
+* `trk_pitch_srh()`: `windowShift` now comes before `toFile` in the argument
+  list, so positional calls break. The `f0` track is now F0 multiplied by the
+  voicing decision (0 when unvoiced), and a new `srh` track holds the SRH
+  value. In a multi-file call, files that fail leave `NULL` in their slot
+  of the result list. Polarity is not corrected; run `lst_polarity()` and
+  invert first where needed.
+
+* `lst_covarep_gci_sedreams()`: `gci_times` is now `gci / fs`, which is
+  `1/fs` later than the old `(gci - 1) / fs`.
+
+* `toFile = TRUE` now returns, invisibly, the number of files written rather
+  than the output paths, in all migrated wrappers.
+
+* `trk_covarep_iaif()`: `nativeFiletypes` is narrowed (`au` and `ogg` are no
+  longer read natively). The default method is now `"gci"`, so unvoiced or
+  too-short input gives `NULL` plus a warning.
+
+* `lst_covarep_vq()`: per-utterance values are medians over the non-zero
+  instants. NAQ, QOQ and H1-H2 are no longer `NA` when `gci` / `f0` are
+  omitted.
+
+* `trk_covarep_vq_gci()`: tracks are `n x 1`, `sampleRate` is 100 and the
+  format is `REAL32` (was `FLOAT`). Unvoiced input gives `NULL` plus a
+  warning. `fileInfo` is now set.
+
+* `trk_covarep_creak()`: tracks are `REAL64` at 100 Hz. The new `segment`
+  argument analyses signals of 10000 samples or more as non-overlapping
+  pieces, because covarepr's `filtfilt` agrees with MATLAB only below 10000
+  samples. On a 4 s file the segmented default disagrees with MATLAB's
+  single call on 21.6 % of binary decisions; `segment = FALSE` reproduces
+  MATLAB's decisions (but not on every signal to the same precision). A
+  warning is raised at `fs >= 22050`.
+
+* `trk_covarep_vad_drugman()`: output is at the native 100 Hz (was
+  interpolated to 200 Hz) and `REAL64`. The old implementation failed on
+  all nine short test cases.
+
+* `trk_covarep_env_te()`: new arguments `n_fft`, `env_cc`, `sampleRate` and
+  `startTime`. Input that is too short gives `NULL` plus a warning. It is slow
+  (about 21 ms per frame) and is documented as not following COVAREP's MCEP
+  chain.
+
+* `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
+  and `startTime` includes the first frame centre.
+
+* `trk_hmpd()`: new `f0` track, 40 amplitude-envelope columns (was 25), a
+  200 Hz frame rate, new `options` and `seed` arguments, no polarity
+  correction, and F0 from SRH (the old code used a constant 100 Hz). It
+  is much slower (see above).
+
+## Removed
+
+* The superseded R/C++ COVAREP code: the legacy `.vad_*` helpers and their
+  equivalence test, `iaif_cpp()`, `extract_vq_params_cpp()`, the SRH variant
+  bindings, and the bundled VAD, creak-ANN and SRH filter data under
+  `inst/extdata/`. The SIMD test bindings (`simd_*_cpp()`) moved to
+  `src/simd_exports.cpp`.
+
 # superassp (development version)
 
 ## Breaking changes

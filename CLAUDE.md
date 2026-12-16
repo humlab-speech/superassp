@@ -111,7 +111,7 @@ R-source filenames follow `<output_kind>_<implementation_origin>_<algorithm>.R`.
 Examples:
 - `R/ssff_c_assp_rmsana.R` — libassp C, RMS analyser
 - `R/ssff_cpp_sptk_rapt.R` — SPTK C++, RAPT pitch
-- `R/ssff_cpp_covarep_iaif.R` — COVAREP C++, IAIF
+- `R/ssff_cpp_covarep_iaif.R` — covarepr-backed (COVAREP port), IAIF
 - `R/ssff_cpp_estk_pda.R` — ESTk C++, PDA
 - `R/ssff_pladdrr_pitch.R` — pladdrr (Praat) pitch
 - `R/list_pladdrr_avqi.R` — pladdrr AVQI summary
@@ -143,7 +143,7 @@ Bundled C/C++ libraries (do not modify directly):
 ## Architecture: Three-Layer DSP
 
 **Layer 1: Core implementations**
-- C/C++: ASSP (`src/assp/`), ESTk (`src/ESTK/`), SPTK (`src/SPTK/`), OpenSMILE (`src/opensmile/`), COVAREP (bundled C++)
+- C/C++: ASSP (`src/assp/`), ESTk (`src/ESTK/`), SPTK (`src/SPTK/`), OpenSMILE (`src/opensmile/`), COVAREP via the `covarepr` package (Suggests; wrappers abort with an install hint when it is missing)
 - pladdrr (Praat from R) for Praat-native algorithms
 
 **Layer 2: Low-level Rcpp bindings (`*_cpp` functions)**
@@ -252,7 +252,7 @@ These changes align superassp's pladdrr backends with fixed behavior in plabench
 - SPTK (`src/SPTK/`, vendored)
 - ESTk (`src/ESTK/`, vendored)
 - OpenSMILE C++ (`src/opensmile/`, editable)
-- COVAREP C++ (bundled)
+- COVAREP: no longer bundled. Provided by the `covarepr` package (Suggests, `>= 0.1.0`; install from `github::humlab-speech/covarepr`). The `trk_covarep_*`/`lst_covarep_*`/`trk_peakslope`/`trk_formant_cgdzp`/`trk_hmpd`/`lst_polarity`/`trk_pitch_srh` wrappers call `.require_covarepr()`. The package relicenses to GPL (>= 3) when covarepr moves to Imports (not yet).
 
 ## Testing Patterns
 
@@ -370,7 +370,7 @@ guarded pattern — **never** unconditionally, always with a scalar fallback:
 - **No architecture flags**: do **not** add `-march=native` / `-mavx*` to `src/Makevars` — it is
   non-reproducible and CRAN-hostile. xsimd uses the compiler's baseline ISA (SSE2/NEON), which is
   portable and already how the existing SIMD kernels build.
-- Canonical examples: `src/yin_wrapper.cpp`, `src/srh_variant.cpp` (autocorrelation/energy/FIR).
+- Canonical examples: `src/yin_wrapper.cpp` (float reference) and `src/simd_utils.hpp` primitives (`src/simd_exports.cpp` binds them for tests).
 - Faithfulness is guarded by `tests/testthat/test-simd.R` (SIMD vs base-R reference).
 
 ## graphify
