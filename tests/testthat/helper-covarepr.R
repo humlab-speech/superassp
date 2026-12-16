@@ -125,3 +125,25 @@ ref_decode_pcm_wav <- function(path) {
   v <- ifelse(v >= 2^(fmt$bits - 1), v - 2^fmt$bits, v)
   list(x = matrix(v, ncol = fmt$ch, byrow = TRUE), fs = fmt$fs, bits = fmt$bits, channels = fmt$ch)
 }
+
+# MATLAB COVAREP golden fixtures (tests/testthat/golden/covarep, see PROVENANCE.md there).
+# read_golden("vowel_16k", "srh_F0s") -> numeric vector (one dimension is 1) or matrix.
+# Complex outputs are stored as <name>_re.bin / <name>_im.bin and come back as one complex array.
+read_golden <- function(case, name) {
+  dir <- test_path("golden", "covarep", case)
+  if (!file.exists(file.path(dir, "manifest.json"))) stop("no golden case '", case, "'", call. = FALSE)
+  m <- jsonlite::read_json(file.path(dir, "manifest.json"))
+  one <- function(nm) {
+    a <- m$arrays[[nm]]
+    if (is.null(a)) return(NULL)
+    shape <- as.integer(unlist(a$shape))
+    v <- readBin(file.path(dir, a$file), "double", n = prod(shape), size = 8L, endian = "little")
+    if (length(shape) == 2L && (min(shape) > 1L || shape[1] == 0L)) dim(v) <- shape
+    v
+  }
+  r <- one(name)
+  if (!is.null(r)) return(r)
+  re <- one(paste0(name, "_re")); im <- one(paste0(name, "_im"))
+  if (is.null(re) || is.null(im)) stop("no golden output '", name, "' in case '", case, "'", call. = FALSE)
+  complex(real = re, imaginary = im) |> `dim<-`(dim(re))
+}

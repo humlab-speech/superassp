@@ -1,0 +1,91 @@
+# MATLAB COVAREP golden fixtures (covarepr wrapper layer)
+
+Reference outputs of MATLAB COVAREP for the superassp wrappers that sit on `covarepr`
+(Tasks 3-10 of `planning/2026-12-13-covarepr-migration.md`). They are inputs to
+`test-covarepr-wrappers.R` recipe step (b); `test-covarepr-golden.R` checks the provenance.
+
+## Versions
+
+| item | value |
+|---|---|
+| MATLAB | 25.2.0.2998904 (R2025b), macOS arm64 |
+| COVAREP | pinned commit `5a2be5d`; the checkout used (`../covarep` branch `cpp-port`, `6a3dc88ff9135d4aeb4540b7577cebf1df492b5c`) differs from `5a2be5d` only in `docs/` (`git diff 5a2be5d HEAD -- . ':!rpkg'` is two plan/spec files) |
+| covarepr | `3bcde506c2cf0a83d9c1610dd6a143773905049c` (0.1.0); only its git hash is recorded, nothing is read from it |
+| harness | `generate.m` adapts covarepr `tools/matlab/fx_{perfile,hmpd,vq,vad,env_te,creak,pitch_srh,iaif_gci,iaif_ola}.m`; `rnglog/` is covarepr's draw-logging `rand`/`randn` shim, copied verbatim |
+
+## Regenerating and checking
+
+```sh
+Rscript tests/testthat/golden/covarep/generate.R --force          # inputs + MATLAB run (about 45 s) + manifests
+Rscript tests/testthat/golden/covarep/generate.R --check          # md5 of every .bin and input .wav, source md5s, size < 3 MB
+Rscript tests/testthat/golden/covarep/generate.R --check --matlab # also re-runs MATLAB into a temp dir; every .bin must be byte-identical
+```
+
+`run_matlab.sh` is the same invocation as covarepr's `tools/matlab/run.sh` without writing into `../covarepr`.
+Run 2 (`--check --matlab`) reproduced every `.bin` byte for byte. The synthesised `.wav` inputs are produced in base R
+(`stats::filter`, `rnorm` with fixed seeds); `--check` compares their md5 and would flag a different platform's rounding.
+
+Layout: `<case>/<name>.bin` (little-endian float64, column-major), `<case>/manifest.json`
+(MATLAB version, COVAREP and covarepr commits, source file + md5 + window, `params`, per-step `status`, per-array shape + md5),
+`cases/*.wav` (synthesised inputs), `cases.json` (case table consumed by `generate.m`), `matlab_run.log`.
+Complex outputs are stored as `<name>_re.bin` / `<name>_im.bin`; `read_golden(case, name)` recombines them.
+
+## Cases
+
+Sample-derived cases read `inst/samples/sustained/*` with the window shown (loader convention: first = `round(begin*fs)+1`;
+last = `round(end*fs)+1` for 16/32-bit WAV on the ASSP route, `round(end*fs)` for 24-bit on the av route; the test checks
+the loader against MATLAB `audioread` for every case). `inst/samples/sentences` is empty and every shipped sample is 44.1 kHz, so the other rates are synthesised.
+
+| case | input | rate Hz | bits | ch | window s | samples | role |
+|---|---|---|---|---|---|---|---|
+| a1_win_44k_16 | sustained/a1.wav | 44100 | 16 | 1 | 1.5-1.75 | 11026 | windowed read, 44.1 kHz |
+| a32b_win_44k_32 | sustained/a32b.wav | 44100 | 32 | 1 | 2.0-2.12 | 5293 | 32-bit |
+| a64b_win_44k_24 | sustained/a64b.wav | 44100 | 24 | 1 | 2.0-2.12 | 5292 | 24-bit (despite the file name) |
+| a1_8k | a1.wav (1.5 s on), windowed-sinc resampled | 8000 | 16 | 1 | whole | 4000 | 8 kHz real speech |
+| stereo_22k | a1.wav resampled (ch1) + 0.1*N(0,1) noise (ch2) | 22050 | 16 | 2 | whole | 6615 | stereo, 22.05 kHz |
+| vowel_12k | synthetic vowel, f0 110 Hz, formants 700/1200/2600 | 12000 | 24 | 1 | whole | 3600 | untabulated rate |
+| noise_16k | 0.1*N(0,1), seed 2 | 16000 | 16 | 1 | whole | 4000 | unvoiced |
+| vowel_16k | synthetic vowel, f0 120 Hz (covarepr `syn_vowel` recipe) | 16000 | 16 | 1 | whole | 16000 | 1 s vowel; carries `env_te` and HMPD |
+| creak_8k | synthetic irregular, double-pulsed 55 Hz source | 8000 | 16 | 1 | whole | 5600 | creak parity (< 10000 samples) |
+
+The excerpts of a1.wav start at 1.5 s because SRH marks that file voiced only from about 1 s (0-0.5 s: 0 %, 0.5-1 s: 6 %, 1-1.5 s: 62 %, later 100 %).
+The 24/32-bit excerpts are only 0.12 s to keep the tree under 3 MB; with that SRH finds just enough voicing for 2 GCIs.
+Quirk check: in this run the raw `gci_sedreams` output for `vowel_16k` is strictly increasing (120 GCIs); after the voiced-only filter and `unique` 109 remain. The non-monotonic GCI behaviour of covarepr's forced-F0 cases is not triggered here.
+
+## What each output is (the COVAREP per-file pipeline, SPIKE_NOTES.md)
+
+x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pitch_srh(x, fs, 50, 500, 10)`.
+
+| output | MATLAB call | note |
+|---|---|---|
+| `polarity` | `polarity_reskew(x, fs)` | +/-1 |
+| `srh_F0s`, `srh_VUV`, `srh_SRHVal`, `srh_time` | `pitch_srh(x, fs, 50, 500, 10)` on the polarity-corrected x | `srh_time` in s |
+| `gci` | `gci_sedreams(x, fs, F0med, 1)`, `round(*fs)`, drop `<1`/NaN/Inf, drop GCIs where sample-interpolated VUV < 0.5, `unique` | **1-based sample numbers**; `F0med = median(f0(f0>50 & f0<500 & vuv==1))` (in manifest `params`) |
+| `gci_raw` | the unfiltered `gci_sedreams` return | seconds |
+| `iaif_gci_{g,gd,a,ag}` | `iaif_gci(x, fs, gci/fs, 2*round(fs/2000)+4, 2*round(fs/4000), 0.99, 1)` | `p_vt`, `p_gl` in `params` |
+| `iaif_ola_{g,gd,a,ag}` | `iaif_ola(x, fs)` (defaults) | independent of GCIs |
+| `vq_{NAQ,QOQ,H1H2,HRF,PSP}` | `get_vq_params(g, gd, fs, gci/fs)` with the `iaif_gci` g, gd | |
+| `peakslope` | `peakslope(x, fs)` | |
+| `creak_{pp,bin}` | `detect_creaky_voice(x, fs)` on the whole case | exact covarepr parity only below 10000 samples (D7); for the longer cases this is MATLAB's single call, the reference for `segment = FALSE` |
+| `vad_{final,mfcc,sadjadi,new,t}` | `VAD_Drugman(x, fs, false)` | |
+| `cgdzp_{formants,t}` | `formant_CGDZP(x, fs, 30, 10)` | |
+| `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). COVAREP's MCEP chain (`sin_analysis` -> `hspec2spec` -> `env_te` -> `hspec2fwcep`) is not exported by covarepr, so no end-to-end `env_te` golden exists. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.bin` has 0 bytes |
+| `hmpd_{f0s,AE,PDM,PDD}`, `hmpd_u`, `hmpd_n` | `hmpd_analysis(x, fs, [], opt)` with `opt = hmpd_analysis()` plus the script's overrides (`usemex=false, amp_enc_method=2, amp_log, pdd_log, pdm_log, amp_order=39, pdd_order=12, pdm_order=24`) | **`vowel_16k` only.** `hmpd_u` = every `rand` draw in call order (column-major) and `hmpd_n` every `randn` draw, logged by `rnglog/rand.m`/`randn.m` - the input of covarepr's replay mechanism (`covarepr:::.hmpd_analysis(..., rand)`); `hmpd_n` is empty (no `randn` draws) |
+| `input_check` | `[N, sum(x), sum(x.^2), x(1), x(end)]` of the decoded window (before polarity) | lets the R loader be checked against `audioread` |
+
+## Steps that failed, were skipped, or were not run (recorded, not faked)
+
+| case | step | status | reason |
+|---|---|---|---|
+| noise_16k | gci | failed | `no voiced frames: F0med is NaN` (no voiced frame in white noise; `gci_sedreams` needs an F0) |
+| noise_16k | iaif_gci | skipped | fewer than 2 GCIs |
+| noise_16k | vq | skipped | no `iaif_gci` output |
+| stereo_22k | creak | failed | MATLAB `detect_creaky_voice` errors "Arrays have incompatible sizes for this operation" at 22.05 kHz; no `creak_*` outputs |
+| all except vowel_16k | hmpd | not run | fixture size budget (the recorded draws alone are 150-320 KB per case); `hmpd_analysis` also errors on signals under about 0.75 s ("Data length must be greater than 72 ...") |
+| all except vowel_16k | env_te | not run | one fixed input is enough at the `cvp_env_te` level |
+
+`vowel_16k` carries all outputs. Empty-result cases (noise) deliberately have no `gci` file; the tests for Tasks 5-7 assert a warning there.
+
+## Size
+
+Whole tree about 2.8 MB (limit 3 MB, asserted by the test and by `generate.R --check`).

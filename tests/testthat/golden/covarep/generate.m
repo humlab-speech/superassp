@@ -1,0 +1,184 @@
+function generate(golden_dir, out_dir)
+% MATLAB COVAREP golden fixtures for the superassp covarepr wrappers.
+% Reads cases.json (written by generate.R), runs the COVAREP per-file pipeline
+% (COVAREP_feature_formant_extraction_perfile.m; see tools/covarepr_migration/SPIKE_NOTES.md)
+% on each case and writes <out_dir>/<case>/<name>.bin (little-endian float64,
+% column-major) plus shapes.json. generate.R turns shapes.json into manifest.json.
+% Adapted from covarepr tools/matlab/fx_perfile.m, fx_hmpd.m, fx_vq.m, fx_vad.m, fx_env_te.m.
+warning('off', 'all');
+cases = jsondecode(fileread(fullfile(golden_dir, 'cases.json')));
+for i = 1:numel(cases)
+    c = cases(i);
+    fprintf('=== case %s\n', c.id);
+    d = fullfile(out_dir, c.id);
+    if ~exist(d, 'dir'), mkdir(d); end
+    run_case(c, golden_dir, d);
+end
+end
+
+function run_case(c, golden_dir, d)
+global CVP_LOG_U CVP_LOG_N
+R = struct(); S = struct(); P = struct();
+wavfile = fullfile(golden_dir, '..', '..', '..', '..', c.file);
+[x, fs] = audioread(wavfile, [c.first c.last]);
+x = x(:, 1);
+N = numel(x);
+% fingerprint of the decoded input, so R can check its loader against audioread
+R.input_check = [N; sum(x); sum(x.^2); x(1); x(end)];
+P.fs = fs; P.n = N; P.first = c.first; P.last = c.last;
+
+F0min = 50; F0max = 500; hop = 10;
+
+% 1. polarity (script: x = polarity_reskew(x, fs) * x)
+pol = 1;
+[R, S, ok, v] = step(R, S, 'polarity', @() polarity_reskew(x, fs));
+if ok, pol = v; R.polarity = pol; end
+x = pol * x;
+
+% 2. SRH (script: pitch_srh(x, fs, F0min, F0max, hop ms))
+f0 = []; vuv = []; tt = []; have_srh = false;
+t0 = tic;
+try
+    [f0, vuv, srh, tt] = pitch_srh(x, fs, F0min, F0max, hop);
+    R.srh_F0s = f0(:); R.srh_VUV = vuv(:); R.srh_SRHVal = srh(:); R.srh_time = tt(:);
+    S.srh = 'ok'; have_srh = true;
+catch e, S.srh = e.message; end
+fprintf('srh %.1fs\n', toc(t0));
+
+% 3. GCI: gci_sedreams with polarity argument 1, voiced-only filter + unique
+GCI = [];
+if have_srh
+    try
+        F0med = median(f0(f0 > F0min & f0 < F0max & vuv == 1));
+        P.F0med = F0med;
+        if isnan(F0med), error('no voiced frames: F0med is NaN'); end
+        graw = gci_sedreams(x, fs, F0med, 1);
+        g = round(graw * fs); g = g(:);
+        g(g < 1 | isnan(g) | isinf(g)) = [];
+        V = interp1(round(tt * fs), vuv, 1:length(x)); V(isnan(V)) = 0;
+        g(V(g) < .5) = [];
+        GCI = unique(g);
+        R.gci_raw = graw(:); R.gci = GCI(:);        % gci in 1-based samples
+        S.gci = 'ok';
+    catch e, S.gci = e.message; GCI = []; end
+else
+    S.gci = 'skipped: srh failed';
+end
+fprintf('gci %d\n', numel(GCI));
+
+% 4. IAIF (gci variant, as in the script) and VQ
+p_gl = 2*round(fs/4000); p_vt = 2*round(fs/2000) + 4; P.p_gl = p_gl; P.p_vt = p_vt;
+g_i = []; gd_i = [];
+if numel(GCI) >= 2
+    try
+        [g_i, gd_i, a_i, ag_i] = iaif_gci(x, fs, GCI/fs, p_vt, p_gl, 0.99, 1);
+        R.iaif_gci_g = g_i(:); R.iaif_gci_gd = gd_i(:); R.iaif_gci_a = a_i; R.iaif_gci_ag = ag_i;
+        S.iaif_gci = 'ok';
+    catch e, S.iaif_gci = e.message; g_i = []; end
+else
+    S.iaif_gci = 'skipped: fewer than 2 GCIs';
+end
+try
+    [g, gd, a, ag] = iaif_ola(x, fs);
+    R.iaif_ola_g = g(:); R.iaif_ola_gd = gd(:); R.iaif_ola_a = a; R.iaif_ola_ag = ag;
+    S.iaif_ola = 'ok';
+catch e, S.iaif_ola = e.message; end
+if ~isempty(g_i)
+    try
+        [NAQ, QOQ, H1H2, HRF, PSP] = get_vq_params(g_i, gd_i, fs, GCI/fs);
+        R.vq_NAQ = NAQ(:); R.vq_QOQ = QOQ(:); R.vq_H1H2 = H1H2(:); R.vq_HRF = HRF(:); R.vq_PSP = PSP(:);
+        S.vq = 'ok';
+    catch e, S.vq = e.message; end
+else
+    S.vq = 'skipped: no iaif_gci output';
+end
+
+% 5. peakslope, creak
+[R, S, ok, v] = step(R, S, 'peakslope', @() peakslope(x, fs));
+if ok, R.peakslope = v(:); end
+try
+    [pp, bn] = detect_creaky_voice(x, fs);
+    R.creak_pp = pp; R.creak_bin = bn; S.creak = 'ok';
+catch e, S.creak = e.message; end
+
+% 6. VAD (script: VAD_Drugman(x, fs, false))
+t0 = tic;
+try
+    [fin, mf, sj, nw, tv] = VAD_Drugman(x, fs, false);
+    R.vad_final = fin(:); R.vad_mfcc = mf(:); R.vad_sadjadi = sj(:); R.vad_new = nw(:); R.vad_t = tv(:);
+    S.vad = 'ok';
+catch e, S.vad = e.message; end
+fprintf('vad %.1fs\n', toc(t0));
+
+% 7. CGDZP formants (script: formant_CGDZP(x, fs, 30, 10))
+try
+    [fp, tf] = formant_CGDZP(x, fs, 30, 10);
+    R.cgdzp_formants = fp; R.cgdzp_t = tf(:); S.cgdzp = 'ok';
+catch e, S.cgdzp = e.message; end
+
+% 8. env_te at the cvp_env_te level, on a fixed input (flagged cases only):
+% 3 Hann-windowed 400-sample frames (starts 1001, 2001, 3001), 512-point FFT.
+if isfield(c, 'env_te') && c.env_te
+    try
+        L = 400; Nf = 512; starts = [1001 2001 3001];
+        Sp = zeros(3, Nf);
+        for k = 1:3, Sp(k, :) = fft(x(starts(k):starts(k)+L-1) .* hann(L), Nf).'; end
+        [E, cc, nn] = env_te(Sp, 30, [], 513, 200, 2, 2);
+        R.env_te_S_re = real(Sp); R.env_te_S_im = imag(Sp);
+        R.env_te_E = E; R.env_te_cc = cc; R.env_te_n = nn;
+        P.env_te = struct('order', 30, 'mode', 513, 'maxit', 200, 'prec', 2, 'presmooth_factor', 2, ...
+            'starts', starts, 'winlen', L, 'dftlen', Nf, 'window', 'hann (symmetric)');
+        S.env_te = 'ok';
+    catch e, S.env_te = e.message; end
+end
+
+% 9. HMPD with recorded random draws (covarepr replay: rand/randn logged in order)
+hopt = hmpd_analysis();
+hopt.debug = 0; hopt.usemex = false; hopt.amp_enc_method = 2; hopt.amp_log = true;
+hopt.pdd_log = true; hopt.pdm_log = true; hopt.amp_order = 39; hopt.pdd_order = 12; hopt.pdm_order = 24;
+P.hmpd = struct('usemex', false, 'amp_enc_method', 2, 'amp_log', true, 'amp_order', 39, ...
+    'pdd_log', true, 'pdd_order', 12, 'pdm_log', true, 'pdm_order', 24, 'f0s', 'NULL (SRH inside hmpd_analysis)');
+addpath(fullfile(golden_dir, 'rnglog'));
+cleanup = onCleanup(@() rmpath(fullfile(golden_dir, 'rnglog')));
+cvp_log_reset();
+t0 = tic;
+if ~(isfield(c, 'hmpd') && c.hmpd)
+    S.hmpd = 'not run for this case (fixture size budget; see PROVENANCE.md)';
+else
+try
+    [hf0, AE, PDM, PDD] = hmpd_analysis(x, fs, [], hopt);
+    R.hmpd_f0s = hf0; R.hmpd_AE = AE; R.hmpd_PDM = PDM; R.hmpd_PDD = PDD;
+    R.hmpd_u = CVP_LOG_U(:); R.hmpd_n = CVP_LOG_N(:);
+    S.hmpd = 'ok';
+catch e, S.hmpd = e.message; end
+end
+fprintf('hmpd %.1fs\n', toc(t0));
+
+% write
+names = fieldnames(R); shapes = struct();
+for k = 1:numel(names)
+    v = R.(names{k});
+    v = double(full(v));
+    if isreal(v)
+        put(fullfile(d, [names{k} '.bin']), v); shapes.(names{k}) = size(v);
+    else   % complex: separate real and imaginary parts
+        put(fullfile(d, [names{k} '_re.bin']), real(v)); shapes.([names{k} '_re']) = size(v);
+        put(fullfile(d, [names{k} '_im.bin']), imag(v)); shapes.([names{k} '_im']) = size(v);
+    end
+end
+fid = fopen(fullfile(d, 'shapes.json'), 'w');
+fprintf(fid, '%s\n', jsonencode(struct('matlab', version, 'shapes', shapes, 'status', S, 'params', P)));
+fclose(fid);
+for k = fieldnames(S)', fprintf('  %-10s %s\n', k{1}, strtok(S.(k{1}), newline)); end
+end
+
+function put(file, v)
+fid = fopen(file, 'w', 'ieee-le'); assert(fid > 0, 'cannot open %s', file);
+fwrite(fid, v, 'double'); fclose(fid);
+end
+
+function [R, S, ok, v] = step(R, S, key, fh)
+ok = false; v = [];
+try, v = fh(); S.(key) = 'ok'; ok = true;
+catch e, S.(key) = e.message; end
+end

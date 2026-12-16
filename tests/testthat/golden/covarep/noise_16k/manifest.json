@@ -1,0 +1,175 @@
+{
+  "case": "noise_16k",
+  "matlab": "25.2.0.2998904 (R2025b)",
+  "covarep_pinned": "5a2be5d",
+  "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
+  "covarepr": "3bcde506c2cf0a83d9c1610dd6a143773905049c",
+  "layout": "column-major, little-endian float64",
+  "source": {
+    "file": "tests/testthat/golden/covarep/cases/noise_16k.wav",
+    "md5": "df09a3d8d94e98e26664421fac7cd9bd",
+    "begin": 0,
+    "end": 0,
+    "first": 1,
+    "last": 4000,
+    "fs": 16000,
+    "bits": 16,
+    "channels": 1,
+    "synth": true
+  },
+  "params": {
+    "fs": 16000,
+    "n": 4000,
+    "first": 1,
+    "last": 4000,
+    "F0med": {},
+    "p_gl": 8,
+    "p_vt": 20,
+    "hmpd": {
+      "usemex": false,
+      "amp_enc_method": 2,
+      "amp_log": true,
+      "amp_order": 39,
+      "pdd_log": true,
+      "pdd_order": 12,
+      "pdm_log": true,
+      "pdm_order": 24,
+      "f0s": "NULL (SRH inside hmpd_analysis)"
+    }
+  },
+  "status": {
+    "polarity": "ok",
+    "srh": "ok",
+    "gci": "no voiced frames: F0med is NaN",
+    "iaif_gci": "skipped: fewer than 2 GCIs",
+    "iaif_ola": "ok",
+    "vq": "skipped: no iaif_gci output",
+    "peakslope": "ok",
+    "creak": "ok",
+    "vad": "ok",
+    "cgdzp": "ok",
+    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
+  },
+  "arrays": {
+    "input_check": {
+      "file": "input_check.bin",
+      "dtype": "float64-le",
+      "shape": [5, 1],
+      "md5": "2a547d460b7d3ce5bb4928201940c0b4"
+    },
+    "polarity": {
+      "file": "polarity.bin",
+      "dtype": "float64-le",
+      "shape": [1, 1],
+      "md5": "e7f38e4b33751c2a1a2281a4d7d8dda4"
+    },
+    "srh_F0s": {
+      "file": "srh_F0s.bin",
+      "dtype": "float64-le",
+      "shape": [16, 1],
+      "md5": "0fa67a2c7653806561335f13009c5e58"
+    },
+    "srh_VUV": {
+      "file": "srh_VUV.bin",
+      "dtype": "float64-le",
+      "shape": [16, 1],
+      "md5": "f09f35a5637839458e462e6350ecbce4"
+    },
+    "srh_SRHVal": {
+      "file": "srh_SRHVal.bin",
+      "dtype": "float64-le",
+      "shape": [16, 1],
+      "md5": "169662cd719c37599bdc9dfb5280f33e"
+    },
+    "srh_time": {
+      "file": "srh_time.bin",
+      "dtype": "float64-le",
+      "shape": [16, 1],
+      "md5": "318900be5ebe788d23255d1aa09b9559"
+    },
+    "iaif_ola_g": {
+      "file": "iaif_ola_g.bin",
+      "dtype": "float64-le",
+      "shape": [4000, 1],
+      "md5": "8b2e27a044d50f06f5a5b6634f975884"
+    },
+    "iaif_ola_gd": {
+      "file": "iaif_ola_gd.bin",
+      "dtype": "float64-le",
+      "shape": [4000, 1],
+      "md5": "5f18bf2cc15255624e8fa3107cc675a7"
+    },
+    "iaif_ola_a": {
+      "file": "iaif_ola_a.bin",
+      "dtype": "float64-le",
+      "shape": [21, 46],
+      "md5": "f0ee18e78db870338a3cc953585c1f04"
+    },
+    "iaif_ola_ag": {
+      "file": "iaif_ola_ag.bin",
+      "dtype": "float64-le",
+      "shape": [9, 46],
+      "md5": "8d77e9b791c1c44df6cc9588178cf372"
+    },
+    "peakslope": {
+      "file": "peakslope.bin",
+      "dtype": "float64-le",
+      "shape": [44, 1],
+      "md5": "3fcd2b4480e8285d86588f38f89aa83e"
+    },
+    "creak_pp": {
+      "file": "creak_pp.bin",
+      "dtype": "float64-le",
+      "shape": [25, 2],
+      "md5": "3a9d93d8171b94457bf942d0f7718683"
+    },
+    "creak_bin": {
+      "file": "creak_bin.bin",
+      "dtype": "float64-le",
+      "shape": [25, 2],
+      "md5": "9cdbbab73060fab4f7b93b6e44e19c0b"
+    },
+    "vad_final": {
+      "file": "vad_final.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "b0f9a7852aea6371be0d90538ec657b3"
+    },
+    "vad_mfcc": {
+      "file": "vad_mfcc.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "063b65a2b7efc7b8f69a88bc6315441a"
+    },
+    "vad_sadjadi": {
+      "file": "vad_sadjadi.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "179c68350b8b35cc24f2b8fb6b040bc2"
+    },
+    "vad_new": {
+      "file": "vad_new.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "7b9068881b9b0c5cb8838f65467eb0b0"
+    },
+    "vad_t": {
+      "file": "vad_t.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "dedf05492ea9defa8dfa5204d2a66785"
+    },
+    "cgdzp_formants": {
+      "file": "cgdzp_formants.bin",
+      "dtype": "float64-le",
+      "shape": [22, 5],
+      "md5": "44682062577ea20b6a2c139f4b238267"
+    },
+    "cgdzp_t": {
+      "file": "cgdzp_t.bin",
+      "dtype": "float64-le",
+      "shape": [22, 1],
+      "md5": "dedf05492ea9defa8dfa5204d2a66785"
+    }
+  }
+}

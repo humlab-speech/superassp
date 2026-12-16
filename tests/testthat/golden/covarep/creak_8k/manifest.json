@@ -1,0 +1,241 @@
+{
+  "case": "creak_8k",
+  "matlab": "25.2.0.2998904 (R2025b)",
+  "covarep_pinned": "5a2be5d",
+  "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
+  "covarepr": "3bcde506c2cf0a83d9c1610dd6a143773905049c",
+  "layout": "column-major, little-endian float64",
+  "source": {
+    "file": "tests/testthat/golden/covarep/cases/creak_8k.wav",
+    "md5": "a5c5134814fd61675eb0fba981e6cdbd",
+    "begin": 0,
+    "end": 0,
+    "first": 1,
+    "last": 5600,
+    "fs": 8000,
+    "bits": 16,
+    "channels": 1,
+    "synth": true
+  },
+  "params": {
+    "fs": 8000,
+    "n": 5600,
+    "first": 1,
+    "last": 5600,
+    "F0med": 64,
+    "p_gl": 4,
+    "p_vt": 12,
+    "hmpd": {
+      "usemex": false,
+      "amp_enc_method": 2,
+      "amp_log": true,
+      "amp_order": 39,
+      "pdd_log": true,
+      "pdd_order": 12,
+      "pdm_log": true,
+      "pdm_order": 24,
+      "f0s": "NULL (SRH inside hmpd_analysis)"
+    }
+  },
+  "status": {
+    "polarity": "ok",
+    "srh": "ok",
+    "gci": "ok",
+    "iaif_gci": "ok",
+    "iaif_ola": "ok",
+    "vq": "ok",
+    "peakslope": "ok",
+    "creak": "ok",
+    "vad": "ok",
+    "cgdzp": "ok",
+    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
+  },
+  "arrays": {
+    "input_check": {
+      "file": "input_check.bin",
+      "dtype": "float64-le",
+      "shape": [5, 1],
+      "md5": "738dd5428d949607711c24649bbf525c"
+    },
+    "polarity": {
+      "file": "polarity.bin",
+      "dtype": "float64-le",
+      "shape": [1, 1],
+      "md5": "e02e0d84c1f7b647c18ab9646d57ec89"
+    },
+    "srh_F0s": {
+      "file": "srh_F0s.bin",
+      "dtype": "float64-le",
+      "shape": [61, 1],
+      "md5": "c03117875aca10659c3085f221576c3c"
+    },
+    "srh_VUV": {
+      "file": "srh_VUV.bin",
+      "dtype": "float64-le",
+      "shape": [61, 1],
+      "md5": "8411890fbd220b246a5c362977a40dd0"
+    },
+    "srh_SRHVal": {
+      "file": "srh_SRHVal.bin",
+      "dtype": "float64-le",
+      "shape": [61, 1],
+      "md5": "d9987c06eca8ca209d2ec270c85e6d02"
+    },
+    "srh_time": {
+      "file": "srh_time.bin",
+      "dtype": "float64-le",
+      "shape": [61, 1],
+      "md5": "78aaaa92306b3bb50a22e855a76edcb3"
+    },
+    "gci_raw": {
+      "file": "gci_raw.bin",
+      "dtype": "float64-le",
+      "shape": [41, 1],
+      "md5": "fb1efe055634133c4676c8dee458121b"
+    },
+    "gci": {
+      "file": "gci.bin",
+      "dtype": "float64-le",
+      "shape": [33, 1],
+      "md5": "ee85eb11205c658316e88f5d7ee83629"
+    },
+    "iaif_gci_g": {
+      "file": "iaif_gci_g.bin",
+      "dtype": "float64-le",
+      "shape": [5600, 1],
+      "md5": "57e0a11c6321d08ae876f98a6c2517d5"
+    },
+    "iaif_gci_gd": {
+      "file": "iaif_gci_gd.bin",
+      "dtype": "float64-le",
+      "shape": [5600, 1],
+      "md5": "10c0bf5ade0775e28fc8b9aa690a482a"
+    },
+    "iaif_gci_a": {
+      "file": "iaif_gci_a.bin",
+      "dtype": "float64-le",
+      "shape": [13, 33],
+      "md5": "23837890946d977ef0466ba0f7713faa"
+    },
+    "iaif_gci_ag": {
+      "file": "iaif_gci_ag.bin",
+      "dtype": "float64-le",
+      "shape": [5, 33],
+      "md5": "b52eb260b68a73b60ee5fed860dbfddd"
+    },
+    "iaif_ola_g": {
+      "file": "iaif_ola_g.bin",
+      "dtype": "float64-le",
+      "shape": [5600, 1],
+      "md5": "8603d4ae06bea921a696da1b486b3332"
+    },
+    "iaif_ola_gd": {
+      "file": "iaif_ola_gd.bin",
+      "dtype": "float64-le",
+      "shape": [5600, 1],
+      "md5": "6739641d540cee0abad406ef706cfec9"
+    },
+    "iaif_ola_a": {
+      "file": "iaif_ola_a.bin",
+      "dtype": "float64-le",
+      "shape": [13, 139],
+      "md5": "46bcda567d277c966ad216aa91cafd7c"
+    },
+    "iaif_ola_ag": {
+      "file": "iaif_ola_ag.bin",
+      "dtype": "float64-le",
+      "shape": [5, 139],
+      "md5": "725c77378a15cd89da6c1e75ca31c75d"
+    },
+    "vq_NAQ": {
+      "file": "vq_NAQ.bin",
+      "dtype": "float64-le",
+      "shape": [66, 1],
+      "md5": "c9e229708aa0589df9a44a1e10a7dc17"
+    },
+    "vq_QOQ": {
+      "file": "vq_QOQ.bin",
+      "dtype": "float64-le",
+      "shape": [66, 1],
+      "md5": "3f3bd23aa331970bfaf2ad8c3f3a9fa4"
+    },
+    "vq_H1H2": {
+      "file": "vq_H1H2.bin",
+      "dtype": "float64-le",
+      "shape": [66, 1],
+      "md5": "7998384a9f5ee4f7c331bd8de673679f"
+    },
+    "vq_HRF": {
+      "file": "vq_HRF.bin",
+      "dtype": "float64-le",
+      "shape": [66, 1],
+      "md5": "bb71e47bb21b5fbbea1c76d6d7666a2d"
+    },
+    "vq_PSP": {
+      "file": "vq_PSP.bin",
+      "dtype": "float64-le",
+      "shape": [66, 1],
+      "md5": "a59f727487834bf4c13737a06a9083c4"
+    },
+    "peakslope": {
+      "file": "peakslope.bin",
+      "dtype": "float64-le",
+      "shape": [134, 1],
+      "md5": "4cc4c0ba7daed586d61cdd8afcbab1ab"
+    },
+    "creak_pp": {
+      "file": "creak_pp.bin",
+      "dtype": "float64-le",
+      "shape": [70, 2],
+      "md5": "06eb44f3c75d3b69a0d4eddb47b65acf"
+    },
+    "creak_bin": {
+      "file": "creak_bin.bin",
+      "dtype": "float64-le",
+      "shape": [70, 2],
+      "md5": "5a564b148226e88913981004978c9d29"
+    },
+    "vad_final": {
+      "file": "vad_final.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "d9e0c0ad4c8d65e638a973cadb07f574"
+    },
+    "vad_mfcc": {
+      "file": "vad_mfcc.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "b430383eb2a757d27e7998c66f9f6cac"
+    },
+    "vad_sadjadi": {
+      "file": "vad_sadjadi.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "935e292d11ed4d15370706ab9ad40d35"
+    },
+    "vad_new": {
+      "file": "vad_new.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "77eab1d845beba835c83316e07cf33cb"
+    },
+    "vad_t": {
+      "file": "vad_t.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "33005408ec5a2b34b14b9e630fed3e9a"
+    },
+    "cgdzp_formants": {
+      "file": "cgdzp_formants.bin",
+      "dtype": "float64-le",
+      "shape": [67, 5],
+      "md5": "f23e5e76ada29e5ec78a02200a039ab8"
+    },
+    "cgdzp_t": {
+      "file": "cgdzp_t.bin",
+      "dtype": "float64-le",
+      "shape": [67, 1],
+      "md5": "f793a1b75a76d3607f96e0dadef534c2"
+    }
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "case": "stereo_22k",
+  "matlab": "25.2.0.2998904 (R2025b)",
+  "covarep_pinned": "5a2be5d",
+  "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
+  "covarepr": "3bcde506c2cf0a83d9c1610dd6a143773905049c",
+  "layout": "column-major, little-endian float64",
+  "source": {
+    "file": "tests/testthat/golden/covarep/cases/stereo_22k.wav",
+    "md5": "b6104e140a626d1bcbc438e0d9c1d063",
+    "begin": 0,
+    "end": 0,
+    "first": 1,
+    "last": 6615,
+    "fs": 22050,
+    "bits": 16,
+    "channels": 2,
+    "synth": true
+  },
+  "params": {
+    "fs": 22050,
+    "n": 6615,
+    "first": 1,
+    "last": 6615,
+    "F0med": 119,
+    "p_gl": 12,
+    "p_vt": 26,
+    "hmpd": {
+      "usemex": false,
+      "amp_enc_method": 2,
+      "amp_log": true,
+      "amp_order": 39,
+      "pdd_log": true,
+      "pdd_order": 12,
+      "pdm_log": true,
+      "pdm_order": 24,
+      "f0s": "NULL (SRH inside hmpd_analysis)"
+    }
+  },
+  "status": {
+    "polarity": "ok",
+    "srh": "ok",
+    "gci": "ok",
+    "iaif_gci": "ok",
+    "iaif_ola": "ok",
+    "vq": "ok",
+    "peakslope": "ok",
+    "creak": "Arrays have incompatible sizes for this operation.",
+    "vad": "ok",
+    "cgdzp": "ok",
+    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
+  },
+  "arrays": {
+    "input_check": {
+      "file": "input_check.bin",
+      "dtype": "float64-le",
+      "shape": [5, 1],
+      "md5": "22c5140a0321c76f713fed7f9dfe9449"
+    },
+    "polarity": {
+      "file": "polarity.bin",
+      "dtype": "float64-le",
+      "shape": [1, 1],
+      "md5": "e7f38e4b33751c2a1a2281a4d7d8dda4"
+    },
+    "srh_F0s": {
+      "file": "srh_F0s.bin",
+      "dtype": "float64-le",
+      "shape": [21, 1],
+      "md5": "7b2633c3b6866ed73d2d27f2b5f66381"
+    },
+    "srh_VUV": {
+      "file": "srh_VUV.bin",
+      "dtype": "float64-le",
+      "shape": [21, 1],
+      "md5": "7f54e980fc08d4a5640ec8e226510ea7"
+    },
+    "srh_SRHVal": {
+      "file": "srh_SRHVal.bin",
+      "dtype": "float64-le",
+      "shape": [21, 1],
+      "md5": "374cbc17c3902d76cc7ca80dee806988"
+    },
+    "srh_time": {
+      "file": "srh_time.bin",
+      "dtype": "float64-le",
+      "shape": [21, 1],
+      "md5": "edd947f89e34c64812ea0fad45fe0858"
+    },
+    "gci_raw": {
+      "file": "gci_raw.bin",
+      "dtype": "float64-le",
+      "shape": [37, 1],
+      "md5": "43072962eb341592d97cfa1da7c2c82e"
+    },
+    "gci": {
+      "file": "gci.bin",
+      "dtype": "float64-le",
+      "shape": [24, 1],
+      "md5": "9ce0acbb9ace3d8a85b955b168cc42e9"
+    },
+    "iaif_gci_g": {
+      "file": "iaif_gci_g.bin",
+      "dtype": "float64-le",
+      "shape": [6615, 1],
+      "md5": "5320b643b4ca98139a67872784977130"
+    },
+    "iaif_gci_gd": {
+      "file": "iaif_gci_gd.bin",
+      "dtype": "float64-le",
+      "shape": [6615, 1],
+      "md5": "359bc94aa58fb6d026e7d0b5135b4be9"
+    },
+    "iaif_gci_a": {
+      "file": "iaif_gci_a.bin",
+      "dtype": "float64-le",
+      "shape": [27, 24],
+      "md5": "7cfda6aec484e10854fe51c2748a3ae5"
+    },
+    "iaif_gci_ag": {
+      "file": "iaif_gci_ag.bin",
+      "dtype": "float64-le",
+      "shape": [13, 24],
+      "md5": "2245f824bb9d0cb0deb13857f7609922"
+    },
+    "iaif_ola_g": {
+      "file": "iaif_ola_g.bin",
+      "dtype": "float64-le",
+      "shape": [6615, 1],
+      "md5": "6604b892cf141f807003fc054db26683"
+    },
+    "iaif_ola_gd": {
+      "file": "iaif_ola_gd.bin",
+      "dtype": "float64-le",
+      "shape": [6615, 1],
+      "md5": "8ca565512bdc9013354b6bcfcd194efe"
+    },
+    "iaif_ola_a": {
+      "file": "iaif_ola_a.bin",
+      "dtype": "float64-le",
+      "shape": [27, 56],
+      "md5": "f548fa4f38874155de09e91b39bc18db"
+    },
+    "iaif_ola_ag": {
+      "file": "iaif_ola_ag.bin",
+      "dtype": "float64-le",
+      "shape": [13, 56],
+      "md5": "b24cfca17a28dfc4ed8d5ba8062bdbeb"
+    },
+    "vq_NAQ": {
+      "file": "vq_NAQ.bin",
+      "dtype": "float64-le",
+      "shape": [48, 1],
+      "md5": "4cd19e48dd6dddd9c5309b8fd6403e69"
+    },
+    "vq_QOQ": {
+      "file": "vq_QOQ.bin",
+      "dtype": "float64-le",
+      "shape": [48, 1],
+      "md5": "7d9757fb2ed8c33d93e86d5c0dd8b38d"
+    },
+    "vq_H1H2": {
+      "file": "vq_H1H2.bin",
+      "dtype": "float64-le",
+      "shape": [48, 1],
+      "md5": "f62637534449244f05a072b3a0c4d66b"
+    },
+    "vq_HRF": {
+      "file": "vq_HRF.bin",
+      "dtype": "float64-le",
+      "shape": [48, 1],
+      "md5": "e0af3f0504251d52ce83aab785d44d5e"
+    },
+    "vq_PSP": {
+      "file": "vq_PSP.bin",
+      "dtype": "float64-le",
+      "shape": [48, 1],
+      "md5": "3dd5a1fd2bc6abaaf6b83fe329a0fe09"
+    },
+    "peakslope": {
+      "file": "peakslope.bin",
+      "dtype": "float64-le",
+      "shape": [52, 1],
+      "md5": "5e1af42b694d359028d792005d718fef"
+    },
+    "vad_final": {
+      "file": "vad_final.bin",
+      "dtype": "float64-le",
+      "shape": [27, 1],
+      "md5": "56cc87a12bd4b427b8654237dd2a1df6"
+    },
+    "vad_mfcc": {
+      "file": "vad_mfcc.bin",
+      "dtype": "float64-le",
+      "shape": [27, 1],
+      "md5": "52720e206af283a31d5ca0051c2c3623"
+    },
+    "vad_sadjadi": {
+      "file": "vad_sadjadi.bin",
+      "dtype": "float64-le",
+      "shape": [27, 1],
+      "md5": "ac134ec7a2fdf1a7e84ede9a91aece57"
+    },
+    "vad_new": {
+      "file": "vad_new.bin",
+      "dtype": "float64-le",
+      "shape": [27, 1],
+      "md5": "718ce5af06738da591728e2cd6a7258d"
+    },
+    "vad_t": {
+      "file": "vad_t.bin",
+      "dtype": "float64-le",
+      "shape": [27, 1],
+      "md5": "691e9c458776e272cd0afa20add6ab7a"
+    },
+    "cgdzp_formants": {
+      "file": "cgdzp_formants.bin",
+      "dtype": "float64-le",
+      "shape": [26, 5],
+      "md5": "48c66a689760aae325d21f542b684f70"
+    },
+    "cgdzp_t": {
+      "file": "cgdzp_t.bin",
+      "dtype": "float64-le",
+      "shape": [26, 1],
+      "md5": "0c84419ae262e93c32a1d614c289de23"
+    }
+  }
+}
