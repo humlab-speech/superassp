@@ -21,7 +21,13 @@ lst_polarity(
 
 \item{endTime}{End time in seconds (0 for end of file)}
 
+\item{use_maxlpresidual}{Logical. Use the max-LP-residual variant of RESKEW. Default FALSE.}
+
+\item{toFile}{Must be FALSE; scalar output is not written to file (aborts otherwise).}
+
 \item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.}
+
+\item{verbose}{Show progress messages (default: TRUE)}
 }
 \value{
 Data frame with columns:

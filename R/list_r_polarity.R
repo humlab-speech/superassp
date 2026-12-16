@@ -7,6 +7,9 @@
 #' @param listOfFiles Vector of file paths (WAV, MP3, MP4, etc.) to analyze
 #' @param beginTime Start time in seconds (0 for beginning of file)
 #' @param endTime End time in seconds (0 for end of file)
+#' @param use_maxlpresidual Logical. Use the max-LP-residual variant of RESKEW. Default FALSE.
+#' @param toFile Must be FALSE; scalar output is not written to file (aborts otherwise).
+#' @param verbose Show progress messages (default: TRUE)
 #'
 #' @return
 #' Data frame with columns:
