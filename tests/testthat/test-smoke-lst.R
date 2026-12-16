@@ -132,7 +132,12 @@ test_that("lst_dysprosody return_jstf=TRUE returns JsonTrackObj", {
 # ---- Functions without toFile (return_jstf only) ----
 
 test_that("lst_covarep_gci_sedreams return_jstf=TRUE returns JsonTrackObj", {
-  result <- lst_covarep_gci_sedreams(wav_file(), return_jstf = TRUE, verbose = FALSE)
+  skip_if_not_installed("covarepr")
+  # a1.wav triggers covarepr's out-of-order GCI quirk (sorted with a warning)
+  expect_warning(
+    result <- lst_covarep_gci_sedreams(wav_file(), return_jstf = TRUE, verbose = FALSE),
+    "out of time order"
+  )
   expect_s3_class(result, "JsonTrackObj")
 })
 

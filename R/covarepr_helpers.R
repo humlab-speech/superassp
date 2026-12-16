@@ -139,3 +139,70 @@ covarepr_available <- function() {
     }
   )
 }
+
+#' The COVAREP-script GCI pipeline on covarepr.
+#'
+#' Shared by `lst_covarep_gci_sedreams()` and the IAIF / voice-quality wrappers.
+#' Order of operations (as in COVAREP's analysis script): polarity (RESKEW when
+#' `polarity` is NULL; no decision -> 1 with a warning), `x <- polarity * x`,
+#' SRH (50-500 Hz, 10 ms) for `f0mean` (median F0 of voiced frames with
+#' 50 < F0 < 500, when `f0mean` is NULL) and the VUV decision,
+#' `cvp_gci_sedreams(x, fs, f0mean, 1)`, `round(gci * fs)`, drop GCIs < 1,
+#' non-finite or beyond the signal, (`voiced_only`) drop GCIs where the VUV
+#' interpolated to the sample grid is < 0.5, `unique`, sorted. A warning is given
+#' when covarepr returned the GCIs out of time order.
+#' @param x Numeric signal in [-1, 1].
+#' @param fs Sample rate (Hz).
+#' @param f0mean,polarity,voiced_only See `lst_covarep_gci_sedreams()`.
+#' @param fn Name of the calling user-facing function.
+#' @param file Input path, used in messages.
+#' @return `list(gci, f0mean, polarity)`: `gci` integer vector of **1-based
+#'   sample indices** into `x` (divide by `fs` for seconds), ascending and
+#'   unique; `f0mean` in Hz (`NA_real_` when no voiced frame exists, then `gci`
+#'   is empty and a warning is given); `polarity` the value applied (1 or -1).
+#' @keywords internal
+#' @noRd
+.cvp_gci_pipeline <- function(x, fs, f0mean = NULL, polarity = NULL,
+                              voiced_only = TRUE, fn, file = "") {
+  if (is.null(polarity)) {
+    polarity <- .cvp_call(covarepr::cvp_polarity_reskew(x, fs), fn = fn, file = file, fs = fs)
+    if (!isTRUE(polarity %in% c(-1, 1))) {
+      cli::cli_warn("{.fn {fn}}: no polarity decision for {.file {basename(file)}}; assuming 1.")
+      polarity <- 1
+    }
+  }
+  if (!isTRUE(polarity %in% c(-1, 1))) {
+    cli::cli_abort("{.arg polarity} must be 1 or -1.")
+  }
+  x <- polarity * x
+  none <- list(gci = integer(0), f0mean = NA_real_, polarity = polarity)
+
+  srh <- NULL
+  if (is.null(f0mean) || voiced_only) {
+    srh <- .cvp_call(covarepr::cvp_pitch_srh(x, fs, 50, 500, 10), fn = fn, file = file, fs = fs)
+  }
+  if (is.null(f0mean)) {
+    v <- srh$F0s > 50 & srh$F0s < 500 & srh$VUVDecisions == 1
+    f0mean <- if (any(v)) stats::median(srh$F0s[v]) else NA_real_
+  }
+  if (is.na(f0mean)) {
+    cli::cli_warn("{.fn {fn}}: no voiced frames in {.file {basename(file)}}; no GCIs detected.")
+    return(none)
+  }
+
+  graw <- .cvp_call(covarepr::cvp_gci_sedreams(x, fs, f0mean, 1), fn = fn, file = file, fs = fs)
+  g <- round(as.numeric(graw$gci) * fs)
+  g <- g[is.finite(g) & g >= 1 & g <= length(x)]
+  if (is.unsorted(g)) {
+    cli::cli_warn(c(
+      "{.fn {fn}}: covarepr returned GCIs out of time order for {.file {basename(file)}}; sorted.",
+      "i" = "Out-of-order GCIs indicate an unreliable F0 estimate; consider setting {.arg f0mean}."
+    ))
+  }
+  if (voiced_only) {
+    vuv <- stats::approx(round(srh$time * fs), srh$VUVDecisions, xout = g, rule = 1)$y
+    vuv[is.na(vuv)] <- 0
+    g <- g[vuv >= 0.5]
+  }
+  list(gci = as.integer(sort(unique(g))), f0mean = f0mean, polarity = polarity)
+}
