@@ -183,7 +183,11 @@ test_that("period outside 20-500 Hz gives 0, not NA; HRF flat frames 0 or 24 (QU
   g_ok <- seq(1000, 40000, by = 133) / fs
   r <- covarepr::cvp_get_vq_params(gf, gfd, fs, g_ok)
   expect_false(anyNA(unlist(r)))
-  expect_true(all(r$HRF[-1, 2] %in% c(0, 24)) || all(r$HRF[, 2] >= 0))
+  # impulse-train flow: HRF is 40.0795 on all but a few frames (measured: 291 of 294 identical); a flat-spectrum
+  # frame would be 24 (macOS/Linux) or 0 (Windows pocketfft), never anything else
+  h <- r$HRF[, 2]
+  expect_true(all(abs(h - 40.079478) < 1e-3 | h %in% c(0, 24)))
+  expect_gt(sum(abs(h - 40.079478) < 1e-3), 0.9 * length(h))
   # periods of 0.1 s (10 Hz) and 1 ms (1 kHz): value 0, time still present
   slow <- covarepr::cvp_get_vq_params(gf, gfd, fs, c(0.1, 0.2, 0.3, 0.4))
   fast <- covarepr::cvp_get_vq_params(gf, gfd, fs, c(0.1, 0.101, 0.102, 0.103))

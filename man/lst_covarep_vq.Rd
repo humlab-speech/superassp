@@ -78,6 +78,11 @@ valid. Fewer than two closure instants (e.g. no voiced frames) give a
 warning and \code{NULL} for that file; other files in a batch are still
 processed. The sample rate must be a whole number of Hz.
 
+The median over non-zero values deviates from the covarepr vignette (median over
+all finite values, zeros included). HRF on flat-spectrum frames is 24 on
+macOS/Linux and 0 on Windows (pocketfft; covarepr QUIRKS), so when such frames
+occur the non-zero median of HRF can depend on the platform.
+
 Unit conventions: instants are \code{gci / fs} seconds with \code{gci} a
 1-based sample index (the first sample is at 1/fs), relative to the start of
 the analysed window. covarepr reports the time of each value one sample

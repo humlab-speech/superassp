@@ -50,7 +50,7 @@ vq_med <- function(v) { v <- v[is.finite(v) & v != 0]; if (length(v)) stats::med
 # vq_parity() returns NULL normally; for that case/output, when the default bound is exceeded by no more than
 # the measured diff it returns the skip message (callers pass it to vq_skip_pending() after their loop, so the
 # other cases are still checked); anything larger fails loudly.
-vq_known_miss <- "H1H2 a1_win_44k_16: 1.02e-11 > abs 1e-12; awaiting owner approval of a bound exception"
+vq_known_miss <- "H1H2 a1_win_44k_16: max|diff| 2.39e-11 (worst excess over the bound 1.02e-11) > abs 1e-12; awaiting owner approval of a bound exception"
 vq_parity <- function(a, e, nm, case) {
   lab <- paste(case, nm)
   if (identical(nm, "H1H2") && identical(case, "a1_win_44k_16")) {

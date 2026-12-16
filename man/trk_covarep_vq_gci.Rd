@@ -43,15 +43,15 @@ Default \code{FALSE}.}
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{naq}}{FLOAT, Normalized Amplitude Quotient, 0–1, n_frames × 1.
+\item{\code{naq}}{REAL32, Normalized Amplitude Quotient, 0–1, n_frames × 1.
 Low = creaky, high = breathy (typical range 0.5–0.9).}
-\item{\code{qoq}}{FLOAT, Quasi-Open Quotient, 0–1, n_frames × 1.
+\item{\code{qoq}}{REAL32, Quasi-Open Quotient, 0–1, n_frames × 1.
 Fraction of pitch period in open phase (typical range 0.3–0.7).}
-\item{\code{h1h2}}{FLOAT, H1–H2 spectral difference in dB, n_frames × 1.
+\item{\code{h1h2}}{REAL32, H1–H2 spectral difference in dB, n_frames × 1.
 Positive = brighter/breathier, negative = darker/creakier.}
-\item{\code{hrf}}{FLOAT, Harmonic Richness Factor, dimensionless, n_frames × 1.
+\item{\code{hrf}}{REAL32, Harmonic Richness Factor, dimensionless, n_frames × 1.
 Higher values indicate more periodic phonation (typical range 0.5–0.95).}
-\item{\code{psp}}{FLOAT, Parabolic Spectral Peak, dimensionless, n_frames × 1.
+\item{\code{psp}}{REAL32, Parabolic Spectral Peak, dimensionless, n_frames × 1.
 Higher values indicate smoother spectral envelope (typical range 0.5–0.95).}
 }
 Frame rate: 100 Hz (10 ms grid), \code{origFreq} = audio sample rate.
