@@ -8,8 +8,8 @@
 ##' @details
 ##' Bit-faithful Rcpp port of the Kane-Drugman + Ishi 36-feature pipeline.
 ##' Uses the full 12-base × (static + delta + delta-delta) feature stack and
-##' the logistic-output ANN that MATLAB's \code{patternnet} uses. The partial
-##' R-side reimplementation in \code{\link{trk_covarep_creak}} may differ in
+##' the logistic-output ANN that MATLAB's \code{patternnet} uses. The
+##' covarepr-based implementation in \code{\link{trk_covarep_creak}} may differ in
 ##' borderline frames.
 ##'
 ##' @inheritParams trk_covarep_creak

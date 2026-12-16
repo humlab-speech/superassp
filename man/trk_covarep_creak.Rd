@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_covarep_creak.R
 \name{trk_covarep_creak}
 \alias{trk_covarep_creak}
-\title{Detect creaky voice (vocal fry) per frame}
+\title{Detect creaky voice (vocal fry) per 10 ms frame}
 \usage{
 trk_covarep_creak(
   listOfFiles,
@@ -11,7 +11,8 @@ trk_covarep_creak(
   toFile = FALSE,
   explicitExt = "crk",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  segment = TRUE
 )
 }
 \arguments{
@@ -23,7 +24,7 @@ trk_covarep_creak(
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"crk"}.}
@@ -31,29 +32,62 @@ Default \code{FALSE}.}
 \item{outputDirectory}{The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.}
 
 \item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
+
+\item{segment}{Logical. Analyse signals of 10000 samples or more in
+non-overlapping pieces below 10000 samples (default \code{TRUE}); see
+Details. \code{FALSE} analyses the signal in one call and gives a warning
+for signals of 10000 samples or more.}
 }
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{creak_pp}}{FLOAT, posterior probability of creaky phonation,
-0–1, n_frames × 1. Values above 0.5 indicate creak.}
-\item{\code{creak_bin}}{FLOAT, binary creakiness label (0 = non-creaky,
-1 = creaky), n_frames × 1. Threshold applied at 0.3.}
+\item{\code{creak_pp}}{REAL64, creak probability (network output), 0-1,
+n_frames x 1. Values above 0.5 indicate creak.}
+\item{\code{creak_bin}}{REAL64, creak decision (0 = non-creaky, 1 =
+creaky): the probability, median-filtered over 3 frames, above 0.3.}
 }
-Frame rate: 100 Hz (10 ms hop).
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+Frame rate: 100 Hz. Frame \code{i} is at sample number
+\code{round(i * 0.01 * fs)} (1-based, the \emph{end} of the \code{i}-th
+10 ms of the window), so \code{start_time = beginTime + sample[1] / fs}
+(0.01 s at the first frame). The returned object carries the 100 Hz rate
+nominally; at rates where 10 ms is not a whole number of samples (e.g.
+22.05 kHz) the true spacing alternates by one sample.
+If \code{toFile = TRUE}: the number of files written, returned invisibly.
+A file that fails (unreadable, shorter than two 10 ms frames, ...) gives a
+warning and \code{NULL} in its slot; other files still run.
 }
 \description{
-Estimates the probability of creaky phonation in each analysis frame using
-a shallow neural network trained on LPC residual and spectral features from
-the COVAREP toolkit. Returns both a continuous posterior and a binary label.
-Prefer this over HNR-based measures when distinguishing creak from breathiness.
+Estimates the probability of creaky phonation every 10 ms with the neural
+network of Drugman, Kane and Gobl \insertCite{Kane2013Creak}{superassp},
+and a binary decision. Prefer this over HNR-based measures when
+distinguishing creak from breathiness. The computation is done by the
+\pkg{covarepr} package (a port of MATLAB COVAREP's \code{detect_creaky_voice});
+it requires covarepr. Audio is read at full bit depth, channel 1, and is not
+resampled. The wrapper does \emph{not} correct signal polarity (MATLAB
+COVAREP's pipeline runs the detector on \code{polarity * x}; use
+\code{\link{lst_polarity}} first and invert the input if it returns -1).
 }
 \details{
-Features are 12 static predictors (H2H1, LPC residual peak, ZCR, frame energy,
-power SD, spectral band energies) plus first and second derivatives (36-D total),
-normalized and passed through a two-layer ANN with tanh/sigmoid activations.
-A 3-frame median filter is applied to the posterior before thresholding.
+\strong{Deliberate deviation from COVAREP for long signals.} The detector's
+band-pass is applied with \code{filtfilt}. MATLAB's \code{filtfilt} changes
+algorithm at 10000 samples and covarepr reproduces MATLAB bit for bit only
+below that length; for longer signals results follow COVAREP only
+approximately. With \code{segment = TRUE} a signal of 10000 samples or more is
+cut into equal, non-overlapping pieces below 10000 samples, each a whole
+number of 10 ms hops (the last also holds the sub-hop remainder), so that the
+per-piece frame grids join into one 10 ms grid. Each piece is analysed
+separately and the sample numbers are offset by the piece start. Every piece
+is therefore exactly COVAREP's result on that piece, but the band-pass
+filter restarts at each boundary, so frames near the boundaries differ from
+COVAREP's single call on the whole signal. Signals below 10000 samples are
+not affected. \code{segment = FALSE} makes the single call and warns that
+parity is approximate.
+
+The detector's band-pass is unstable from 22.05 kHz (also in MATLAB; COVAREP
+errors there): input at 22.05 kHz or above gives a warning (once per file)
+and unreliable values; resample to 16 kHz or lower first. Rates without a
+tabulated filter design (anything but 8, 11.025, 16, 22.05, 32, 44.1, 48 and
+96 kHz) give a warning that parity with COVAREP is not established.
 }
 \examples{
 \dontrun{
