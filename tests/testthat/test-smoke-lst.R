@@ -142,6 +142,7 @@ test_that("lst_covarep_gci_sedreams return_jstf=TRUE returns JsonTrackObj", {
 })
 
 test_that("lst_polarity return_jstf=TRUE returns JsonTrackObj", {
+  skip_if_not_installed("covarepr")
   result <- lst_polarity(wav_file(), return_jstf = TRUE, verbose = FALSE)
   expect_s3_class(result, "JsonTrackObj")
 })
