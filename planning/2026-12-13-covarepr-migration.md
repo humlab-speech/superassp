@@ -95,7 +95,7 @@ In-tree "COVAREP" code is mostly approximation: `lst_polarity` (490 Hz Hamming F
 - [ ] **Step 4:** Confirm covarepr HEAD hash recorded, `packageVersion("covarepr")`, MATLAB runs (`../covarepr/tools/matlab/run.sh fx_selftest`, under a timeout).
 - [ ] **Step 5:** Commit `baseline.R`.
 
-**Spike results:** _(fill in during Step 3)_
+**Spike results:** see `tools/covarepr_migration/SPIKE_NOTES.md`. D5 confirmed (`iaif_gci`, p_vt=2*round(fs/2000)+4, p_gl=2*round(fs/4000), d=0.99, hpfilt=1). Voiced-GCI filtering + `unique` required (Task 5). `env_te` serves the MCEP chain on `sin_analysis` frames (Task 9 input chain). `cvp_gfmiaif` absent (Task 10b blocked).
 
 ### Task 1: Dependency wiring and wave loader
 
