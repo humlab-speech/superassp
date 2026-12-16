@@ -1,38 +1,63 @@
-#' Estimate spectral envelope using the True Envelope (Teager energy) method
+#' Estimate the spectral envelope with COVAREP's True Envelope (cepstral) method
 #'
-#' Extracts a smooth spectral envelope and compact cepstral representation per
-#' frame using cepstral liftering. The True Envelope method separates the
-#' slow-varying spectral shape from fine harmonic structure, making it useful
-#' for voice quality and vocal tract characterization independent of F0.
+#' Computes a smooth spectral envelope per short-time frame with the
+#' True Envelope estimator of COVAREP (\code{env_te}, an iterative cepstral
+#' smoothing that makes the envelope follow the harmonic peaks), through the
+#' \pkg{covarepr} package; it requires covarepr. The envelope is useful for
+#' voice quality and vocal-tract characterisation independent of F0.
+#' Audio is read at full bit depth, channel 1, and is not resampled.
 #'
 #' @inheritParams trk_acf
 #' @param frameSize Numeric. Analysis window length in milliseconds. Default 30 ms.
 #' @param frameShift Numeric. Frame shift in milliseconds; sets output frame rate
-#'   (1000 / frameShift Hz). Default 5 ms.
-#' @param cep_order Integer. Cepstral order for envelope reconstruction. Controls
-#'   smoothness of the recovered envelope: lower values yield smoother envelopes
-#'   (safe range 12–40). Default 24.
+#'   (about 1000 / frameShift Hz). Default 5 ms.
+#' @param cep_order Integer. Cepstral order of the True Envelope (the \code{order}
+#'   of covarepr's \code{cvp_env_te}). Lower values give smoother envelopes
+#'   (safe range 12-40). Default 24.
 #' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the
-#'   paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+#'   number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 #'   Default \code{FALSE}.
 #' @param explicitExt Character. Output file extension. Default \code{"ete"}.
 #'
 #' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 #'   \describe{
-#'     \item{\code{env_te}}{FLOAT, log10 spectral envelope, n_frames × 513
-#'       (DFT size 1024, half-spectrum). Units: log10(amplitude).}
-#'     \item{\code{env_cc}}{FLOAT, cepstral coefficients c0…c_\{cep_order\},
-#'       n_frames × (cep_order + 1). Dimensionless.}
+#'     \item{\code{env_te}}{REAL64, log10 magnitude of the True Envelope,
+#'       n_frames x (n_fft / 2 + 1). The DFT size \code{n_fft} is 1024, or the
+#'       next power of two above the frame length when that is longer (2048 for
+#'       30 ms at 44.1 kHz). Units: log10(amplitude).}
+#'     \item{\code{env_cc}}{REAL64, real cepstrum of the envelope (log magnitude),
+#'       coefficients c0...c_\{cep_order\}, n_frames x (cep_order + 1).}
 #'   }
-#'   Frame rate: \code{1000 / frameShift} Hz (default 200 Hz).
-#'   If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+#'   Frame rate: \code{fs / round(frameShift / 1000 * fs)} Hz (200 Hz at the
+#'   default 5 ms, up to rounding). Frame \code{i} covers samples
+#'   \code{(i-1) * hop + 1} to \code{(i-1) * hop + frameLength} and is placed at
+#'   its centre sample \code{((i-1) * hop + (frameLength + 1) / 2) / fs}, so
+#'   \code{start_time = beginTime + (frameLength + 1) / (2 * fs)}. The object
+#'   carries the sample rate of the audio file as \code{origFreq}.
+#'   If \code{toFile = TRUE}: the number of files written, invisibly.
+#'   A file that fails (too short for one frame, or no frame converges) gives a
+#'   warning and \code{NULL} (\code{FALSE} when writing); the batch continues.
 #'
 #' @details
-#' Envelope is estimated by cepstral liftering: log FFT magnitude is inverse-DFT'd,
-#' the top \code{cep_order + 1} cepstral coefficients are kept, and the result
-#' is forward-DFT'd to recover a smooth log spectrum.
+#' \strong{This is not COVAREP's own envelope chain.} COVAREP estimates the
+#' envelope in its MCEP feature chain: harmonic (sinusoidal) analysis frames from
+#' \code{sin_analysis}, then \code{hspec2spec}, then \code{env_te}, then
+#' \code{hspec2fwcep} to get frequency-warped cepstral coefficients. The
+#' covarepr package does not export \code{hspec2spec} or \code{hspec2fwcep},
+#' so that chain cannot be run from here. This function instead applies COVAREP's
+#' True Envelope estimator (\code{cvp_env_te}, order \code{cep_order}, COVAREP's
+#' default \code{mode} 513, \code{maxit} 200, \code{prec} 2) to the
+#' short-time Fourier spectrum of Hamming-windowed frames (framing as in earlier
+#' versions of this function). The \code{env_te} estimator itself matches MATLAB
+#' (checked on fixed spectra); the framing and the \code{env_cc} track (a plain
+#' cepstrum of the envelope, not a warped one) are this package's, so the output
+#' is not COVAREP's MCEP coefficients. Full fidelity needs covarepr to export
+#' \code{hspec2spec} and \code{hspec2fwcep}.
 #'
-#' @references \insertAllCited{}
+#' Each frame is estimated on its own. A frame for which covarepr's estimator
+#' fails (for example a digitally silent frame) has \code{NA} in both tracks and
+#' is reported in one warning; a file with no estimable frame is skipped.
+#'
 #' @examples
 #' \dontrun{
 #' trk_covarep_env_te(
@@ -68,139 +93,78 @@ trk_covarep_env_te <- function(listOfFiles,
                                outputDirectory = NULL,
                                verbose = TRUE) {
 
-  nFiles <- length(listOfFiles)
-  .warn_if_lossy_input(listOfFiles)
+  .require_covarepr("trk_covarep_env_te")
+  fn <- "trk_covarep_env_te"
+  pos <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
+  if (!pos(frameSize)) cli::cli_abort("{.arg frameSize} must be a positive number (ms).")
+  if (!pos(frameShift)) cli::cli_abort("{.arg frameShift} must be a positive number (ms).")
+  if (!pos(cep_order) || cep_order != round(cep_order)) {
+    cli::cli_abort("{.arg cep_order} must be a positive whole number.")
+  }
 
-  # Handle time parameters
-  beginTime <- if (is.null(beginTime)) 0.0 else beginTime
-  endTime <- if (is.null(endTime)) 0.0 else endTime
-  beginTime <- fast_recycle_times(beginTime, nFiles)
-  endTime <- fast_recycle_times(endTime, nFiles)
-
-  # Process each file
-  externalRes <- vector("list", nFiles)
-
-  for (idx in seq_len(nFiles)) {
-    if (verbose) {
-      cli::cli_progress_step("Processing {.file {basename(listOfFiles[idx])}} ({idx}/{nFiles})")
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
+      r <- .ete_analyze(w$x, w$fs, frameSize, frameShift, cep_order, fn = fn, file = file)
+      out_obj <- list(env_te = r$env_te, env_cc = r$env_cc)
+      attr(out_obj, "trackFormats") <- rep("REAL64", 2L)
+      attr(out_obj, "sampleRate")   <- w$fs / r$hop
+      attr(out_obj, "origFreq")     <- as.numeric(w$fs)
+      attr(out_obj, "startTime")    <- as.numeric(begin) + r$first_centre / w$fs
+      attr(out_obj, "startRecord")  <- 1L
+      attr(out_obj, "endRecord")    <- nrow(r$env_te)
+      attr(out_obj, "fileInfo")     <- c(20L, 2L)
+      class(out_obj) <- "AsspDataObj"
+      out_obj
     }
-
-    # Load audio
-    audio_data <- av::read_audio_bin(
-      listOfFiles[[idx]],
-      channels = 1,
-      start_time = if (beginTime[idx] > 0) beginTime[idx] else NULL,
-      end_time = if (endTime[idx] > 0) endTime[idx] else NULL
-    )
-
-    fs <- attr(audio_data, "sample_rate")
-    wave <- as.numeric(audio_data)
-
-    # Compute True Envelope
-    env_result <- .ete_analyze(wave, fs, frameSize, frameShift, cep_order)
-
-    # Convert to AsspDataObj
-    assp_obj <- list(
-      env_te = env_result$env_te,
-      env_cc = env_result$env_cc
-    )
-
-    class(assp_obj) <- "AsspDataObj"
-    attr(assp_obj, "sampleRate") <- fs
-    attr(assp_obj, "startTime") <- as.numeric(beginTime[idx])
-    attr(assp_obj, "startRecord") <- 1L
-    attr(assp_obj, "endRecord") <- nrow(env_result$env_te)
-    attr(assp_obj, "trackFormats") <- c("FLOAT", "FLOAT")
-
-    if (toFile) {
-      out_dir <- if (is.null(outputDirectory)) dirname(listOfFiles[[idx]]) else outputDirectory
-      out_file <- file.path(
-        out_dir,
-        paste0(tools::file_path_sans_ext(basename(listOfFiles[[idx]])), ".", explicitExt)
-      )
-      write.AsspDataObj(assp_obj, out_file)
-      externalRes[[idx]] <- out_file
-    } else {
-      externalRes[[idx]] <- assp_obj
-    }
-  }
-
-  if (verbose) {
-    cli::cli_progress_done()
-  }
-
-  # Return results
-  if (toFile) {
-    invisible(unlist(externalRes))
-  } else {
-    if (nFiles == 1) externalRes[[1]] else externalRes
-  }
+  )
 }
 
-# Internal: True Envelope analysis
-.ete_analyze <- function(wave, fs, frameSize, frameShift, cep_order) {
-  frameLength <- round(frameSize / 1000 * fs)
-  hopSize <- round(frameShift / 1000 * fs)
-
-  # Frame the signal
-  start <- 1L
-  stop <- frameLength
+# Internal: True Envelope per STFT frame with covarepr's cvp_env_te().
+# Frames: Hamming window, hop = round(frameShift ms), DFT size = 1024 or the next
+# power of two >= frame length. Returns env_te (log10|E|), env_cc (real cepstrum
+# of log|E|, c0..c_order), hop and the 1-based centre sample of the first frame.
+.ete_analyze <- function(wave, fs, frameSize, frameShift, cep_order, fn, file = "") {
+  frameLength <- as.integer(round(frameSize / 1000 * fs))
+  hopSize <- max(1L, as.integer(round(frameShift / 1000 * fs)))
+  n <- length(wave)
+  if (frameLength < 2L || n < frameLength) {
+    cli::cli_abort("signal ({n} samples) is shorter than one {frameSize} ms frame ({frameLength} samples).")
+  }
+  n_frames <- (n - frameLength) %/% hopSize + 1L
+  n_fft <- max(1024L, as.integer(2^ceiling(log2(frameLength))))
+  n_bin <- n_fft %/% 2L + 1L
   win <- as.numeric(av::hamming(frameLength))
 
-  frames_list <- list()
-  frame_times <- numeric()
-  frame_idx <- 1L
-
-  while (stop <= length(wave)) {
-    seg <- wave[start:stop] * win
-    frames_list[[frame_idx]] <- seg
-    frame_times[frame_idx] <- (start + stop) / 2 / fs
-
-    start <- start + hopSize
-    stop <- stop + hopSize
-    frame_idx <- frame_idx + 1L
+  env_te <- matrix(NA_real_, n_frames, n_bin)
+  env_cc <- matrix(NA_real_, n_frames, cep_order + 1L)
+  failed <- logical(n_frames)
+  first_err <- NULL
+  for (f in seq_len(n_frames)) {
+    s0 <- (f - 1L) * hopSize
+    seg <- wave[s0 + seq_len(frameLength)] * win
+    S <- matrix(stats::fft(c(seg, numeric(n_fft - frameLength))), nrow = 1L)
+    E <- tryCatch(
+      covarepr::cvp_env_te(S, cep_order, 513, 200, 2, 2)$E,
+      error = function(e) { if (is.null(first_err)) first_err <<- conditionMessage(e); NULL }
+    )
+    if (is.null(E) || length(E) != n_bin || anyNA(E)) { failed[f] <- TRUE; next }
+    lm <- log(pmax(Mod(as.vector(E)), .Machine$double.xmin))
+    env_te[f, ] <- lm / log(10)
+    full <- c(lm, lm[(n_bin - 1L):2L])
+    env_cc[f, ] <- (Re(stats::fft(full, inverse = TRUE)) / n_fft)[seq_len(cep_order + 1L)]
   }
-
-  if (length(frames_list) == 0) {
-    return(list(env_te = matrix(0, nrow = 1, ncol = 513),
-                env_cc = matrix(0, nrow = 1, ncol = cep_order + 1)))
+  if (all(failed)) {
+    cli::cli_abort(c("no frame could be estimated.", "x" = "{first_err}"))
   }
-
-  n_frames <- length(frames_list)
-  n_fft <- 1024
-  env_te <- matrix(0, nrow = n_frames, ncol = n_fft / 2 + 1)
-  env_cc <- matrix(0, nrow = n_frames, ncol = cep_order + 1)
-
-  # Simplified True Envelope: iterative spectral smoothing via cepstrum
-  for (f in seq_along(frames_list)) {
-    seg <- frames_list[[f]]
-
-    # Compute FFT with padding
-    n_pad <- max(0, n_fft - length(seg))
-    seg_padded <- c(seg, rep(0, n_pad))
-    spec <- Mod(stats::fft(seg_padded, inverse = FALSE))
-    spec <- spec[1:(n_fft / 2 + 1)]
-    spec <- pmax(spec, .Machine$double.eps)
-
-    # Log spectrum
-    log_spec <- log(spec)
-
-    # Cepstral analysis (simplified: use top cepstral coefficients)
-    ceps <- Re(stats::fft(log_spec, inverse = TRUE)) / length(log_spec)
-
-    # Keep only the specified cepstral order
-    ceps_coef <- ceps[1:(cep_order + 1)]
-
-    # Reconstruction: inverse transform for envelope
-    ceps_full <- c(ceps_coef, rep(0, length(log_spec) - length(ceps_coef)))
-    env_log <- Re(stats::fft(ceps_full, inverse = FALSE)) / length(ceps_full)
-    env_spectrum <- exp(env_log[1:(n_fft / 2 + 1)])
-
-    env_te[f, ] <- log10(pmax(env_spectrum, .Machine$double.eps))
-    env_cc[f, ] <- ceps_coef
+  if (any(failed)) {
+    cli::cli_warn(c(
+      "{.fn {fn}}: {sum(failed)} of {n_frames} frame{?s} of {.file {basename(file)}} could not be estimated; {?it is/they are} NA.",
+      "i" = "First failure: {first_err}"))
   }
-
-  list(env_te = env_te, env_cc = env_cc)
+  list(env_te = env_te, env_cc = env_cc, hop = hopSize,
+       first_centre = (1 + frameLength) / 2)
 }
 
 # Set function attributes

@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_covarep_env_te.R
 \name{trk_covarep_env_te}
 \alias{trk_covarep_env_te}
-\title{Estimate spectral envelope using the True Envelope (Teager energy) method}
+\title{Estimate the spectral envelope with COVAREP's True Envelope (cepstral) method}
 \usage{
 trk_covarep_env_te(
   listOfFiles,
@@ -28,14 +28,14 @@ trk_covarep_env_te(
 \item{frameSize}{Numeric. Analysis window length in milliseconds. Default 30 ms.}
 
 \item{frameShift}{Numeric. Frame shift in milliseconds; sets output frame rate
-(1000 / frameShift Hz). Default 5 ms.}
+(about 1000 / frameShift Hz). Default 5 ms.}
 
-\item{cep_order}{Integer. Cepstral order for envelope reconstruction. Controls
-smoothness of the recovered envelope: lower values yield smoother envelopes
-(safe range 12–40). Default 24.}
+\item{cep_order}{Integer. Cepstral order of the True Envelope (the \code{order}
+of covarepr's \code{cvp_env_te}). Lower values give smoother envelopes
+(safe range 12-40). Default 24.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"ete"}.}
@@ -47,24 +47,50 @@ Default \code{FALSE}.}
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{env_te}}{FLOAT, log10 spectral envelope, n_frames × 513
-(DFT size 1024, half-spectrum). Units: log10(amplitude).}
-\item{\code{env_cc}}{FLOAT, cepstral coefficients c0…c_\{cep_order\},
-n_frames × (cep_order + 1). Dimensionless.}
+\item{\code{env_te}}{REAL64, log10 magnitude of the True Envelope,
+n_frames x (n_fft / 2 + 1). The DFT size \code{n_fft} is 1024, or the
+next power of two above the frame length when that is longer (2048 for
+30 ms at 44.1 kHz). Units: log10(amplitude).}
+\item{\code{env_cc}}{REAL64, real cepstrum of the envelope (log magnitude),
+coefficients c0...c_\{cep_order\}, n_frames x (cep_order + 1).}
 }
-Frame rate: \code{1000 / frameShift} Hz (default 200 Hz).
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+Frame rate: \code{fs / round(frameShift / 1000 * fs)} Hz (200 Hz at the
+default 5 ms, up to rounding). Frame \code{i} covers samples
+\code{(i-1) * hop + 1} to \code{(i-1) * hop + frameLength} and is placed at
+its centre sample \code{((i-1) * hop + (frameLength + 1) / 2) / fs}, so
+\code{start_time = beginTime + (frameLength + 1) / (2 * fs)}. The object
+carries the sample rate of the audio file as \code{origFreq}.
+If \code{toFile = TRUE}: the number of files written, invisibly.
+A file that fails (too short for one frame, or no frame converges) gives a
+warning and \code{NULL} (\code{FALSE} when writing); the batch continues.
 }
 \description{
-Extracts a smooth spectral envelope and compact cepstral representation per
-frame using cepstral liftering. The True Envelope method separates the
-slow-varying spectral shape from fine harmonic structure, making it useful
-for voice quality and vocal tract characterization independent of F0.
+Computes a smooth spectral envelope per short-time frame with the
+True Envelope estimator of COVAREP (\code{env_te}, an iterative cepstral
+smoothing that makes the envelope follow the harmonic peaks), through the
+\pkg{covarepr} package; it requires covarepr. The envelope is useful for
+voice quality and vocal-tract characterisation independent of F0.
+Audio is read at full bit depth, channel 1, and is not resampled.
 }
 \details{
-Envelope is estimated by cepstral liftering: log FFT magnitude is inverse-DFT'd,
-the top \code{cep_order + 1} cepstral coefficients are kept, and the result
-is forward-DFT'd to recover a smooth log spectrum.
+\strong{This is not COVAREP's own envelope chain.} COVAREP estimates the
+envelope in its MCEP feature chain: harmonic (sinusoidal) analysis frames from
+\code{sin_analysis}, then \code{hspec2spec}, then \code{env_te}, then
+\code{hspec2fwcep} to get frequency-warped cepstral coefficients. The
+covarepr package does not export \code{hspec2spec} or \code{hspec2fwcep},
+so that chain cannot be run from here. This function instead applies COVAREP's
+True Envelope estimator (\code{cvp_env_te}, order \code{cep_order}, COVAREP's
+default \code{mode} 513, \code{maxit} 200, \code{prec} 2) to the
+short-time Fourier spectrum of Hamming-windowed frames (framing as in earlier
+versions of this function). The \code{env_te} estimator itself matches MATLAB
+(checked on fixed spectra); the framing and the \code{env_cc} track (a plain
+cepstrum of the envelope, not a warped one) are this package's, so the output
+is not COVAREP's MCEP coefficients. Full fidelity needs covarepr to export
+\code{hspec2spec} and \code{hspec2fwcep}.
+
+Each frame is estimated on its own. A frame for which covarepr's estimator
+fails (for example a digitally silent frame) has \code{NA} in both tracks and
+is reported in one warning; a file with no estimable frame is skipped.
 }
 \examples{
 \dontrun{
@@ -73,7 +99,4 @@ trk_covarep_env_te(
   toFile = FALSE
 )
 }
-}
-\references{
-\insertAllCited{}
 }
