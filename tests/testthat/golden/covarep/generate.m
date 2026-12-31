@@ -137,6 +137,37 @@ if isfield(c, 'env_te') && c.env_te
     catch e, S.env_te = e.message; end
 end
 
+% 8b. MCEP chain of COVAREP_feature_extraction.m, end to end (trk_covarep_env_te):
+% SRH f0 (0 -> 100) -> sin_analysis (harmonic, peak picking, dftlen 4096, spectra kept)
+% -> hspec2spec -> env_te per unique order round(0.5*fs/f0) -> hspec2fwcep of the conjugated envelope.
+% The envelope E is not stored (size budget); mcep and the TE orders are
+% (one frame per SRH time; f0 = srh_F0s with 0 -> 100; checked below).
+if have_srh
+    try
+        f0m = f0(:); f0m(f0m == 0) = 100;
+        sopt = sin_analysis();
+        sopt.fharmonic = true; sopt.use_ls = false; sopt.debug = 0;
+        sopt.dftlen = 4096; sopt.frames_keepspec = true;
+        frames = sin_analysis(x, fs, [tt(:), f0m], sopt);
+        M = numel(frames); MCEP_ord = 24;
+        MCEP = zeros(M, MCEP_ord + 1);
+        TE_orders = round(0.5 * fs ./ [frames.f0]);
+        spec = hspec2spec(vertcat(frames.S));
+        TE_u = unique(TE_orders);
+        for m = 1:numel(TE_u)
+            idx = TE_u(m) == TE_orders;
+            MCEP(idx, :) = hspec2fwcep(env_te(spec(idx, :), TE_u(m))', fs, MCEP_ord)';
+        end
+        if M ~= numel(tt), error('mcep: frame count differs from the SRH grid'); end
+        R.mcep = MCEP; R.mcep_te = TE_orders(:);
+        P.mcep = struct('f0min', F0min, 'f0max', F0max, 'hop_ms', hop, 'dftlen', 4096, 'order', MCEP_ord, ...
+            'fharmonic', true, 'use_ls', false);
+        S.mcep = 'ok';
+    catch e, S.mcep = e.message; end
+else
+    S.mcep = 'skipped: srh failed';
+end
+
 % 9. HMPD with recorded random draws (covarepr replay: rand/randn logged in order)
 hopt = hmpd_analysis();
 hopt.debug = 0; hopt.usemex = false; hopt.amp_enc_method = 2; hopt.amp_log = true;

@@ -3,7 +3,7 @@
   "matlab": "25.2.0.2998904 (R2025b)",
   "covarep_pinned": "5a2be5d",
   "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
-  "covarepr": "06e7165a3b5945f80be40f21ed0b545885b8d90b",
+  "covarepr": "e5c3a61519435b5f9eb5b4b7055d583cf8b65204",
   "layout": "column-major, little-endian float64",
   "source": {
     "file": "tests/testthat/golden/covarep/cases/creak_8k.wav",
@@ -26,6 +26,15 @@
     "p_gl": 4,
     "p_vt": 12,
     "iaif_ola_g_gd": "not stored (size budget); computed but dropped",
+    "mcep": {
+      "f0min": 50,
+      "f0max": 500,
+      "hop_ms": 10,
+      "dftlen": 4096,
+      "order": 24,
+      "fharmonic": true,
+      "use_ls": false
+    },
     "hmpd": {
       "usemex": false,
       "amp_enc_method": 2,
@@ -49,6 +58,7 @@
     "creak": "ok",
     "vad": "ok",
     "cgdzp": "ok",
+    "mcep": "ok",
     "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
   },
   "arrays": {
@@ -225,6 +235,18 @@
       "dtype": "float64-le",
       "shape": [67, 1],
       "md5": "f793a1b75a76d3607f96e0dadef534c2"
+    },
+    "mcep": {
+      "file": "mcep.dat",
+      "dtype": "float64-le",
+      "shape": [61, 25],
+      "md5": "c2a95ec62ca3f5f19195454515cc16f9"
+    },
+    "mcep_te": {
+      "file": "mcep_te.dat",
+      "dtype": "float64-le",
+      "shape": [61, 1],
+      "md5": "d3bd05d3b2b4d3a2bd3a2f4078ce969a"
     }
   }
 }

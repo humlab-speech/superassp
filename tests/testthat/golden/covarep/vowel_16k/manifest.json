@@ -3,7 +3,7 @@
   "matlab": "25.2.0.2998904 (R2025b)",
   "covarep_pinned": "5a2be5d",
   "covarep_checkout": "6a3dc88ff9135d4aeb4540b7577cebf1df492b5c",
-  "covarepr": "06e7165a3b5945f80be40f21ed0b545885b8d90b",
+  "covarepr": "e5c3a61519435b5f9eb5b4b7055d583cf8b65204",
   "layout": "column-major, little-endian float64",
   "source": {
     "file": "tests/testthat/golden/covarep/cases/vowel_16k.wav",
@@ -40,6 +40,15 @@
       "dftlen": 512,
       "window": "hann (symmetric)"
     },
+    "mcep": {
+      "f0min": 50,
+      "f0max": 500,
+      "hop_ms": 10,
+      "dftlen": 4096,
+      "order": 24,
+      "fharmonic": true,
+      "use_ls": false
+    },
     "hmpd": {
       "usemex": false,
       "amp_enc_method": 2,
@@ -64,6 +73,7 @@
     "vad": "ok",
     "cgdzp": "ok",
     "env_te": "ok",
+    "mcep": "ok",
     "hmpd": "ok"
   },
   "arrays": {
@@ -288,6 +298,18 @@
       "dtype": "float64-le",
       "shape": [1, 1],
       "md5": "de82d810f549082881ccc585bf268169"
+    },
+    "mcep": {
+      "file": "mcep.dat",
+      "dtype": "float64-le",
+      "shape": [91, 25],
+      "md5": "527dfc3dd79335405e18c3129bb3f223"
+    },
+    "mcep_te": {
+      "file": "mcep_te.dat",
+      "dtype": "float64-le",
+      "shape": [91, 1],
+      "md5": "244dd54147bec95b6bc6e89660795116"
     },
     "hmpd_f0s": {
       "file": "hmpd_f0s.dat",

@@ -19,15 +19,15 @@ code 49.5-97.8 %). Peak slope matched MATLAB to about 1e-15 in both the old and
 the new code (not an improvement), except that the old code returned 27
 frames instead of 26 on the stereo 22 kHz case. The exceptions are creak (see below), HMPD (matches MATLAB
 only when MATLAB's random draws are replayed; with an ordinary seed the
-phase-distortion mean differs by 0.012 rad) and `trk_covarep_env_te` (no
-MATLAB comparison exists). Several functions are slower, measured on one
+phase-distortion mean differs by 0.012 rad). `trk_covarep_env_te()` now runs
+COVAREP's own MCEP chain and matches the MATLAB golden to 3.6e-15 (covarepr
+0.3.0, FFTW) on all nine cases. Several functions are slower, measured on one
 machine and noisy (the new-code timings ran while another process loaded the
 machine, so only the large ratios, HMPD, env_te, `lst_covarep_vq` and IAIF,
 are robust): IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
 the old run time, while polarity, GCI, peak slope, CGDZP, SRH and VQ-GCI are
 faster (0.15-0.76x). `trk_hmpd()` takes about 500 s on 4 s of audio (old
-code 0.87 s) and `trk_covarep_env_te()` about 19 s (old code 0.11 s, a
-different and much cheaper computation).
+code 0.87 s).
 
 ## Breaking changes
 
@@ -96,14 +96,20 @@ different and much cheaper computation).
   interpolated to 200 Hz) and `REAL64`. The old implementation failed on
   all nine short test cases (root cause not isolated).
 
-* `trk_covarep_env_te()`: the signature is unchanged; the output changes.
-  `env_te` has `n_fft / 2 + 1` columns (513 up to a 1024-point DFT, more for
-  longer frames), `env_cc` is the plain real cepstrum of the envelope,
-  `sampleRate` is the frame rate `fs / hop` (was `fs`), `startTime` includes
-  the first frame centre, and the tracks are `REAL64` (was `FLOAT`). Input that
-  is too short gives `NULL` plus a warning. It is slow
-  (about 19 s on 4 s of audio) and is documented as not following COVAREP's MCEP
-  chain.
+* `trk_covarep_env_te()`: now COVAREP's own MCEP chain
+  (`COVAREP_feature_extraction.m`): polarity correction, SRH F0 (unvoiced
+  frames set to 100 Hz), `sin_analysis` (harmonic, 4096-point DFT), then
+  `cvp_mcep_te()` (`hspec2spec`, `env_te` of order `round(0.5 * fs / F0)`,
+  `hspec2fwcep`). It replaces the per-frame short-time-spectrum substitute
+  that was only on this branch (unreleased, so this is breaking only against
+  3.4.0-as-branch). The signature changes: `frameSize`, `frameShift` and
+  `cep_order` are replaced by `minF`, `maxF`, `windowShift` (SRH hop in ms,
+  default 10) and `mcep_order` (default 24). The one track is `mcep`
+  (`mcep_order + 1` columns, `REAL64`); `env_te` and `env_cc` are gone. The
+  frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
+  Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
+  with covarepr 0.3.0 / FFTW, 9.7e-14 with pocketfft builds) and it runs in
+  about 1 s on 4 s of audio (the substitute took 19 s).
 
 * `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
   and `startTime` includes the first frame centre.

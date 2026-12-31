@@ -69,7 +69,8 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 | `creak_{pp,bin}` | `detect_creaky_voice(x, fs)` on the whole case | exact covarepr parity only below 10000 samples (D7); for the longer cases this is MATLAB's single call, the reference for `segment = FALSE` |
 | `vad_{final,mfcc,sadjadi,new,t}` | `VAD_Drugman(x, fs, false)` | |
 | `cgdzp_{formants,t}` | `formant_CGDZP(x, fs, 30, 10)` | |
-| `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). COVAREP's MCEP chain (`sin_analysis` -> `hspec2spec` -> `env_te` -> `hspec2fwcep`) is not exported by covarepr, so no end-to-end `env_te` golden exists. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.dat` has 0 bytes |
+| `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). The end-to-end MCEP chain is the separate `mcep` row below. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.dat` has 0 bytes |
+| `mcep`, `mcep_te` | the MCEP chain of `COVAREP_feature_extraction.m`: `pitch_srh(x, fs, 50, 500, 10)` (F0 0 -> 100) -> `sin_analysis` (`fharmonic`, `use_ls = false`, `dftlen = 4096`, `frames_keepspec`) -> `hspec2spec` -> `env_te` per unique order `round(0.5*fs/f0)` -> `hspec2fwcep(..., fs, 24)` | **all cases** (generate.m step 8b). `mcep` is frames x 25, one frame per SRH time (`srh_F0s` with 0 -> 100 gives the f0 used); `mcep_te` the TE order of each frame. The envelope `E` is not stored (size budget) |
 | `hmpd_{f0s,AE,PDM,PDD}`, `hmpd_u`, `hmpd_n` | `hmpd_analysis(x, fs, [], opt)` with `opt = hmpd_analysis()` plus the script's overrides (`usemex=false, amp_enc_method=2, amp_log, pdd_log, pdm_log, amp_order=39, pdd_order=12, pdm_order=24`) | **`vowel_16k` only.** `hmpd_u` = every `rand` draw in call order (column-major) and `hmpd_n` every `randn` draw, logged by `rnglog/rand.m`/`randn.m` - the input of covarepr's replay mechanism (`covarepr:::.hmpd_analysis(..., rand)`); `hmpd_n` is empty (no `randn` draws) |
 | `input_check` | `[N, sum(x), sum(x.^2), x(1), x(end)]` of the decoded window (before polarity) | lets the R loader be checked against `audioread` |
 
@@ -88,6 +89,6 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 
 ## Size
 
-Whole tree about 2.9 MB (limit 3 MB, asserted by the test and by `generate.R --check`).
+Whole tree 2,991,682 bytes (limit 3,000,000, asserted by the test and by `generate.R --check`; little headroom is left, so a new fixture has to replace an existing one).
 
 Note: `R CMD check` still reports "executable files" for `a1_8k/creak_pp.dat` and `vowel_16k/hmpd_f0s.dat`. It is a content heuristic (the leading float64 bytes of these two happen to match an executable magic number), not the file extension or mode; the fixtures are raw data and cannot be altered without changing the golden values. Accepted as a known check warning.
