@@ -104,3 +104,12 @@ test_that(".cvp_call aborts with an install hint without covarepr", {
   testthat::local_mocked_bindings(covarepr_available = function() FALSE)
   expect_error(.cvp_call(1, fn = "lst_x"), "covarepr")
 })
+
+test_that("covarepr-backed trk_* wrappers share one nativeFiletypes value", {
+  fns <- c("trk_pitch_srh", "trk_covarep_iaif", "trk_covarep_vq_gci", "trk_covarep_env_te",
+           "trk_covarep_mdq", "trk_covarep_gci_se_vq", "trk_peakslope", "trk_covarep_creak",
+           "trk_hmpd", "trk_covarep_vad_drugman", "trk_formant_cgdzp")
+  for (f in fns) {
+    expect_identical(attr(getFromNamespace(f, "superassp"), "nativeFiletypes"), character(), info = f)
+  }
+})

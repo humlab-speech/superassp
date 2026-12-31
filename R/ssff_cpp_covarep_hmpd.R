@@ -125,7 +125,7 @@ trk_hmpd <- function(listOfFiles,
   if (!is.list(options) || (length(options) > 0L && is.null(names(options)))) {
     cli::cli_abort("{.arg options} must be a named list.")
   }
-  defaults <- covarepr::cvp_hmpd_options()
+  defaults <- .cvp_call(covarepr::cvp_hmpd_options(), fn = fn)
   bad <- setdiff(names(options), names(defaults))
   if (length(bad)) {
     cli::cli_abort("Unknown {.arg options} entr{?y/ies}: {.val {bad}}.")

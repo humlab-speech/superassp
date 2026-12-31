@@ -122,36 +122,13 @@ trk_covarep_iaif <- function(listOfFiles,
     hpfilt <- as.integer(hpfilt)
   }
 
-  listOfFiles <- fast_strip_file_protocol(listOfFiles)
-  listOfFiles <- normalizePath(path.expand(listOfFiles), mustWork = FALSE)
-  files_exist <- file.exists(listOfFiles)
-  if (!all(files_exist)) {
-    cli::cli_abort(c(
-      "!" = "Some files do not exist:",
-      "x" = "{.file {fast_basename(listOfFiles[!files_exist])}}"
-    ))
-  }
-
-  n_files <- length(listOfFiles)
-  beginTime <- fast_recycle_times(if (is.null(beginTime)) 0.0 else beginTime, n_files)
-  endTime <- fast_recycle_times(if (is.null(endTime)) 0.0 else endTime, n_files)
-
-  makeOutputDirectory(outputDirectory, FALSE, "trk_covarep_iaif")
-
-  results <- vector("list", n_files)
-
-  if (verbose && n_files > 1) {
-    cli::cli_progress_bar("Glottal inverse filtering", total = n_files)
-  }
-
-  for (i in seq_len(n_files)) {
-    file_path <- listOfFiles[i]
-
-    # One bad file (unreadable, silent, too few GCIs) must not stop the batch.
-    results[i] <- list(tryCatch({
-      w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = "trk_covarep_iaif")
+  fn <- "trk_covarep_iaif"
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
       if (method == "gci") {
-        p <- .cvp_gci_pipeline(w$x, w$fs, fn = "trk_covarep_iaif", file = file_path)
+        p <- .cvp_gci_pipeline(w$x, w$fs, fn = fn, file = file)
         if (length(p$gci) < 2L) {
           cli::cli_abort("fewer than 2 glottal closure instants detected.")
         }
@@ -159,19 +136,19 @@ trk_covarep_iaif <- function(listOfFiles,
         r <- .cvp_call(
           covarepr::cvp_iaif_gci(x, w$fs, p$gci / w$fs, p_vt = order_vt, p_gl = order_gl,
                                  d = leaky_coef, hpfilt = hpfilt),
-          fn = "trk_covarep_iaif", file = file_path, fs = w$fs
+          fn = fn, file = file, fs = w$fs
         )
       } else {
         pol <- .cvp_call(covarepr::cvp_polarity_reskew(w$x, w$fs),
-                         fn = "trk_covarep_iaif", file = file_path, fs = w$fs)
+                         fn = fn, file = file, fs = w$fs)
         if (!isTRUE(pol %in% c(-1, 1))) {
-          cli::cli_warn("{.fn trk_covarep_iaif}: no polarity decision for {.file {basename(file_path)}}; assuming 1.")
+          cli::cli_warn("{.fn trk_covarep_iaif}: no polarity decision for {.file {basename(file)}}; assuming 1.")
           pol <- 1
         }
         r <- .cvp_call(
           covarepr::cvp_iaif_ola(pol * w$x, w$fs, p_vt = order_vt, p_gl = order_gl,
                                  d = leaky_coef, hpfilt = hpfilt),
-          fn = "trk_covarep_iaif", file = file_path, fs = w$fs
+          fn = fn, file = file, fs = w$fs
         )
       }
       n <- length(r$g)
@@ -185,40 +162,17 @@ trk_covarep_iaif <- function(listOfFiles,
       attr(out_obj, "trackFormats") <- rep("REAL64", 2L)
       attr(out_obj, "sampleRate")   <- as.numeric(w$fs)
       attr(out_obj, "origFreq")     <- as.numeric(w$fs)
-      attr(out_obj, "startTime")    <- as.numeric(beginTime[i])
+      attr(out_obj, "startTime")    <- as.numeric(begin)
       attr(out_obj, "startRecord")  <- 1L
       attr(out_obj, "endRecord")    <- as.integer(n)
       attr(out_obj, "fileInfo")     <- c(20L, 2L)
       class(out_obj) <- "AsspDataObj"
-
-      if (toFile) {
-        out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
-        write_ssff(out_obj, out_file)
-        TRUE
-      } else {
-        out_obj
-      }
-    }, error = function(e) {
-      cli::cli_warn(c("{.fn trk_covarep_iaif}: {.file {basename(file_path)}} skipped.",
-                      "x" = "{conditionMessage(e)}"))
-      if (toFile) FALSE else NULL
-    }))
-
-    if (verbose && n_files > 1) cli::cli_progress_update()
-  }
-
-  if (verbose && n_files > 1) cli::cli_progress_done()
-
-  if (toFile) {
-    n_success <- sum(unlist(results), na.rm = TRUE)
-    if (verbose) cli::cli_inform("Successfully processed {n_success} of {n_files} file{?s}")
-    return(invisible(n_success))
-  }
-  # Failed files stay as NULL entries so positions match listOfFiles.
-  if (n_files == 1) results[[1]] else results
+      out_obj
+    }
+  )
 }
 
 attr(trk_covarep_iaif, "ext") <- "glf"
 attr(trk_covarep_iaif, "tracks") <- c("glottal_flow", "glottal_derivative")
 attr(trk_covarep_iaif, "outputType") <- "SSFF"
-attr(trk_covarep_iaif, "nativeFiletypes") <- c("wav", "flac", "mp3", "mp4", "mkv", "avi")
+attr(trk_covarep_iaif, "nativeFiletypes") <- character()

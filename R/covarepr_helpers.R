@@ -273,13 +273,13 @@ covarepr_available <- function() {
   list(vq = vq, g = r$g, gd = r$gd, gci = gci, fs = fs, polarity = pol)
 }
 
-#' Batch driver shared by the single-track covarepr wrappers (`trk_peakslope`, `trk_covarep_creak`).
+#' Batch driver shared by the single-track covarepr wrappers (`trk_peakslope`, `trk_covarep_creak`, `trk_pitch_srh`, `trk_covarep_iaif`, `trk_covarep_vq_gci`, ...).
 #'
 #' Validates the inputs once, then loops over files: load channel 1 at full
 #' resolution, call `analyse(w, file, begin)` (returns an `AsspDataObj`), write SSFF when
 #' `toFile`. A failing file gives a warning and a `NULL` slot (`FALSE` when
 #' writing); the batch continues.
-#' @param analyse Function `(w, file, begin)` -> `AsspDataObj`; `w` is `(x, fs)` from `.cvp_load_wave()`, `begin` the window start (s).
+#' @param analyse Function `(w, file, begin)` -> `AsspDataObj`; `w` is `list(x, fs, index)` (`.cvp_load_wave()` result plus `index`, the file's position in `listOfFiles`), `file` the normalised input path, `begin` the window start (s) for that file.
 #' @return `toFile = FALSE`: one object or a list (slots keep file positions);
 #'   `toFile = TRUE`: the number of files written, invisibly.
 #' @keywords internal
@@ -318,6 +318,7 @@ covarepr_available <- function() {
     file_path <- listOfFiles[i]
     results[i] <- list(tryCatch({
       w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = fn)
+      w$index <- i
       out_obj <- analyse(w, file_path, beginTime[i])
       if (toFile) {
         write_ssff(out_obj, generate_output_path(file_path, explicitExt, outputDirectory))

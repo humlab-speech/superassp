@@ -51,9 +51,13 @@ code 0.87 s).
 * `toFile = TRUE` now returns, invisibly, the number of files written rather
   than the output paths in `trk_covarep_iaif()`, `trk_covarep_creak()`,
   `trk_peakslope()`, `trk_covarep_vad_drugman()`, `trk_covarep_env_te()`,
-  `trk_formant_cgdzp()` and `trk_hmpd()`. `trk_covarep_vq_gci()` and
-  `lst_covarep_vq()` still return the output paths, and `trk_pitch_srh()`
+  `trk_formant_cgdzp()`, `trk_hmpd()` and `trk_covarep_vq_gci()`.
+  `lst_covarep_vq()` still returns the output paths, and `trk_pitch_srh()`
   already returned a count.
+
+* `nativeFiletypes` is `character()` for `trk_pitch_srh()` and
+  `trk_covarep_iaif()` as for the other covarepr-backed wrappers: all of them
+  load audio through one covarepr loader, whatever the container.
 
 * Input decoding: the wrappers that read audio with
   `av::read_audio_bin(channels = 1)` (`trk_covarep_creak()`, `trk_peakslope()`,

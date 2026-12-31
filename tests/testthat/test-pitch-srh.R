@@ -219,7 +219,7 @@ test_that("trk_pitch_srh attributes (g)", {
   expect_equal(attr(trk_pitch_srh, "ext"), "srh")
   expect_equal(attr(trk_pitch_srh, "tracks"), c("f0", "vad", "srh"))
   expect_equal(attr(trk_pitch_srh, "outputType"), "SSFF")
-  expect_true(all(c("wav", "flac", "mp3") %in% attr(trk_pitch_srh, "nativeFiletypes")))
+  expect_identical(attr(trk_pitch_srh, "nativeFiletypes"), character())
   expect_true(all(c("toFile", "explicitExt", "outputDirectory", "windowShift") %in%
                     names(formals(trk_pitch_srh))))
 })

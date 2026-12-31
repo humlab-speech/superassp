@@ -31,7 +31,7 @@ sorted and de-duplicated and at least two are needed. If \code{NULL}
 \item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number of files written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"vqg"}.}
@@ -61,7 +61,8 @@ Over the golden recordings, 90 \% of non-zero values lie in 0.07–0.40
 (maximum 0.79).}
 }
 Frame rate: 100 Hz (10 ms grid), \code{origFreq} = audio sample rate.
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+If \code{toFile = TRUE}: the number of files written, invisibly. With
+several files and \code{toFile = FALSE} a list is returned (\code{NULL} for failed files).
 }
 \description{
 Computes five glottal voice quality parameters (NAQ, QOQ, H1H2, HRF, PSP) at

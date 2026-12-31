@@ -135,9 +135,11 @@ test_that("toFile round trip via read_ssff (f)", {
   obj <- vq_quiet(trk_covarep_vq_gci(f, beginTime = 1.2, endTime = 1.9, verbose = FALSE))
   paths <- vq_quiet(trk_covarep_vq_gci(f, beginTime = 1.2, endTime = 1.9, toFile = TRUE,
                                        outputDirectory = dir, verbose = FALSE))
-  expect_true(file.exists(paths))
-  expect_match(basename(paths), "\\.vqg$")
-  back <- read_ssff(paths)
+  # D15: a count like every other trk_* wrapper, not the paths.
+  expect_identical(paths, 1L)
+  out_file <- file.path(dir, sub("\\.wav$", ".vqg", basename(f)))
+  expect_true(file.exists(out_file))
+  back <- read_ssff(out_file)
   expect_equal(track_names(back), c("naq", "qoq", "h1h2", "hrf", "psp"))
   expect_equal(n_records(back), n_records(obj))
   expect_equal(sample_rate(back), 100)

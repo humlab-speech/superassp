@@ -14,7 +14,7 @@
 #'   sorted and de-duplicated and at least two are needed. If \code{NULL}
 #'   (default), GCIs are computed internally via SEDREAMS (mean F0 from SRH).
 #' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the
-#'   paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+#'   number of files written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 #'   Default \code{FALSE}.
 #' @param explicitExt Character. Output file extension. Default \code{"vqg"}.
 #'
@@ -38,7 +38,8 @@
 #'       (maximum 0.79).}
 #'   }
 #'   Frame rate: 100 Hz (10 ms grid), \code{origFreq} = audio sample rate.
-#'   If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+#'   If \code{toFile = TRUE}: the number of files written, invisibly. With
+#'   several files and \code{toFile = FALSE} a list is returned (\code{NULL} for failed files).
 #'
 #' @details
 #' The pipeline is COVAREP's, via the \pkg{covarepr} package: polarity (RESKEW),
@@ -84,22 +85,11 @@ trk_covarep_vq_gci <- function(listOfFiles,
                                verbose = TRUE) {
 
   .require_covarepr("trk_covarep_vq_gci")
+  fn <- "trk_covarep_vq_gci"
   if (is.null(listOfFiles) || length(listOfFiles) == 0) {
     cli::cli_abort("No input files specified in {.arg listOfFiles}")
   }
-  listOfFiles <- fast_strip_file_protocol(listOfFiles)
-  listOfFiles <- normalizePath(path.expand(listOfFiles), mustWork = FALSE)
-  files_exist <- file.exists(listOfFiles)
-  if (!all(files_exist)) {
-    cli::cli_abort(c(
-      "!" = "Some files do not exist:",
-      "x" = "{.file {fast_basename(listOfFiles[!files_exist])}}"
-    ))
-  }
   nFiles <- length(listOfFiles)
-
-  beginTime <- fast_recycle_times(if (is.null(beginTime)) 0.0 else beginTime, nFiles)
-  endTime <- fast_recycle_times(if (is.null(endTime)) 0.0 else endTime, nFiles)
 
   # Validate supplied GCIs before the loop: one vector for all files, or a list
   # with one vector per file (NULL entries = detect automatically).
@@ -115,20 +105,12 @@ trk_covarep_vq_gci <- function(listOfFiles,
     }
   }
 
-  makeOutputDirectory(outputDirectory, FALSE, "trk_covarep_vq_gci")
-
-  externalRes <- vector("list", nFiles)
-
-  if (verbose && nFiles > 1) cli::cli_progress_bar("Voice quality tracks", total = nFiles)
-
-  for (idx in seq_len(nFiles)) {
-    file_path <- listOfFiles[idx]
-
-    # One bad file (unreadable, no voiced frames, < 2 GCIs) must not stop the batch.
-    externalRes[idx] <- list(tryCatch({
-      w <- .cvp_load_wave(file_path, beginTime[idx], endTime[idx], fn = "trk_covarep_vq_gci")
-      a <- .cvp_vq_analyse(w, gci_times = if (is.null(gci_list)) NULL else gci_list[[idx]],
-                           fn = "trk_covarep_vq_gci", file = file_path)
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
+      a <- .cvp_vq_analyse(w, gci_times = if (is.null(gci_list)) NULL else gci_list[[w$index]],
+                           fn = fn, file = file)
       fs <- w$fs
 
       # Interpolate to the 10 ms frame grid (instants are gci / fs).
@@ -149,37 +131,14 @@ trk_covarep_vq_gci <- function(listOfFiles,
       class(assp_obj) <- "AsspDataObj"
       attr(assp_obj, "sampleRate") <- 100
       attr(assp_obj, "origFreq") <- as.numeric(fs)
-      attr(assp_obj, "startTime") <- as.numeric(beginTime[idx])
+      attr(assp_obj, "startTime") <- as.numeric(begin)
       attr(assp_obj, "startRecord") <- 1L
       attr(assp_obj, "endRecord") <- as.integer(n_frames)
       attr(assp_obj, "trackFormats") <- rep("REAL32", 5)
       attr(assp_obj, "fileInfo") <- c(20L, 2L)
-
-      if (toFile) {
-        out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
-        write_ssff(assp_obj, out_file)
-        out_file
-      } else {
-        assp_obj
-      }
-    }, error = function(e) {
-      cli::cli_warn(c("{.fn trk_covarep_vq_gci}: {.file {basename(file_path)}} skipped.",
-                      "x" = "{conditionMessage(e)}"))
-      NULL
-    }))
-
-    if (verbose && nFiles > 1) cli::cli_progress_update()
-  }
-
-  if (verbose && nFiles > 1) cli::cli_progress_done()
-
-  if (toFile) {
-    invisible(unlist(externalRes[!vapply(externalRes, is.null, logical(1))]))
-  } else if (nFiles == 1) {
-    externalRes[[1]]
-  } else {
-    externalRes
-  }
+      assp_obj
+    }
+  )
 }
 
 # Helper: Interpolate GCI-based values to regular frame grid

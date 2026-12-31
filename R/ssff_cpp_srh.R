@@ -93,55 +93,21 @@ trk_pitch_srh <- function(listOfFiles,
     cli::cli_abort("{.arg windowShift} must be a single positive number (ms).")
   }
 
-  listOfFiles <- fast_strip_file_protocol(listOfFiles)
-  listOfFiles <- normalizePath(path.expand(listOfFiles), mustWork = FALSE)
-
-  files_exist <- file.exists(listOfFiles)
-  if (!all(files_exist)) {
-    missing_files <- listOfFiles[!files_exist]
-    cli::cli_abort(c(
-      "!" = "Some files do not exist:",
-      "x" = "{.file {fast_basename(missing_files)}}"
-    ))
-  }
-
-  n_files <- length(listOfFiles)
-
-  beginTime <- if (is.null(beginTime)) 0.0 else beginTime
-  endTime <- if (is.null(endTime)) 0.0 else endTime
-  if (length(beginTime) == 1) beginTime <- rep(beginTime, n_files)
-  if (length(endTime) == 1) endTime <- rep(endTime, n_files)
-
-  makeOutputDirectory(outputDirectory, FALSE, "trk_pitch_srh")
-
-  if (verbose) format_apply_msg("trk_pitch_srh", n_files, beginTime, endTime)
-
-  results <- vector("list", n_files)
-
-  if (verbose && n_files > 1) {
-    cli::cli_progress_bar(
-      "Processing files",
-      total = n_files,
-      format = "{cli::pb_spin} {cli::pb_current}/{cli::pb_total} | ETA: {cli::pb_eta}"
-    )
-  }
-
-  for (i in seq_len(n_files)) {
-    file_path <- listOfFiles[i]
-
-    # One bad file (unreadable, < 100 ms, empty window) must not stop the batch.
-    results[i] <- list(tryCatch({
-      w <- .cvp_load_wave(file_path, beginTime[i], endTime[i], fn = "trk_pitch_srh")
+  fn <- "trk_pitch_srh"
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
       srh <- .cvp_call(
         covarepr::cvp_pitch_srh(w$x, w$fs, f0min = minF, f0max = maxF, hopsize = windowShift),
-        fn = "trk_pitch_srh", file = file_path, fs = w$fs
+        fn = fn, file = file, fs = w$fs
       )
       n_frames <- length(srh$F0s)
       if (n_frames == 0L) {
         cli::cli_abort("SRH returned no frames.")
       }
       if (!any(srh$VUVDecisions == 1, na.rm = TRUE)) {
-        cli::cli_warn("{.fn trk_pitch_srh}: no voiced frames in {.file {basename(file_path)}}.")
+        cli::cli_warn("{.fn trk_pitch_srh}: no voiced frames in {.file {basename(file)}}.")
       }
       out_obj <- list(
         f0  = matrix(as.numeric(srh$F0s) * as.numeric(srh$VUVDecisions), ncol = 1),
@@ -151,47 +117,18 @@ trk_pitch_srh <- function(listOfFiles,
       attr(out_obj, "trackFormats") <- rep("REAL64", 3L)
       attr(out_obj, "sampleRate")   <- 1000 / windowShift
       attr(out_obj, "origFreq")     <- as.numeric(w$fs)
-      attr(out_obj, "startTime")    <- as.numeric(beginTime[i]) + as.numeric(srh$time[1])
+      attr(out_obj, "startTime")    <- as.numeric(begin) + as.numeric(srh$time[1])
       attr(out_obj, "startRecord")  <- 1L
       attr(out_obj, "endRecord")    <- as.integer(n_frames)
       attr(out_obj, "fileInfo")     <- c(20L, 2L)
       class(out_obj) <- "AsspDataObj"
-
-      if (toFile) {
-        out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
-        write_ssff(out_obj, out_file)
-        TRUE
-      } else {
-        out_obj
-      }
-    }, error = function(e) {
-      cli::cli_warn(c("{.fn trk_pitch_srh}: {.file {basename(file_path)}} skipped.",
-                      "x" = "{conditionMessage(e)}"))
-      if (toFile) FALSE else NULL
-    }))
-
-    if (verbose && n_files > 1) {
-      cli::cli_progress_update()
+      out_obj
     }
-  }
-
-  if (verbose && n_files > 1) {
-    cli::cli_progress_done()
-  }
-
-  if (toFile) {
-    n_success <- sum(unlist(results), na.rm = TRUE)
-    if (verbose) {
-      cli::cli_inform("Successfully processed {n_success} of {n_files} file{?s}")
-    }
-    return(invisible(n_success))
-  }
-  # Failed files stay as NULL entries so positions match listOfFiles.
-  if (n_files == 1) results[[1]] else results
+  )
 }
 
 attr(trk_pitch_srh, "ext") <- "srh"
 attr(trk_pitch_srh, "tracks") <- c("f0", "vad", "srh")
 attr(trk_pitch_srh, "outputType") <- "SSFF"
-attr(trk_pitch_srh, "nativeFiletypes") <- c("wav", "flac", "mp3", "mp4", "mkv", "avi")
+attr(trk_pitch_srh, "nativeFiletypes") <- character()
 attr(trk_pitch_srh, "suggestCaching") <- FALSE

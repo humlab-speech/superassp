@@ -235,7 +235,7 @@ test_that("trk_covarep_iaif attributes (g)", {
   expect_equal(attr(trk_covarep_iaif, "ext"), "glf")
   expect_equal(attr(trk_covarep_iaif, "tracks"), c("glottal_flow", "glottal_derivative"))
   expect_equal(attr(trk_covarep_iaif, "outputType"), "SSFF")
-  expect_true(all(c("wav", "flac", "mp3") %in% attr(trk_covarep_iaif, "nativeFiletypes")))
+  expect_identical(attr(trk_covarep_iaif, "nativeFiletypes"), character())
   expect_true(all(c("toFile", "explicitExt", "outputDirectory", "method") %in%
                     names(formals(trk_covarep_iaif))))
   expect_equal(eval(formals(trk_covarep_iaif)$method), c("gci", "ola"))
