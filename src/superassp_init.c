@@ -58,9 +58,6 @@ extern SEXP _superassp_vat_lpc_residual_cpp(SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_reson_dynprog_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_srh_pitch_cpp(SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_naq_qoq_h1h2_cpp(SEXP, SEXP, SEXP);
-extern SEXP _superassp_vat_daless_decomp_cpp(SEXP, SEXP, SEXP);
-extern SEXP _superassp_vat_peakslope_cpp(SEXP, SEXP);
-extern SEXP _superassp_vat_mdq_cpp(SEXP, SEXP, SEXP);
 extern SEXP _superassp_fast_file_ext(SEXP);
 extern SEXP _superassp_fast_is_native(SEXP, SEXP);
 extern SEXP _superassp_fast_is_lossless(SEXP, SEXP);
@@ -243,9 +240,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"_superassp_vat_reson_dynprog_cpp",          (DL_FUNC) &_superassp_vat_reson_dynprog_cpp,          7},
   {"_superassp_vat_srh_pitch_cpp",              (DL_FUNC) &_superassp_vat_srh_pitch_cpp,              4},
   {"_superassp_vat_naq_qoq_h1h2_cpp",           (DL_FUNC) &_superassp_vat_naq_qoq_h1h2_cpp,           3},
-  {"_superassp_vat_daless_decomp_cpp",          (DL_FUNC) &_superassp_vat_daless_decomp_cpp,          3},
-  {"_superassp_vat_peakslope_cpp",              (DL_FUNC) &_superassp_vat_peakslope_cpp,              2},
-  {"_superassp_vat_mdq_cpp",                    (DL_FUNC) &_superassp_vat_mdq_cpp,                    3},
   /* Voxit DSP utility exports */
   {"_superassp_compute_f0_stats_simple_cpp",    (DL_FUNC) &_superassp_compute_f0_stats_simple_cpp,    2},
   {"_superassp_compute_intensity_mean_cpp",     (DL_FUNC) &_superassp_compute_intensity_mean_cpp,     1},

@@ -173,7 +173,7 @@ test_that("f0mean override and F0 range are used; beginTime offsets startTime (c
   expect_identical(length(m$mdq), 60L)
 })
 
-test_that("trk_covarep_mdq/gci_se_vq vs the VAT ports on the MATLAB-VAT recording a1 (c)", {
+test_that("trk_covarep_mdq/gci_se_vq vs MATLAB VAT on the MATLAB-VAT recording a1 (c)", {
   skip_if_not_installed("covarepr")
   a <- sq_a1()
   f <- sq_a1_wav()
@@ -191,23 +191,6 @@ test_that("trk_covarep_mdq/gci_se_vq vs the VAT ports on the MATLAB-VAT recordin
   m <- sq_quiet(trk_covarep_mdq(f, verbose = FALSE))
   ap <- stats::approx((a$GCI - 1) / a$fs, a$mdq, xout = seq(0, by = 0.01, length.out = length(m$mdq)), rule = 2)$y
   expect_parity(m$mdq[, 1], ap, rel = 0, abs = 1e-12, label = "mdq track vs approx(MATLAB VAT)")
-  # the VAT ports (to be removed): same 403-frame grid, different GCIs (port 467, MATLAB 430)
-  mv <- sq_quiet(trk_mdq_vat(f, verbose = FALSE))
-  gv <- sq_quiet(trk_gci_vat(f, verbose = FALSE))
-  expect_identical(length(m$mdq), length(mv$mdq)); expect_identical(length(m$mdq), 403L)
-  expect_equal(attr(m, "sampleRate"), attr(mv, "sampleRate"))
-  expect_equal(attr(m, "startTime"), attr(mv, "startTime"))
-  expect_identical(attr(gv, "n_gci"), 467L)
-  cg <- attr(g, "gci_sample"); vg <- as.integer(gv$gci_sample[, 1])
-  hit <- function(ref, test) mean(vapply(ref, function(r) any(abs(test - r) <= 8), NA))   # 0.5 ms at 16 kHz
-  # MEASURED: MATLAB/covarepr GCIs found by the port within 0.5 ms 0.8907; port GCIs found by covarepr 0.8201
-  expect_gt(hit(cg, vg), 0.88)
-  expect_gt(hit(vg, cg), 0.80)
-  # MEASURED mdq track, covarepr vs port: cor 0.506, median |diff| 0.0030, max |diff| 0.137
-  d <- abs(m$mdq[, 1] - mv$mdq[, 1])
-  expect_gt(stats::cor(m$mdq[, 1], mv$mdq[, 1]), 0.45)
-  expect_lt(stats::median(d), 0.0035)
-  expect_lt(max(d), 0.15)
 })
 
 test_that("edge cases: silent, short, mostly unvoiced input (c)", {

@@ -1142,44 +1142,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// vat_daless_decomp_cpp
-List vat_daless_decomp_cpp(NumericVector s_r, double fs, IntegerVector i_r);
-RcppExport SEXP _superassp_vat_daless_decomp_cpp(SEXP s_rSEXP, SEXP fsSEXP, SEXP i_rSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type s_r(s_rSEXP);
-    Rcpp::traits::input_parameter< double >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type i_r(i_rSEXP);
-    rcpp_result_gen = Rcpp::wrap(vat_daless_decomp_cpp(s_r, fs, i_r));
-    return rcpp_result_gen;
-END_RCPP
-}
-// vat_peakslope_cpp
-NumericVector vat_peakslope_cpp(NumericVector s_r, double fs);
-RcppExport SEXP _superassp_vat_peakslope_cpp(SEXP s_rSEXP, SEXP fsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type s_r(s_rSEXP);
-    Rcpp::traits::input_parameter< double >::type fs(fsSEXP);
-    rcpp_result_gen = Rcpp::wrap(vat_peakslope_cpp(s_r, fs));
-    return rcpp_result_gen;
-END_RCPP
-}
-// vat_mdq_cpp
-NumericVector vat_mdq_cpp(NumericVector res_r, double fs, IntegerVector gci_r);
-RcppExport SEXP _superassp_vat_mdq_cpp(SEXP res_rSEXP, SEXP fsSEXP, SEXP gci_rSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< NumericVector >::type res_r(res_rSEXP);
-    Rcpp::traits::input_parameter< double >::type fs(fsSEXP);
-    Rcpp::traits::input_parameter< IntegerVector >::type gci_r(gci_rSEXP);
-    rcpp_result_gen = Rcpp::wrap(vat_mdq_cpp(res_r, fs, gci_r));
-    return rcpp_result_gen;
-END_RCPP
-}
 // compute_f0_stats_simple_cpp
 NumericVector compute_f0_stats_simple_cpp(NumericVector f0, NumericVector vuv);
 RcppExport SEXP _superassp_compute_f0_stats_simple_cpp(SEXP f0SEXP, SEXP vuvSEXP) {

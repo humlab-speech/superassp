@@ -670,24 +670,6 @@ vat_naq_qoq_h1h2_cpp <- function(glot_r, fs, gci_r) {
 
 #' @keywords internal
 #' @noRd
-vat_daless_decomp_cpp <- function(s_r, fs, i_r) {
-    .Call(`_superassp_vat_daless_decomp_cpp`, s_r, fs, i_r)
-}
-
-#' @keywords internal
-#' @noRd
-vat_peakslope_cpp <- function(s_r, fs) {
-    .Call(`_superassp_vat_peakslope_cpp`, s_r, fs)
-}
-
-#' @keywords internal
-#' @noRd
-vat_mdq_cpp <- function(res_r, fs, gci_r) {
-    .Call(`_superassp_vat_mdq_cpp`, res_r, fs, gci_r)
-}
-
-#' @keywords internal
-#' @noRd
 compute_f0_stats_simple_cpp <- function(f0, vuv) {
     .Call(`_superassp_compute_f0_stats_simple_cpp`, f0, vuv)
 }

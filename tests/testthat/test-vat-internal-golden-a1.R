@@ -69,15 +69,6 @@ test_that("SE-VQ var-F0 GCI count matches MATLAB on a1.wav", {
   }
 })
 
-test_that("peakSlope correlates with MATLAB on a1.wav", {
-  skip_if_no_golden()
-  g <- readRDS(golden_path)
-  ps_r <- .vat_peak_slope(g$x, g$fs, backend = "cpp")
-  n <- min(length(ps_r), length(g$ps))
-  # Daless wavelet bank should give strong correlation
-  expect_gt(cor(ps_r[seq_len(n)], g$ps[seq_len(n)]), 0.7)
-})
-
 test_that("voice quality (NAQ/QOQ/H1H2) matches MATLAB on a1.wav", {
   skip_if_no_golden()
   g <- readRDS(golden_path)
@@ -96,19 +87,6 @@ test_that("voice quality (NAQ/QOQ/H1H2) matches MATLAB on a1.wav", {
   ok <- which(g$QOQ[seq_len(n)] != 0 & res$QOQ[seq_len(n)] != 0)
   if (length(ok) > 20) {
     expect_gt(cor(res$QOQ[ok], g$QOQ[ok]), 0.7)
-  }
-})
-
-test_that("MDQ correlates with MATLAB on a1.wav", {
-  skip_if_no_golden()
-  g <- readRDS(golden_path)
-  # Use MATLAB residual + GCI to isolate MDQ from upstream differences
-  mdq_r <- .vat_mdq(g$res, g$fs, g$GCI)
-  n <- min(length(mdq_r), length(g$mdq))
-  ok <- which(is.finite(mdq_r[seq_len(n)]) & is.finite(g$mdq[seq_len(n)]) &
-              g$mdq[seq_len(n)] > 0)
-  if (length(ok) > 20) {
-    expect_gt(cor(mdq_r[ok], g$mdq[ok]), 0.7)
   }
 })
 

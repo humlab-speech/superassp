@@ -74,5 +74,5 @@ trk_iaif_vat(
 \insertCite{KaneGobl2013}{superassp}
 }
 \seealso{
-\code{\link{trk_covarep_iaif}}, \code{\link{trk_gci_vat}}
+\code{\link{trk_covarep_iaif}}, \code{\link{trk_covarep_gci_se_vq}}
 }
