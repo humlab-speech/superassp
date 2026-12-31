@@ -28,6 +28,14 @@ Cause: `wav` is defined only inside the chunk `eval = have_audio && have_covarep
 is undefined. Introduced by 10e3ebcd / ba304c85 (after 4f562d52). Fix: define `wav`
 in the setup chunk (or in the creak chunk) under `have_audio`.
 
+## Defect found and fixed
+
+Finding 1 fixed in the vignette: `wav` now defined in the setup chunk of `vignettes/voice-quality.Rmd`
+(only chunk affected; the other covarepr-gated chunks define nothing used elsewhere).
+Re-run, hidden covarepr, full `R CMD check` on a rebuilt tarball: **Status: OK** (0E/0W/0N),
+tests FAIL 0 / WARN 9 / SKIP 152 / PASS 4432, 5m20s. Vignette also renders with covarepr 0.3.0 visible
+(`rmarkdown::render`, R_LIBS=lib030). Runs 1 and 2 were not repeated (vignette-only change).
+
 ## Method
 
 Build (once; vignettes built; -O2 added to a copy of ~/.R/Makevars):
