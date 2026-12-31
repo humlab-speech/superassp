@@ -56,6 +56,11 @@ test_that("trk_covarep_vad_drugman == direct covarepr call, tracks and attribute
 # Absolute bounds on the posteriors on exact platforms: covarepr 0.3.0 (d7f3888) helper-bounds-vad.R
 # vad_post_bounds, mapped to our track names. Measured max |diff| on covarepr 0.3.0: see MEASURED below.
 vd_exact_bounds <- c(vad_mfcc = 4.8e-15, vad_sadjadi = 2.6e-13, vad_new = 1.6e-15, vad_final = 1.3e-13)
+# MEASURED (max |diff| over the golden cases, covarepr 0.3.0 d7f3888, fftw-3.3.8, exact platform) vs bound:
+#   vad_final   3.33e-14  (bound 1.3e-13)
+#   vad_mfcc    3.39e-15  (bound 4.8e-15)
+#   vad_sadjadi 4.90e-14  (bound 2.6e-13)
+#   vad_new     6.66e-16  (bound 1.6e-15)
 # Non-exact platforms/backends (pocketfft, non-arm64, CVP_EXACT=0): default tolerance, and outputs above it are
 # bounded by a ceiling and reported as one pending skip. Measured on covarepr be906d5 (pocketfft), a1_8k:
 # vad_final 3.945e-9, vad_sadjadi 4.180e-9, vad_new 1.396e-9; ceiling 5e-9 (~20% margin).
