@@ -182,7 +182,7 @@ test_that("av route surfaces the real error for missing/corrupt files", {
   skip_if_not_installed("av")
   # .cvp_route() cannot probe these, so they take the av route.
   expect_error(superassp:::.cvp_load_wave(file.path(tempdir(), "nope.wav"), fn = "t"),
-               "No such file")
+               "No such file|cannot find the file")
   bad <- tempfile(fileext = ".wav"); on.exit(unlink(bad))
   writeLines("this is not a wav file", bad)
   expect_error(superassp:::.cvp_load_wave(bad, fn = "t"), "Invalid data")

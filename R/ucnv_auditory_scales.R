@@ -1022,15 +1022,11 @@ ucnv_semitone_to_hz <- function(semitone, ref_freq = NULL, ref_source = c("A4", 
 #' @keywords internal
 #' @noRd
 .ensure_semitone_unit <- function() {
-  tryCatch({
-    test <- units::as_units("semitone")
-    return(invisible(NULL))
-  }, error = function(e) {
-    tryCatch({
-      units::install_unit("semitone", "", "ST")
-    }, error = function(e2) {
-      invisible(NULL)
-    })
-  })
+  ok <- tryCatch({
+    units::as_units("semitone")
+    TRUE
+  }, error = function(e) FALSE)
+  # units >= 1.1-0 rejects the old name "ST" (shadows "St"); a bare symbol works everywhere
+  if (!ok) units::install_unit("semitone")
   invisible(NULL)
 }

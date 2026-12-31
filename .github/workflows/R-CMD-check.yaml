@@ -43,9 +43,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: r-lib/actions/setup-pandoc@v2.12.1
+      - uses: r-lib/actions/setup-pandoc@v2.14.1
 
-      - uses: r-lib/actions/setup-r@v2.12.1
+      - uses: r-lib/actions/setup-r@v2.14.1
         with:
           r-version: ${{ matrix.config.r }}
           http-user-agent: ${{ matrix.config.http-user-agent }}
@@ -68,7 +68,7 @@ jobs:
           if (-not $rtools) { throw 'No Rtools installation found on C:\' }
           & "$($rtools.FullName)\usr\bin\pacman.exe" -Sy --noconfirm mingw-w64-ucrt-x86_64-gsl
 
-      - uses: r-lib/actions/setup-r-dependencies@v2.12.1
+      - uses: r-lib/actions/setup-r-dependencies@v2.14.1
         with:
           # The GitHub-only Suggests is named in the list below: CRAN
           # forbids the Remotes: field, and pak cannot solve pladdrr from
@@ -87,7 +87,7 @@ jobs:
             any::testthat
           needs: check
 
-      - uses: r-lib/actions/check-r-package@v2.12.1
+      - uses: r-lib/actions/check-r-package@v2.14.1
         with:
           upload-snapshots: true
           build_args: 'c("--no-manual")'
