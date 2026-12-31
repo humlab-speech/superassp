@@ -8,6 +8,7 @@ lst_polarity(
   listOfFiles,
   beginTime = 0,
   endTime = 0,
+  use_maxlpresidual = FALSE,
   toFile = FALSE,
   return_jstf = FALSE,
   verbose = TRUE
@@ -20,7 +21,9 @@ lst_polarity(
 
 \item{endTime}{End time in seconds (0 for end of file)}
 
-\item{toFile}{Write output to file (default: FALSE, not supported for scalar output)}
+\item{use_maxlpresidual}{Logical. Use the max-LP-residual variant of RESKEW. Default FALSE.}
+
+\item{toFile}{Must be FALSE; scalar output is not written to file (aborts otherwise).}
 
 \item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.}
 
@@ -30,31 +33,20 @@ lst_polarity(
 Data frame with columns:
 \itemize{
 \item \code{file}: Input file basename
-\item \code{polarity}: Polarity sign (+1 or -1)
+\item \code{polarity}: \code{1L} (correct), \code{-1L} (inverted), or \code{NA_integer_} (with a
+warning) when no decision is possible (silent or too short input).
 }
 }
 \description{
-Detects microphone/recording polarity from LP residual skewness.
-The RESKEW algorithm compares residual skewness characteristics with
-and without high-pass filtering to determine signal polarity.
+Detects whether a recording is inverted, using the RESKEW method (residual
+excitation skewness; Drugman 2013) as implemented in the covarepr package,
+a port of MATLAB COVAREP's \code{polarity_reskew}. Requires covarepr.
 }
 \details{
-\strong{Algorithm} (RESKEW, Drugman et al.):
-\enumerate{
-\item High-pass filter signal at 490 Hz cutoff (removes low-frequency noise/drift)
-\item Compute LP residual with order = fs/1000 + 2 samples, 25ms frames, 5ms shift
-\item Compare residual skewness: unfiltered vs. high-pass filtered
-\item Polarity = sign(skew_filtered - skew_unfiltered)
-}
-
-\strong{Interpretation}:
-\itemize{
-\item \code{+1}: Normal polarity (positive peaks are vocal pulses)
-\item \code{-1}: Inverted polarity (flip signal before further processing)
-}
-
-\strong{Note}: If skewness values are very close, result may be unstable.
-Recommend confidence threshold: |result| > 0.1 for reliable polarity detection.
+Audio is read at full bit depth (no int16 quantisation), channel 1.
+Sample rates without a tabulated filter design in covarepr give a warning
+(once per file and rate): parity with MATLAB COVAREP is not established there.
+Multiply the signal by the result before glottal analysis.
 }
 \examples{
 \dontrun{

@@ -1,38 +1,58 @@
-#' Estimate spectral envelope using the True Envelope (Teager energy) method
+#' Mel cepstrum of COVAREP's True Envelope (the MCEP features of COVAREP)
 #'
-#' Extracts a smooth spectral envelope and compact cepstral representation per
-#' frame using cepstral liftering. The True Envelope method separates the
-#' slow-varying spectral shape from fine harmonic structure, making it useful
-#' for voice quality and vocal tract characterization independent of F0.
+#' Computes the mel-warped cepstral coefficients of the spectral envelope exactly as
+#' COVAREP's feature-extraction script does (\code{COVAREP_feature_extraction.m}),
+#' through the \pkg{covarepr} package; it requires covarepr. The envelope is the
+#' True Envelope (\code{env_te}, an iterative cepstral smoothing that follows the
+#' harmonic peaks) of the harmonic spectrum around each F0 estimate, so the
+#' coefficients describe the vocal-tract envelope independently of F0.
+#' Audio is read at full bit depth, channel 1, and is not resampled.
+#'
+#' @details
+#' The chain is COVAREP's own, with COVAREP's constants:
+#' \enumerate{
+#'   \item polarity correction (\code{covarepr::cvp_polarity_reskew()}), the signal is
+#'     multiplied by the detected polarity;
+#'   \item F0 by SRH (\code{covarepr::cvp_pitch_srh()}, \code{minF}-\code{maxF}, hop
+#'     \code{windowShift} ms); unvoiced frames (F0 = 0) are given F0 = 100 Hz, as in the script,
+#'     so every SRH frame yields one analysis frame;
+#'   \item sinusoidal analysis at the SRH times (\code{covarepr::cvp_sin_analysis()}: harmonic
+#'     model, peak picking, 4096-point DFT, spectra kept);
+#'   \item \code{covarepr::cvp_mcep_te()}: \code{hspec2spec}, then \code{env_te} of order
+#'     \code{round(0.5 * fs / F0)} per frame, then \code{hspec2fwcep} of the conjugated
+#'     envelope (mel warping at the sample rate of the file).
+#' }
+#' The result matches MATLAB COVAREP (R2025b) in the committed golden fixtures; see
+#' \code{tests/testthat/golden/covarep}. A frame in an unvoiced stretch carries the
+#' envelope of a 100 Hz harmonic model and is not a meaningful voice feature; combine with
+#' \code{\link{trk_pitch_srh}} voicing if that matters. The envelope itself
+#' (\code{covarepr::cvp_mcep_te()$E}) is not returned.
 #'
 #' @inheritParams trk_acf
-#' @param frameSize Numeric. Analysis window length in milliseconds. Default 30 ms.
-#' @param frameShift Numeric. Frame shift in milliseconds; sets output frame rate
-#'   (1000 / frameShift Hz). Default 5 ms.
-#' @param cep_order Integer. Cepstral order for envelope reconstruction. Controls
-#'   smoothness of the recovered envelope: lower values yield smoother envelopes
-#'   (safe range 12–40). Default 24.
+#' @param minF,maxF Numeric. F0 search range of the SRH estimate in Hz. Defaults 50 and 500
+#'   (COVAREP's script values).
+#' @param windowShift Numeric. Frame shift (hop of the SRH F0 track) in milliseconds; sets the
+#'   output frame rate (1000 / windowShift Hz). Default 10 ms.
+#' @param mcep_order Integer. Order of the mel cepstrum; the track has \code{mcep_order + 1}
+#'   columns (c0 ... c_order). Default 24 (COVAREP's \code{MCEP_ord}).
 #' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the
-#'   paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+#'   number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 #'   Default \code{FALSE}.
 #' @param explicitExt Character. Output file extension. Default \code{"ete"}.
 #'
-#' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
+#' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with one track:
 #'   \describe{
-#'     \item{\code{env_te}}{FLOAT, log10 spectral envelope, n_frames × 513
-#'       (DFT size 1024, half-spectrum). Units: log10(amplitude).}
-#'     \item{\code{env_cc}}{FLOAT, cepstral coefficients c0…c_\{cep_order\},
-#'       n_frames × (cep_order + 1). Dimensionless.}
+#'     \item{\code{mcep}}{REAL64, mel cepstrum of the True Envelope,
+#'       n_frames x (mcep_order + 1).}
 #'   }
-#'   Frame rate: \code{1000 / frameShift} Hz (default 200 Hz).
-#'   If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+#'   Frame rate: \code{1000 / windowShift} Hz (100 Hz at the default). The first frame
+#'   is at \code{beginTime} plus the first SRH time (\code{start_time}). The object carries the
+#'   sample rate of the audio file as \code{origFreq}.
+#'   If \code{toFile = TRUE}: the number of files written, invisibly.
+#'   A file that fails (for example a signal shorter than the SRH analysis needs, or a
+#'   digitally silent one) gives a warning and \code{NULL} (\code{FALSE} when writing); the
+#'   batch continues.
 #'
-#' @details
-#' Envelope is estimated by cepstral liftering: log FFT magnitude is inverse-DFT'd,
-#' the top \code{cep_order + 1} cepstral coefficients are kept, and the result
-#' is forward-DFT'd to recover a smooth log spectrum.
-#'
-#' @references \insertAllCited{}
 #' @examples
 #' \dontrun{
 #' trk_covarep_env_te(
@@ -44,9 +64,10 @@
 #'   listOfFiles,
 #'   beginTime = 0,
 #'   endTime = 0,
-#'   frameSize = 30,
-#'   frameShift = 5,
-#'   cep_order = 24,
+#'   minF = 50,
+#'   maxF = 500,
+#'   windowShift = 10,
+#'   mcep_order = 24,
 #'   toFile = FALSE,
 #'   explicitExt = "ete",
 #'   outputDirectory = NULL,
@@ -60,151 +81,72 @@
 trk_covarep_env_te <- function(listOfFiles,
                                beginTime = 0.0,
                                endTime = 0.0,
-                               frameSize = 30,
-                               frameShift = 5,
-                               cep_order = 24,
+                               minF = 50,
+                               maxF = 500,
+                               windowShift = 10,
+                               mcep_order = 24,
                                toFile = FALSE,
                                explicitExt = "ete",
                                outputDirectory = NULL,
                                verbose = TRUE) {
 
-  nFiles <- length(listOfFiles)
-  .warn_if_lossy_input(listOfFiles)
+  .require_covarepr("trk_covarep_env_te")
+  fn <- "trk_covarep_env_te"
+  pos <- function(x) is.numeric(x) && length(x) == 1L && is.finite(x) && x > 0
+  if (!pos(minF) || !pos(maxF) || minF >= maxF) {
+    cli::cli_abort("{.arg minF} must be positive and below {.arg maxF}.")
+  }
+  if (!pos(windowShift)) cli::cli_abort("{.arg windowShift} must be a positive number (ms).")
+  if (!pos(mcep_order) || mcep_order != round(mcep_order)) {
+    cli::cli_abort("{.arg mcep_order} must be a positive whole number.")
+  }
 
-  # Handle time parameters
-  beginTime <- if (is.null(beginTime)) 0.0 else beginTime
-  endTime <- if (is.null(endTime)) 0.0 else endTime
-  beginTime <- fast_recycle_times(beginTime, nFiles)
-  endTime <- fast_recycle_times(endTime, nFiles)
-
-  # Process each file
-  externalRes <- vector("list", nFiles)
-
-  for (idx in seq_len(nFiles)) {
-    if (verbose) {
-      cli::cli_progress_step("Processing {.file {basename(listOfFiles[idx])}} ({idx}/{nFiles})")
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
+      r <- .cvp_mcep_chain(w$x, w$fs, minF, maxF, windowShift, mcep_order, fn = fn, file = file)
+      out_obj <- list(mcep = r$mcep)
+      attr(out_obj, "trackFormats") <- "REAL64"
+      attr(out_obj, "sampleRate")   <- 1000 / windowShift
+      attr(out_obj, "origFreq")     <- as.numeric(w$fs)
+      attr(out_obj, "startTime")    <- as.numeric(begin) + r$first_time
+      attr(out_obj, "startRecord")  <- 1L
+      attr(out_obj, "endRecord")    <- nrow(r$mcep)
+      attr(out_obj, "fileInfo")     <- c(20L, 2L)
+      class(out_obj) <- "AsspDataObj"
+      out_obj
     }
-
-    # Load audio
-    audio_data <- av::read_audio_bin(
-      listOfFiles[[idx]],
-      channels = 1,
-      start_time = if (beginTime[idx] > 0) beginTime[idx] else NULL,
-      end_time = if (endTime[idx] > 0) endTime[idx] else NULL
-    )
-
-    fs <- attr(audio_data, "sample_rate")
-    wave <- as.numeric(audio_data)
-
-    # Compute True Envelope
-    env_result <- .ete_analyze(wave, fs, frameSize, frameShift, cep_order)
-
-    # Convert to AsspDataObj
-    assp_obj <- list(
-      env_te = env_result$env_te,
-      env_cc = env_result$env_cc
-    )
-
-    class(assp_obj) <- "AsspDataObj"
-    attr(assp_obj, "sampleRate") <- fs
-    attr(assp_obj, "startTime") <- as.numeric(beginTime[idx])
-    attr(assp_obj, "startRecord") <- 1L
-    attr(assp_obj, "endRecord") <- nrow(env_result$env_te)
-    attr(assp_obj, "trackFormats") <- c("FLOAT", "FLOAT")
-
-    if (toFile) {
-      out_dir <- if (is.null(outputDirectory)) dirname(listOfFiles[[idx]]) else outputDirectory
-      out_file <- file.path(
-        out_dir,
-        paste0(tools::file_path_sans_ext(basename(listOfFiles[[idx]])), ".", explicitExt)
-      )
-      write.AsspDataObj(assp_obj, out_file)
-      externalRes[[idx]] <- out_file
-    } else {
-      externalRes[[idx]] <- assp_obj
-    }
-  }
-
-  if (verbose) {
-    cli::cli_progress_done()
-  }
-
-  # Return results
-  if (toFile) {
-    invisible(unlist(externalRes))
-  } else {
-    if (nFiles == 1) externalRes[[1]] else externalRes
-  }
+  )
 }
 
-# Internal: True Envelope analysis
-.ete_analyze <- function(wave, fs, frameSize, frameShift, cep_order) {
-  frameLength <- round(frameSize / 1000 * fs)
-  hopSize <- round(frameShift / 1000 * fs)
-
-  # Frame the signal
-  start <- 1L
-  stop <- frameLength
-  win <- as.numeric(av::hamming(frameLength))
-
-  frames_list <- list()
-  frame_times <- numeric()
-  frame_idx <- 1L
-
-  while (stop <= length(wave)) {
-    seg <- wave[start:stop] * win
-    frames_list[[frame_idx]] <- seg
-    frame_times[frame_idx] <- (start + stop) / 2 / fs
-
-    start <- start + hopSize
-    stop <- stop + hopSize
-    frame_idx <- frame_idx + 1L
+# Internal: COVAREP_feature_extraction.m's MCEP chain with covarepr.
+# polarity -> SRH (F0 0 -> 100 Hz) -> sin_analysis (harmonic, peak picking, dftlen 4096,
+# spectra kept) -> cvp_mcep_te. Returns the mcep matrix (one row per SRH frame),
+# the TE orders and the time (s) of the first frame.
+.cvp_mcep_chain <- function(x, fs, minF, maxF, windowShift, mcep_order, fn, file = "") {
+  pol <- .cvp_call(covarepr::cvp_polarity_reskew(x, fs), fn = fn, file = file, fs = fs)
+  if (!isTRUE(pol %in% c(-1, 1))) {
+    cli::cli_warn("{.fn {fn}}: no polarity decision for {.file {basename(file)}}; assuming 1.")
+    pol <- 1
   }
-
-  if (length(frames_list) == 0) {
-    return(list(env_te = matrix(0, nrow = 1, ncol = 513),
-                env_cc = matrix(0, nrow = 1, ncol = cep_order + 1)))
-  }
-
-  n_frames <- length(frames_list)
-  n_fft <- 1024
-  env_te <- matrix(0, nrow = n_frames, ncol = n_fft / 2 + 1)
-  env_cc <- matrix(0, nrow = n_frames, ncol = cep_order + 1)
-
-  # Simplified True Envelope: iterative spectral smoothing via cepstrum
-  for (f in seq_along(frames_list)) {
-    seg <- frames_list[[f]]
-
-    # Compute FFT with padding
-    n_pad <- max(0, n_fft - length(seg))
-    seg_padded <- c(seg, rep(0, n_pad))
-    spec <- Mod(stats::fft(seg_padded, inverse = FALSE))
-    spec <- spec[1:(n_fft / 2 + 1)]
-    spec <- pmax(spec, .Machine$double.eps)
-
-    # Log spectrum
-    log_spec <- log(spec)
-
-    # Cepstral analysis (simplified: use top cepstral coefficients)
-    ceps <- Re(stats::fft(log_spec, inverse = TRUE)) / length(log_spec)
-
-    # Keep only the specified cepstral order
-    ceps_coef <- ceps[1:(cep_order + 1)]
-
-    # Reconstruction: inverse transform for envelope
-    ceps_full <- c(ceps_coef, rep(0, length(log_spec) - length(ceps_coef)))
-    env_log <- Re(stats::fft(ceps_full, inverse = FALSE)) / length(ceps_full)
-    env_spectrum <- exp(env_log[1:(n_fft / 2 + 1)])
-
-    env_te[f, ] <- log10(pmax(env_spectrum, .Machine$double.eps))
-    env_cc[f, ] <- ceps_coef
-  }
-
-  list(env_te = env_te, env_cc = env_cc)
+  x <- pol * x
+  srh <- .cvp_call(covarepr::cvp_pitch_srh(x, fs, minF, maxF, windowShift),
+                   fn = fn, file = file, fs = fs)
+  f0 <- as.numeric(srh$F0s); tt <- as.numeric(srh$time)
+  if (length(f0) == 0L) cli::cli_abort("SRH returned no frames.")
+  f0[f0 == 0] <- 100
+  sa <- .cvp_call(
+    covarepr::cvp_sin_analysis(x, fs, cbind(tt, f0),
+                               list(fharmonic = TRUE, use_ls = FALSE, dftlen = 4096, frames_keepspec = TRUE)),
+    fn = fn, file = file, fs = fs)
+  if (length(sa$frames) == 0L) cli::cli_abort("sinusoidal analysis returned no frames.")
+  m <- .cvp_call(covarepr::cvp_mcep_te(sa$frames, fs, mcep_order), fn = fn, file = file, fs = fs)
+  list(mcep = unname(as.matrix(m$mcep)), te_order = m$te_order, first_time = tt[1L])
 }
 
 # Set function attributes
 attr(trk_covarep_env_te, "ext") <- "ete"
-attr(trk_covarep_env_te, "tracks") <- c("env_te", "env_cc")
+attr(trk_covarep_env_te, "tracks") <- "mcep"
 attr(trk_covarep_env_te, "outputType") <- "SSFF"
 attr(trk_covarep_env_te, "nativeFiletypes") <- character()

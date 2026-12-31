@@ -16,6 +16,11 @@ have_audio <- requireNamespace("superassp", quietly = TRUE) &&
 # that call it are skipped when it is absent, so the vignette still builds on
 # machines (CRAN, win-builder) that do not have pladdrr installed.
 have_pladdrr <- requireNamespace("pladdrr", quietly = TRUE)
+# The trk_covarep_*() functions are backed by the Suggests dependency
+# 'covarepr' (install with remotes::install_github("humlab-speech/covarepr")).
+have_covarepr <- requireNamespace("covarepr", quietly = TRUE) && utils::packageVersion("covarepr") >= "0.3.0"
+# Shared by every chunk below, so it must not depend on optional packages.
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
 ```
 
 Voice quality analysis in `superassp` spans three layers: glottal-source
@@ -29,9 +34,7 @@ whole-recording summary scores (`lst_*` functions).
 returning the glottal flow and its derivative (MFDR) at the native audio
 sample rate — the standard input to jitter/shimmer/HNR-style measures.
 
-```{r, eval = have_audio}
-wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
+```{r, eval = have_audio && have_covarepr}
 iaif <- trk_covarep_iaif(wav, toFile = FALSE, verbose = FALSE)
 track_names(iaif)
 ```
@@ -45,8 +48,10 @@ are interchangeable in downstream code:
 * `trk_creak_vat()` — a bit-faithful Rcpp port of the Kane-Drugman + Ishi
   ANN pipeline from the MATLAB Voice Analysis Toolkit. Prefer this when
   parity with the original MATLAB VAT output matters.
-* `trk_covarep_creak()` — a partial R-side reimplementation; may differ
-  from `trk_creak_vat()` on borderline frames.
+* `trk_covarep_creak()` — the COVAREP creak detector via the `covarepr`
+  package (a Suggests dependency). Signals of 10000 samples or more are
+  analysed in non-overlapping pieces, so it may differ from
+  `trk_creak_vat()` on borderline frames.
 
 ```{r, eval = have_audio}
 creak <- trk_creak_vat(wav, toFile = FALSE)
@@ -54,7 +59,7 @@ head(as.data.frame(creak))
 ```
 
 Glottal closure instants (GCIs) — the time points used to anchor many
-voice-quality measures — are available separately via `trk_gci_vat()`.
+voice-quality measures — are available separately via `trk_covarep_gci_se_vq()` (requires `covarepr`).
 
 ## Whole-recording voice quality summaries
 
@@ -79,8 +84,8 @@ lst_vq("child.wav", minPitchInitial = 150, maxPitchInitial = 600)
 
 | Goal                                   | Function              | Requires   |
 |-----------------------------------------|-----------------------|------------|
-| Glottal flow / MFDR at sample rate      | `trk_covarep_iaif()`  | —          |
+| Glottal flow / MFDR at sample rate      | `trk_covarep_iaif()`  | `covarepr` |
 | Creak probability, MATLAB-VAT parity    | `trk_creak_vat()`     | —          |
-| Creak probability, lighter R-side path  | `trk_covarep_creak()` | —          |
-| Glottal closure instants                | `trk_gci_vat()`       | —          |
+| Creak probability, COVAREP port         | `trk_covarep_creak()` | `covarepr` |
+| Glottal closure instants                | `trk_covarep_gci_se_vq()` | `covarepr` |
 | 36-parameter voice-quality summary      | `lst_vq()`            | `pladdrr`  |

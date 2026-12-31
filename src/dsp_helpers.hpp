@@ -1,4 +1,4 @@
-// dsp_helpers.hpp — Shared DSP helpers for iaif.cpp and gfmiaif.cpp
+// dsp_helpers.hpp — Shared DSP helpers for gfmiaif.cpp
 #pragma once
 #include <vector>
 #include <algorithm>

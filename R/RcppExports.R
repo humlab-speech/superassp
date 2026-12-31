@@ -107,18 +107,6 @@ gfmiaif_cpp <- function(audio, sample_rate, window_shift_sec = 0.010, window_siz
     .Call(`_superassp_gfmiaif_cpp`, audio, sample_rate, window_shift_sec, window_size_sec, nv, ng, d, window_type)
 }
 
-#' @keywords internal
-#' @noRd
-iaif_cpp <- function(x_in, fs, p_vt = -1L, p_gl = -1L, d = 0.99, hpfilt = TRUE) {
-    .Call(`_superassp_iaif_cpp`, x_in, fs, p_vt, p_gl, d, hpfilt)
-}
-
-#' @keywords internal
-#' @noRd
-extract_vq_params_cpp <- function(glottal_flow, glottal_derivative, fs, f0 = -1.0, gci = NULL) {
-    .Call(`_superassp_extract_vq_params_cpp`, glottal_flow, glottal_derivative, fs, f0, gci)
-}
-
 #' Generic OpenSMILE Feature Extraction (C++ Implementation)
 #'
 #' Extracts acoustic features using any OpenSMILE configuration file
@@ -201,6 +189,30 @@ ort_session_input_info_cpp <- function(session_xptr) {
 #' @noRd
 ort_session_output_info_cpp <- function(session_xptr) {
     .Call(`_superassp_ort_session_output_info_cpp`, session_xptr)
+}
+
+#' @keywords internal
+#' @noRd
+simd_dot_cpp <- function(a, b) {
+    .Call(`_superassp_simd_dot_cpp`, a, b)
+}
+
+#' @keywords internal
+#' @noRd
+simd_energy_cpp <- function(x) {
+    .Call(`_superassp_simd_energy_cpp`, x)
+}
+
+#' @keywords internal
+#' @noRd
+simd_fir_cpp <- function(x, b) {
+    .Call(`_superassp_simd_fir_cpp`, x, b)
+}
+
+#' @keywords internal
+#' @noRd
+simd_autocorr_cpp <- function(x, order) {
+    .Call(`_superassp_simd_autocorr_cpp`, x, order)
 }
 
 #' Snack Formant Extraction (C++ implementation)
@@ -408,54 +420,6 @@ dio_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, vo
 #' @noRd
 harvest_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, voicing_threshold = 0.1, verbose = FALSE) {
     .Call(`_superassp_harvest_cpp`, audio_obj, minF, maxF, windowShift, voicing_threshold, verbose)
-}
-
-#' @keywords internal
-#' @noRd
-resample_polyphase_cpp <- function(x, h, up, down, n_out, trim) {
-    .Call(`_superassp_resample_polyphase_cpp`, x, h, up, down, n_out, trim)
-}
-
-#' @keywords internal
-#' @noRd
-srh_core_cpp <- function(sig, fs, edge, n_candidate) {
-    .Call(`_superassp_srh_core_cpp`, sig, fs, edge, n_candidate)
-}
-
-#' @keywords internal
-#' @noRd
-srh_variant_cpp <- function(wave, fs, edge) {
-    .Call(`_superassp_srh_variant_cpp`, wave, fs, edge)
-}
-
-#' @keywords internal
-#' @noRd
-srh_variant_debug_cpp <- function(wave, fs, edge) {
-    .Call(`_superassp_srh_variant_debug_cpp`, wave, fs, edge)
-}
-
-#' @keywords internal
-#' @noRd
-simd_dot_cpp <- function(a, b) {
-    .Call(`_superassp_simd_dot_cpp`, a, b)
-}
-
-#' @keywords internal
-#' @noRd
-simd_energy_cpp <- function(x) {
-    .Call(`_superassp_simd_energy_cpp`, x)
-}
-
-#' @keywords internal
-#' @noRd
-simd_fir_cpp <- function(x, b) {
-    .Call(`_superassp_simd_fir_cpp`, x, b)
-}
-
-#' @keywords internal
-#' @noRd
-simd_autocorr_cpp <- function(x, order) {
-    .Call(`_superassp_simd_autocorr_cpp`, x, order)
 }
 
 #' TANDEM Pitch Tracking (C++ Interface)
@@ -702,24 +666,6 @@ vat_srh_pitch_cpp <- function(wave_r, Fs, F0min, F0max) {
 #' @noRd
 vat_naq_qoq_h1h2_cpp <- function(glot_r, fs, gci_r) {
     .Call(`_superassp_vat_naq_qoq_h1h2_cpp`, glot_r, fs, gci_r)
-}
-
-#' @keywords internal
-#' @noRd
-vat_daless_decomp_cpp <- function(s_r, fs, i_r) {
-    .Call(`_superassp_vat_daless_decomp_cpp`, s_r, fs, i_r)
-}
-
-#' @keywords internal
-#' @noRd
-vat_peakslope_cpp <- function(s_r, fs) {
-    .Call(`_superassp_vat_peakslope_cpp`, s_r, fs)
-}
-
-#' @keywords internal
-#' @noRd
-vat_mdq_cpp <- function(res_r, fs, gci_r) {
-    .Call(`_superassp_vat_mdq_cpp`, res_r, fs, gci_r)
 }
 
 #' @keywords internal

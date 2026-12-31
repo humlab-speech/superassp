@@ -30,7 +30,7 @@ trk_formant_cgdzp(
 (1000 / frameShift Hz). Default 10 ms.}
 
 \item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-paths written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
+number written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
 Default \code{FALSE}.}
 
 \item{explicitExt}{Character. Output file extension. Default \code{"cgf"}.}
@@ -42,24 +42,32 @@ Default \code{FALSE}.}
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
 \describe{
-\item{\code{F1}}{SHORT (integer), first formant frequency in Hz, n_frames × 1.
+\item{\code{F1}}{INT16, first formant frequency in Hz, n_frames × 1.
 Zero for unreliable or unvoiced frames.}
-\item{\code{F2}}{SHORT, second formant frequency in Hz, n_frames × 1.}
-\item{\code{F3}}{SHORT, third formant frequency in Hz, n_frames × 1.}
-\item{\code{F4}}{SHORT, fourth formant frequency in Hz, n_frames × 1.}
-\item{\code{F5}}{SHORT, fifth formant frequency in Hz, n_frames × 1.}
+\item{\code{F2}}{INT16, second formant frequency in Hz, n_frames × 1.}
+\item{\code{F3}}{INT16, third formant frequency in Hz, n_frames × 1.}
+\item{\code{F4}}{INT16, fourth formant frequency in Hz, n_frames × 1.}
+\item{\code{F5}}{INT16, fifth formant frequency in Hz, n_frames × 1.}
 }
-Frame rate: \code{1000 / frameShift} Hz (default 100 Hz).
-If \code{toFile = TRUE}: character vector of output file paths, returned invisibly.
+Frame rate: \code{1 / frameShift} (100 Hz by default). The first frame is at
+\code{beginTime} plus the centre of the first analysis window (covarepr's
+\code{t_analysis[1]}, 15 ms for a 30 ms window), so \code{start_time} carries
+that offset. The object also carries \code{origFreq}, the sample rate of the audio file.
+If \code{toFile = TRUE}: the number of files written, invisibly.
+A file that fails (unreadable, shorter than one analysis frame) gives a warning
+and \code{NULL} (\code{FALSE} when writing); the batch continues.
 }
 \description{
 Estimates formant frequencies from the chirp group delay of a zero-phase
-processed spectrum with exponential envelope warping (COVAREP implementation).
+processed spectrum with exponential envelope warping. The computation is done
+by the \pkg{covarepr} package (a port of MATLAB COVAREP's \code{formant_CGDZP});
+it requires covarepr. Audio is read at full bit depth, channel 1.
 Works well on nasals and fricative transitions where LPC-based trackers
 (e.g., \code{trk_formant_burg()}) struggle because it avoids all-pole model
 assumptions.
 }
 \details{
+Zeros are kept as zeros (they are not mapped to \code{NA}), as before the move to covarepr.
 Temporal continuity is enforced with a 250 Hz maximum frame-to-frame jump
 threshold. The exponential envelope warping factor is adjusted automatically
 to yield exactly five formant candidates per frame. Frames with fewer than

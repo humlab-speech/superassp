@@ -1,38 +1,54 @@
 #' Extract glottal flow waveform using Iterative Adaptive Inverse Filtering (IAIF)
 #'
-#' Separates the glottal source from the vocal tract contribution using the IAIF
-#' algorithm \insertCite{Alku1992}{superassp}. Returns sample-rate glottal flow
-#' and its derivative (MFDR), which are used for voice quality analysis and
-#' dysphonia assessment. Prefer this over GFM-IAIF when a sample-domain output
-#' at the native audio rate is needed.
+#' Separates the glottal source from the vocal tract contribution using IAIF
+#' \insertCite{Alku1992}{superassp}. Returns the glottal flow and its derivative
+#' at the audio sample rate (one value per sample), for voice quality analysis.
+#' The computation is done by the \pkg{covarepr} package (a port of MATLAB
+#' COVAREP's \code{iaif_gci} and \code{iaif_ola}); it requires covarepr. Audio is
+#' read at full bit depth, channel 1, and is not resampled.
 #'
-#' @inheritParams trk_acf
-#' @param order_vt Integer. Vocal tract LPC order. \code{NULL} (default) sets it
-#'   automatically to \code{2 * round(fs/2000) + 4} (typically 12–20).
-#' @param order_gl Integer. Glottal source LPC order. \code{NULL} (default) sets it
-#'   automatically to \code{2 * round(fs/4000)} (typically 2–4).
-#' @param leaky_coef Numeric. Leaky integration coefficient for lip radiation
-#'   compensation (0 < leaky_coef < 1). Default 0.99.
-#' @param hpfilt Logical. Apply high-pass filter before processing. Default \code{TRUE}.
-#' @param toFile Logical. If \code{TRUE}, write SSFF output files and return file
-#'   paths. If \code{FALSE}, return an \code{AsspDataObj}. Default \code{FALSE}.
+#' @param listOfFiles Character vector of input audio file paths.
+#' @param beginTime Start time for the extracted portion in seconds. Default 0 (beginning of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP function conventions, unlike [read_audio()] which uses `begin`/`end`.
+#' @param endTime The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.
+#' @param method \code{"gci"} (default): IAIF in a two-period window around each
+#'   glottal closure instant, as in the COVAREP analysis scripts. \code{"ola"}:
+#'   IAIF in fixed 25 ms frames shifted by 5 ms, combined by overlap-add; needs
+#'   no closure instants.
+#' @param order_vt Integer. Vocal tract LPC order. \code{NULL} (default) uses
+#'   COVAREP's \code{2 * round(fs/2000) + 4}.
+#' @param order_gl Integer. Glottal source LPC order. \code{NULL} (default) uses
+#'   COVAREP's \code{2 * round(fs/4000)}.
+#' @param leaky_coef Numeric. Coefficient of the leaky integrator (lip radiation),
+#'   strictly between 0 and 1. Default 0.99.
+#' @param hpfilt Logical or integer. Number of times the high-pass filter is
+#'   applied; \code{TRUE} = 1, \code{FALSE} = 0. Default \code{TRUE}.
+#' @param toFile Logical. If \code{TRUE}, write SSFF output files and return the count written. If \code{FALSE}, return an \code{AsspDataObj} (a list for several files). Default \code{FALSE}.
 #' @param explicitExt Character. Output file extension. Default \code{"glf"}.
-#' @param ... Additional arguments (currently unused).
+#' @param outputDirectory The directory where the output file should be stored. If not defined (NULL), the output is placed in the same folder as the media file.
+#' @param verbose Logical. Show progress messages.
+#' @param ... Currently unused.
 #'
-#' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
+#' @return If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks
 #'   \describe{
-#'     \item{\code{glottal_flow}}{REAL64, estimated glottal flow waveform, dimensionless,
-#'       n_samples × 1. Same length as the input audio.}
-#'     \item{\code{glottal_derivative}}{REAL64, glottal flow derivative (MFDR proxy),
-#'       dimensionless, n_samples × 1.}
+#'     \item{\code{glottal_flow}}{REAL64, glottal flow, n_samples x 1.}
+#'     \item{\code{glottal_derivative}}{REAL64, derivative of the glottal flow, n_samples x 1.}
 #'   }
-#'   Frame rate equals the audio sample rate.
-#'   If \code{toFile = TRUE}: character vector of output file paths.
+#'   The sample rate of the object is the audio sample rate and
+#'   \code{start_time = beginTime}. For several files a list with one slot per
+#'   file; a file that fails gives a warning and a \code{NULL} slot.
+#'   If \code{toFile = TRUE}: the number of files written, invisibly.
 #'
 #' @details
-#' Default LPC orders follow the original COVAREP/MATLAB implementation.
-#' \code{order_gl = 3} is recommended; departing from this may yield unreliable
-#' source estimates.
+#' Orders, leaky coefficient and high-pass count default to the values the COVAREP
+#' scripts pass to \code{iaif_gci} (\code{p_vt = 2*round(fs/2000)+4},
+#' \code{p_gl = 2*round(fs/4000)}, \code{d = 0.99}, \code{hpfilt = 1}).
+#'
+#' Polarity: as in the COVAREP scripts, the signal is multiplied by its polarity
+#' (decided by RESKEW, \code{covarepr::cvp_polarity_reskew()}) before analysis, for
+#' both methods; with no decision the polarity is taken as 1 with a warning.
+#' The \code{"gci"} method uses the same pipeline as
+#' \code{\link{lst_covarep_gci_sedreams}} (voiced GCIs only). A signal with fewer
+#' than two usable GCIs (silence, noise) is skipped with a warning.
 #'
 #' @references \insertCite{Alku1992}{superassp}
 #'
@@ -42,26 +58,18 @@
 #'
 #' @examples
 #' \dontrun{
-#' # Single file - extract glottal flow
-#' glottal <- trk_covarep_iaif("vowel.wav", toFile = FALSE)
-#' plot(glottal$glottal_flow, type = "l", ylab = "Glottal Flow")
-#' plot(glottal$glottal_derivative, type = "l", ylab = "Glottal Derivative")
+#' glottal <- trk_covarep_iaif("vowel.wav")
+#' plot(glottal$glottal_flow, type = "l", ylab = "Glottal flow")
 #'
-#' # Batch processing
-#' files <- c("a.wav", "e.wav", "i.wav")
-#' result <- trk_covarep_iaif(files, toFile = TRUE)
-#'
-#' # Custom filter orders
-#' glottal_custom <- trk_covarep_iaif("audio.wav",
-#'                                    order_vt = 16,
-#'                                    order_gl = 3,
-#'                                    toFile = FALSE)
+#' # Fixed frames, no closure instants
+#' trk_covarep_iaif("vowel.wav", method = "ola")
 #' }
 #'
 #' @usage trk_covarep_iaif(
 #'   listOfFiles,
 #'   beginTime = 0,
 #'   endTime = 0,
+#'   method = c("gci", "ola"),
 #'   order_vt = NULL,
 #'   order_gl = NULL,
 #'   leaky_coef = 0.99,
@@ -72,14 +80,11 @@
 #'   verbose = TRUE,
 #'   ...
 #' )
-#' @param beginTime Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP function conventions, unlike [read_audio()] which uses `begin`/`end`.
-#' @param endTime The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.
-#' @param outputDirectory The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.
-#' @param verbose Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (`pbapply`/`pbmcapply`, if installed).
 #' @export
 trk_covarep_iaif <- function(listOfFiles,
                              beginTime = 0.0,
                              endTime = 0.0,
+                             method = c("gci", "ola"),
                              order_vt = NULL,
                              order_gl = NULL,
                              leaky_coef = 0.99,
@@ -90,112 +95,84 @@ trk_covarep_iaif <- function(listOfFiles,
                              verbose = TRUE,
                              ...) {
 
-  # Normalize time parameters
-  n_files <- length(listOfFiles)
-  beginTime <- fast_recycle_times(beginTime, n_files)
-  endTime <- fast_recycle_times(endTime, n_files)
+  .require_covarepr("trk_covarep_iaif")
+  method <- rlang::arg_match(method)
 
-  # Validate parameters
-  if (leaky_coef <= 0 || leaky_coef >= 1) {
-    cli::cli_abort("leaky_coef must be between 0 and 1 (typically 0.95-0.99)")
+  if (is.null(listOfFiles) || length(listOfFiles) == 0) {
+    cli::cli_abort("No input files specified in {.arg listOfFiles}")
   }
-
-  # Initialize results
-  results <- vector("list", n_files)
-
-  # Progress bar
-  if (verbose && n_files > 1) {
-    cli::cli_alert_info("Processing {n_files} file{?s} with IAIF (C++)")
-    pb <- cli::cli_progress_bar("Glottal analysis", total = n_files)
+  # Validate every argument before the per-file loop.
+  if (!is.numeric(leaky_coef) || length(leaky_coef) != 1L || !is.finite(leaky_coef) ||
+      leaky_coef <= 0 || leaky_coef >= 1) {
+    cli::cli_abort("{.arg leaky_coef} must be a single number strictly between 0 and 1 (typically 0.95-0.99).")
   }
-
-  # Process files
-  for (i in seq_along(listOfFiles)) {
-    file_path <- listOfFiles[i]
-
-    # Validate file exists
-    if (!file.exists(file_path)) {
-      cli::cli_warn("File not found: {.file {file_path}}")
-      results[i] <- list(NULL)
-      if (verbose && n_files > 1) cli::cli_progress_update()
-      next
+  check_order <- function(v, nm) {
+    if (!is.null(v) && !(is.numeric(v) && length(v) == 1L && is.finite(v) && v >= 1 && v == round(v))) {
+      cli::cli_abort("{.arg {nm}} must be NULL or a single positive whole number.")
     }
-
-    tryCatch({
-      # Load audio via read_audio (C-level primary, av fallback)
-      audio_obj <- assp_load_audio_for_dsp(file_path,
-                              begin = beginTime[i],
-                              end   = if (endTime[i] > 0) endTime[i] else 0,
-                              framework = "raw")
-      sample_rate <- attr(audio_obj, "sampleRate")
-
-      # Convert INT16 to float64 [-1, 1]
-      samples <- as.numeric(audio_obj$audio[, 1]) / 32768.0
-
-      # C++ parameters (-1 means auto)
-      cpp_order_vt <- if (is.null(order_vt)) -1L else as.integer(order_vt)
-      cpp_order_gl <- if (is.null(order_gl)) -1L else as.integer(order_gl)
-
-      # Call C++ IAIF
-      cpp_result <- iaif_cpp(samples, as.double(sample_rate),
-                             cpp_order_vt, cpp_order_gl,
-                             leaky_coef, hpfilt)
-
-      glottal_flow <- cpp_result$glottal_flow
-      glottal_derivative <- cpp_result$glottal_derivative
-
-      # Check for empty results
-      if (length(glottal_flow) == 0) {
-        cli::cli_warn("IAIF failed for {.file {basename(file_path)}}")
-        results[i] <- list(NULL)
-        if (verbose && n_files > 1) cli::cli_progress_update()
-        next
-      }
-
-      # Convert to AsspDataObj
-      obj <- list()
-      obj$glottal_flow <- matrix(glottal_flow, ncol = 1)
-      obj$glottal_derivative <- matrix(glottal_derivative, ncol = 1)
-
-      attr(obj, "sampleRate") <- as.numeric(sample_rate)
-      attr(obj, "startTime") <- as.numeric(beginTime[i])
-      attr(obj, "startRecord") <- 1L
-      attr(obj, "endRecord") <- as.integer(length(glottal_flow))
-      attr(obj, "trackFormats") <- c("REAL64", "REAL64")
-      attr(obj, "origFreq") <- as.numeric(sample_rate)
-      class(obj) <- "AsspDataObj"
-      AsspFileFormat(obj) <- "SSFF"
-      AsspDataFormat(obj) <- as.integer(2)
-
-      # Write to file if requested
-      if (toFile) {
-        out_dir <- if (is.null(outputDirectory)) dirname(file_path) else outputDirectory
-        if (!is.null(outputDirectory)) {
-          dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-        }
-        base_name <- tools::file_path_sans_ext(basename(file_path))
-        out_path <- file.path(out_dir, paste0(base_name, ".", explicitExt))
-        write.AsspDataObj(obj, out_path)
-        results[[i]] <- out_path
-      } else {
-        results[[i]] <- obj
-      }
-
-    }, error = function(e) {
-      cli::cli_warn("Error processing {.file {basename(file_path)}}: {e$message}")
-      results[i] <- list(NULL)
-    })
-
-    if (verbose && n_files > 1) cli::cli_progress_update()
+  }
+  check_order(order_vt, "order_vt")
+  check_order(order_gl, "order_gl")
+  if (is.logical(hpfilt) && length(hpfilt) == 1L && !is.na(hpfilt)) {
+    hpfilt <- as.integer(hpfilt)
+  } else if (!(is.numeric(hpfilt) && length(hpfilt) == 1L && is.finite(hpfilt) &&
+               hpfilt >= 0 && hpfilt == round(hpfilt))) {
+    cli::cli_abort("{.arg hpfilt} must be TRUE, FALSE or a single non-negative whole number.")
+  } else {
+    hpfilt <- as.integer(hpfilt)
   }
 
-  if (verbose && n_files > 1) cli::cli_progress_done()
-
-  if (n_files == 1) return(results[[1]]) else return(results)
+  fn <- "trk_covarep_iaif"
+  .cvp_trk_batch(
+    fn, listOfFiles, beginTime, endTime, toFile, explicitExt,
+    outputDirectory, verbose,
+    analyse = function(w, file, begin) {
+      if (method == "gci") {
+        p <- .cvp_gci_pipeline(w$x, w$fs, fn = fn, file = file)
+        if (length(p$gci) < 2L) {
+          cli::cli_abort("fewer than 2 glottal closure instants detected.")
+        }
+        x <- p$polarity * w$x
+        r <- .cvp_call(
+          covarepr::cvp_iaif_gci(x, w$fs, p$gci / w$fs, p_vt = order_vt, p_gl = order_gl,
+                                 d = leaky_coef, hpfilt = hpfilt),
+          fn = fn, file = file, fs = w$fs
+        )
+      } else {
+        pol <- .cvp_call(covarepr::cvp_polarity_reskew(w$x, w$fs),
+                         fn = fn, file = file, fs = w$fs)
+        if (!isTRUE(pol %in% c(-1, 1))) {
+          cli::cli_warn("{.fn trk_covarep_iaif}: no polarity decision for {.file {basename(file)}}; assuming 1.")
+          pol <- 1
+        }
+        r <- .cvp_call(
+          covarepr::cvp_iaif_ola(pol * w$x, w$fs, p_vt = order_vt, p_gl = order_gl,
+                                 d = leaky_coef, hpfilt = hpfilt),
+          fn = fn, file = file, fs = w$fs
+        )
+      }
+      n <- length(r$g)
+      if (n == 0L || length(r$gd) != n) {
+        cli::cli_abort("IAIF returned no output.")
+      }
+      out_obj <- list(
+        glottal_flow = matrix(as.numeric(r$g), ncol = 1),
+        glottal_derivative = matrix(as.numeric(r$gd), ncol = 1)
+      )
+      attr(out_obj, "trackFormats") <- rep("REAL64", 2L)
+      attr(out_obj, "sampleRate")   <- as.numeric(w$fs)
+      attr(out_obj, "origFreq")     <- as.numeric(w$fs)
+      attr(out_obj, "startTime")    <- as.numeric(begin)
+      attr(out_obj, "startRecord")  <- 1L
+      attr(out_obj, "endRecord")    <- as.integer(n)
+      attr(out_obj, "fileInfo")     <- c(20L, 2L)
+      class(out_obj) <- "AsspDataObj"
+      out_obj
+    }
+  )
 }
 
-# Set function attributes
 attr(trk_covarep_iaif, "ext") <- "glf"
 attr(trk_covarep_iaif, "tracks") <- c("glottal_flow", "glottal_derivative")
 attr(trk_covarep_iaif, "outputType") <- "SSFF"
-attr(trk_covarep_iaif, "nativeFiletypes") <- c("wav", "au", "flac", "mp3", "mp4", "mkv", "avi", "ogg")
+attr(trk_covarep_iaif, "nativeFiletypes") <- character()

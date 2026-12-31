@@ -89,13 +89,12 @@ reference:
   - lst_avqi
   - trk_covarep_creak
   - trk_covarep_env_te
+  - trk_covarep_gci_se_vq
+  - trk_covarep_mdq
   - trk_covarep_vad_drugman
   - trk_covarep_vq_gci
   - trk_creak_vat
-  - trk_gci_vat
   - trk_iaif_vat
-  - trk_mdq_vat
-  - trk_peakslope_vat
   - trk_peakslope
   - trk_pitch_vat
   - trk_hmpd

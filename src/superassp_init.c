@@ -58,9 +58,6 @@ extern SEXP _superassp_vat_lpc_residual_cpp(SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_reson_dynprog_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_srh_pitch_cpp(SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_vat_naq_qoq_h1h2_cpp(SEXP, SEXP, SEXP);
-extern SEXP _superassp_vat_daless_decomp_cpp(SEXP, SEXP, SEXP);
-extern SEXP _superassp_vat_peakslope_cpp(SEXP, SEXP);
-extern SEXP _superassp_vat_mdq_cpp(SEXP, SEXP, SEXP);
 extern SEXP _superassp_fast_file_ext(SEXP);
 extern SEXP _superassp_fast_is_native(SEXP, SEXP);
 extern SEXP _superassp_fast_is_lossless(SEXP, SEXP);
@@ -90,8 +87,6 @@ extern SEXP _superassp_yin_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_momel_c(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 extern SEXP _superassp_tandem_pitch_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP _superassp_iaif_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP _superassp_extract_vq_params_cpp(SEXP, SEXP, SEXP, SEXP, SEXP);
 extern SEXP _superassp_gfmiaif_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* onnxruntime exports */
@@ -112,10 +107,6 @@ extern SEXP _superassp_snackf_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP, SEXP
 extern SEXP _superassp_crepe_inference_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
 
 /* SRH Variant pitch exports */
-extern SEXP _superassp_resample_polyphase_cpp(SEXP, SEXP, SEXP, SEXP, SEXP, SEXP);
-extern SEXP _superassp_srh_core_cpp(SEXP, SEXP, SEXP, SEXP);
-extern SEXP _superassp_srh_variant_cpp(SEXP, SEXP, SEXP);
-extern SEXP _superassp_srh_variant_debug_cpp(SEXP, SEXP, SEXP);
 extern SEXP _superassp_simd_dot_cpp(SEXP, SEXP);
 extern SEXP _superassp_simd_energy_cpp(SEXP);
 extern SEXP _superassp_simd_fir_cpp(SEXP, SEXP);
@@ -189,8 +180,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"_superassp_yin_cpp",                        (DL_FUNC) &_superassp_yin_cpp,                        7},
   {"_superassp_momel_c",                        (DL_FUNC) &_superassp_momel_c,                        8},
   {"_superassp_tandem_pitch_cpp",               (DL_FUNC) &_superassp_tandem_pitch_cpp,               6},
-  {"_superassp_iaif_cpp",                       (DL_FUNC) &_superassp_iaif_cpp,                       6},
-  {"_superassp_extract_vq_params_cpp",          (DL_FUNC) &_superassp_extract_vq_params_cpp,          5},
   {"_superassp_gfmiaif_cpp",                    (DL_FUNC) &_superassp_gfmiaif_cpp,                    8},
   /* onnxruntime exports */
   {"_superassp_ort_available_cpp",              (DL_FUNC) &_superassp_ort_available_cpp,              0},
@@ -207,10 +196,6 @@ static const R_CallMethodDef CallEntries[] = {
   /* CREPE inference */
   {"_superassp_crepe_inference_cpp",            (DL_FUNC) &_superassp_crepe_inference_cpp,            6},
   /* SRH Variant pitch */
-  {"_superassp_resample_polyphase_cpp",         (DL_FUNC) &_superassp_resample_polyphase_cpp,         6},
-  {"_superassp_srh_core_cpp",                   (DL_FUNC) &_superassp_srh_core_cpp,                   4},
-  {"_superassp_srh_variant_cpp",                (DL_FUNC) &_superassp_srh_variant_cpp,                3},
-  {"_superassp_srh_variant_debug_cpp",          (DL_FUNC) &_superassp_srh_variant_debug_cpp,          3},
   {"_superassp_simd_dot_cpp",                   (DL_FUNC) &_superassp_simd_dot_cpp,                   2},
   {"_superassp_simd_energy_cpp",                (DL_FUNC) &_superassp_simd_energy_cpp,                1},
   {"_superassp_simd_fir_cpp",                   (DL_FUNC) &_superassp_simd_fir_cpp,                   2},
@@ -255,9 +240,6 @@ static const R_CallMethodDef CallEntries[] = {
   {"_superassp_vat_reson_dynprog_cpp",          (DL_FUNC) &_superassp_vat_reson_dynprog_cpp,          7},
   {"_superassp_vat_srh_pitch_cpp",              (DL_FUNC) &_superassp_vat_srh_pitch_cpp,              4},
   {"_superassp_vat_naq_qoq_h1h2_cpp",           (DL_FUNC) &_superassp_vat_naq_qoq_h1h2_cpp,           3},
-  {"_superassp_vat_daless_decomp_cpp",          (DL_FUNC) &_superassp_vat_daless_decomp_cpp,          3},
-  {"_superassp_vat_peakslope_cpp",              (DL_FUNC) &_superassp_vat_peakslope_cpp,              2},
-  {"_superassp_vat_mdq_cpp",                    (DL_FUNC) &_superassp_vat_mdq_cpp,                    3},
   /* Voxit DSP utility exports */
   {"_superassp_compute_f0_stats_simple_cpp",    (DL_FUNC) &_superassp_compute_f0_stats_simple_cpp,    2},
   {"_superassp_compute_intensity_mean_cpp",     (DL_FUNC) &_superassp_compute_intensity_mean_cpp,     1},

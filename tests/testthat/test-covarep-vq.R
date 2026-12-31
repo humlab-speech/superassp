@@ -1,238 +1,171 @@
-test_that("lst_covarep_vq works with single file (basic)", {
-  # C++ implementation — no Python dependency
+# lst_covarep_vq(): per-utterance voice quality via covarepr (recipe a-g; (c) frame time is N/A for lst_, Task 7)
 
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+vql_expected <- function(vq, g, gd) {
+  list(glottal_flow_max = max(g), glottal_flow_min = min(g), glottal_derivative_peak = max(abs(gd)),
+       NAQ = vq_med(vq$NAQ), QOQ = vq_med(vq$QOQ), H1_H2 = vq_med(vq$H1H2), HRF = vq_med(vq$HRF), PSP = vq_med(vq$PSP))
+}
 
-  result <- lst_covarep_vq(test_wav, verbose = FALSE)
-
-  expect_type(result, "list")
-  expect_true("glottal_flow_max" %in% names(result))
-  expect_true("glottal_flow_min" %in% names(result))
-  expect_true("glottal_derivative_peak" %in% names(result))
-  expect_true("NAQ" %in% names(result))
-  expect_true("QOQ" %in% names(result))
-  expect_true("H1_H2" %in% names(result))
-  expect_true("HRF" %in% names(result))
-  expect_true("PSP" %in% names(result))
-
-  # Values should be numeric
-  expect_type(result$glottal_flow_max, "double")
-  expect_type(result$HRF, "double")
-  expect_type(result$PSP, "double")
-
-  # Without F0 and GCI, some params should be NA
-  expect_true(is.na(result$NAQ))  # No GCI
-  expect_true(is.na(result$QOQ))  # No GCI
-  expect_true(is.na(result$H1_H2))  # No F0
-
-  # But these should always be computed
-  expect_false(is.na(result$glottal_flow_max))
-  expect_false(is.na(result$HRF))
-  expect_false(is.na(result$PSP))
-})
-
-test_that("lst_covarep_vq works with scalar F0", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  # Provide F0
-  f0_value <- 150.0
-
-  result <- lst_covarep_vq(test_wav, f0 = f0_value, verbose = FALSE)
-
-  expect_type(result, "list")
-  expect_true("H1_H2" %in% names(result))
-
-  # H1-H2 should now be computed (not NA)
-  expect_false(is.na(result$H1_H2))
-  expect_type(result$H1_H2, "double")
-
-  # NAQ/QOQ still NA (no GCI)
-  expect_true(is.na(result$NAQ))
-  expect_true(is.na(result$QOQ))
-})
-
-test_that("lst_covarep_vq works with F0 vector", {
-  # C++ implementation — no Python dependency
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  # Get F0 contour from SRH (tracks are "f0"/"vad"; zero out unvoiced frames
-  # so lst_covarep_vq's own f0 > 0 voiced filter excludes them)
-  f0_data <- trk_pitch_srh(test_wav, toFile = FALSE, verbose = FALSE)
-  f0_vector <- f0_data$f0[, 1] * f0_data$vad[, 1]
-
-  result <- lst_covarep_vq(test_wav, f0 = f0_vector, verbose = FALSE)
-
-  expect_type(result, "list")
-  expect_false(is.na(result$H1_H2))  # Should be computed from median
-})
-
-test_that("lst_covarep_vq handles batch processing", {
-  # C++ implementation — no Python dependency
-
-  test_files <- list.files(
-    system.file("samples", "sustained", package = "superassp"),
-    pattern = "\\.wav$",
-    full.names = TRUE
-  )
-
-  skip_if(length(test_files) < 2, "Need at least 2 test files")
-  test_files <- test_files[1:2]
-
-  results <- lst_covarep_vq(test_files, verbose = FALSE)
-
-  expect_type(results, "list")
-  expect_length(results, 2)
-  expect_type(results[[1]], "list")
-  expect_type(results[[2]], "list")
-
-  # Both should have all parameters
-  expect_true("HRF" %in% names(results[[1]]))
-  expect_true("HRF" %in% names(results[[2]]))
-})
-
-test_that("lst_covarep_vq supports time windowing", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  result_full <- lst_covarep_vq(test_wav, verbose = FALSE)
-  result_window <- lst_covarep_vq(test_wav,
-                                  beginTime = 0.5,
-                                  endTime = 1.5,
-                                  verbose = FALSE)
-
-  expect_type(result_full, "list")
-  expect_type(result_window, "list")
-
-  # Both should have same parameters
-  expect_equal(names(result_full), names(result_window))
-
-  # Values may differ due to different analysis window
-  expect_type(result_window$HRF, "double")
-})
-
-test_that("lst_covarep_vq handles missing files gracefully", {
-  # C++ implementation — no Python dependency
-
-  expect_warning(
-    result <- lst_covarep_vq("nonexistent.wav", verbose = FALSE),
-    "File not found"
-  )
-
-  expect_null(result)
-})
-
-test_that("lst_covarep_vq validates F0 parameter", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  # Invalid F0 (negative)
-  expect_error(
-    lst_covarep_vq(test_wav, f0 = -100, verbose = FALSE),
-    "f0 values must be non-negative"
-  )
-
-  # Invalid F0 (non-numeric)
-  expect_error(
-    lst_covarep_vq(test_wav, f0 = "invalid", verbose = FALSE),
-    "f0 must be numeric"
-  )
-})
-
-test_that("lst_covarep_vq validates GCI parameter", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  # Invalid GCI (non-numeric)
-  expect_error(
-    lst_covarep_vq(test_wav, gci = "invalid", verbose = FALSE),
-    "gci must be numeric"
-  )
-})
-
-test_that("lst_covarep_vq provides consistent results", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  result1 <- lst_covarep_vq(test_wav, verbose = FALSE)
-  result2 <- lst_covarep_vq(test_wav, verbose = FALSE)
-
-  expect_equal(result1$HRF, result2$HRF)
-  expect_equal(result1$PSP, result2$PSP)
-  expect_equal(result1$glottal_flow_max, result2$glottal_flow_max)
-})
-
-test_that("lst_covarep_vq returns correct structure", {
-  # C++ implementation — no Python dependency
-
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  result <- lst_covarep_vq(test_wav, verbose = FALSE)
-
-  # Should have exactly 8 parameters
-  expected_params <- c("glottal_flow_max", "glottal_flow_min",
-                      "glottal_derivative_peak", "NAQ", "QOQ",
-                      "H1_H2", "HRF", "PSP")
-
-  expect_length(result, length(expected_params))
-  expect_true(all(expected_params %in% names(result)))
-
-  # All values should be numeric (including NA)
-  for (param in names(result)) {
-    expect_type(result[[param]], "double")
+test_that("lst_covarep_vq == direct covarepr call on the loader output (a)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  ids <- vq_cases()
+  expect_gte(length(ids), 7L)
+  for (id in ids) {
+    s <- vq_case_source(id)
+    expect_true(file.exists(s$file), info = paste("input not found for", id))
+    if (!file.exists(s$file)) next
+    w <- vq_quiet(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
+    d <- vq_direct(w)
+    e <- vql_expected(lapply(d$vq, function(m) m[, 2]), d$r$g, d$r$gd)
+    got <- vq_quiet(lst_covarep_vq(s$file, beginTime = s$begin, endTime = s$end, verbose = FALSE))
+    expect_identical(got, e, info = id)
   }
 })
 
-test_that("lst_covarep_vq with F0 and GCI integration", {
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
-
-  # Get F0 from SRH (tracks are "f0"/"vad")
-  f0_data <- trk_pitch_srh(test_wav, toFile = FALSE, verbose = FALSE)
-  f0_mean <- median(f0_data$f0[f0_data$vad == 1, 1])
-
-  # Test with F0
-  result_with_f0 <- lst_covarep_vq(test_wav, f0 = f0_mean, verbose = FALSE)
-  result_without_f0 <- lst_covarep_vq(test_wav, verbose = FALSE)
-
-  # H1-H2 should differ
-  expect_false(is.na(result_with_f0$H1_H2))
-  expect_true(is.na(result_without_f0$H1_H2))
-
-  # Other always-computed params should be the same
-  expect_equal(result_with_f0$HRF, result_without_f0$HRF, tolerance = 1e-10)
-  expect_equal(result_with_f0$PSP, result_without_f0$PSP, tolerance = 1e-10)
+test_that("lst_covarep_vq matches the MATLAB COVAREP pipeline (b)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  ids <- vq_cases()
+  expect_gte(length(ids), 7L)
+  pending <- NULL
+  for (id in ids) {
+    inp <- vq_golden_input(id)
+    expect_false(is.null(inp), info = paste("input not found for", id))
+    if (is.null(inp)) next
+    got <- vq_quiet(lst_covarep_vq(inp$file, beginTime = inp$begin, endTime = inp$end, verbose = FALSE))
+    gold <- vq_golden(id)
+    # no flat-spectrum HRF frame in these goldens (those may be 0 or 24, see test-vq-gci.R)
+    expect_false(any(gold$HRF[, 2] == 24), info = id)
+    e <- vql_expected(lapply(gold, function(m) m[, 2]), read_golden(id, "iaif_gci_g"), read_golden(id, "iaif_gci_gd"))
+    expect_identical(names(got), names(e))
+    # glottal flow summaries follow the IAIF output (parity bounds of iaif_gci)
+    expect_bound(got$glottal_flow_max, e$glottal_flow_max, "gci_g", case = id)
+    expect_bound(got$glottal_flow_min, e$glottal_flow_min, "gci_g", case = id)
+    expect_bound(got$glottal_derivative_peak, e$glottal_derivative_peak, "gci_gd", case = id)
+    for (nm in c("NAQ", "QOQ", "H1_H2", "HRF", "PSP")) {
+      pending <- c(pending, vq_parity(got[[nm]], e[[nm]], if (nm == "H1_H2") "H1H2" else nm, id))
+    }
+  }
+  vq_skip_pending(pending)
 })
 
-test_that("lst_covarep_vq batch with F0", {
-  # C++ implementation — no Python dependency
+test_that("lst_covarep_vq works with a single file and returns the 8 documented values (structure)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  result <- vq_quiet(lst_covarep_vq(f, beginTime = 1.2, endTime = 1.9, verbose = FALSE))
+  expected_params <- c("glottal_flow_max", "glottal_flow_min", "glottal_derivative_peak",
+                       "NAQ", "QOQ", "H1_H2", "HRF", "PSP")
+  expect_identical(names(result), expected_params)
+  for (param in names(result)) expect_type(result[[param]], "double")
+  # GCIs are detected automatically: every measure is available
+  expect_false(anyNA(unlist(result)))
+})
 
-  test_files <- list.files(
-    system.file("samples", "sustained", package = "superassp"),
-    pattern = "\\.wav$",
-    full.names = TRUE
+test_that("f0 sets the mean F0 for GCI detection; scalar, voiced-median vector and NULL (args)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
+  direct <- function(f0mean) {
+    p <- vq_quiet(.cvp_gci_pipeline(w$x, w$fs, f0mean = f0mean, fn = "t", file = f))
+    r <- covarepr::cvp_iaif_gci(p$polarity * w$x, w$fs, p$gci / w$fs)
+    vql_expected(lapply(covarepr::cvp_get_vq_params(r$g, r$gd, w$fs, p$gci / w$fs), function(m) m[, 2]), r$g, r$gd)
+  }
+  expect_identical(vq_quiet(lst_covarep_vq(f, 1.2, 1.9, f0 = 150, verbose = FALSE)), direct(150))
+  expect_identical(vq_quiet(lst_covarep_vq(f, 1.2, 1.9, f0 = c(0, 120, NA, 180, 0), verbose = FALSE)), direct(150))
+  expect_identical(vq_quiet(lst_covarep_vq(f, 1.2, 1.9, f0 = c(0, NA), verbose = FALSE)),
+                   vq_quiet(lst_covarep_vq(f, 1.2, 1.9, verbose = FALSE)))
+})
+
+test_that("supplied gci is used as given: seconds or samples, sorted (ledger 6)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
+  p <- vq_quiet(.cvp_gci_pipeline(w$x, w$fs, fn = "t", file = f))
+  auto <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, verbose = FALSE))
+  expect_identical(vq_quiet(lst_covarep_vq(f, 1.2, 1.9, gci = p$gci / w$fs, verbose = FALSE)), auto)
+  expect_identical(vq_quiet(lst_covarep_vq(f, 1.2, 1.9, gci = rev(p$gci), gci_in_samples = TRUE, verbose = FALSE)), auto)
+  # a user list of instants that differs from the detected one gives a different result
+  sub <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, gci = p$gci[seq(1, length(p$gci), by = 2)], gci_in_samples = TRUE, verbose = FALSE))
+  expect_false(identical(sub, auto))
+  # instants outside the window leave < 2: warning + NULL
+  expect_warning(r <- lst_covarep_vq(f, 1.2, 1.9, gci = c(30, 31), verbose = FALSE), "skipped")
+  expect_null(r)
+})
+
+test_that("beginTime/endTime window the signal and recycle per file (d)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
+  d <- vq_direct(w)
+  e <- vql_expected(lapply(d$vq, function(m) m[, 2]), d$r$g, d$r$gd)
+  two <- vq_quiet(lst_covarep_vq(c(f, f), beginTime = c(1.2, 0.8), endTime = c(1.9, 1.6), verbose = FALSE))
+  expect_length(two, 2L)
+  expect_identical(two[[1]], e)
+  expect_false(identical(two[[1]], two[[2]]))
+})
+
+test_that("no voiced frames: warning + NULL, batch continues, deterministic (e)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  expect_warning(r0 <- lst_covarep_vq(f, beginTime = 0, endTime = 0.5, verbose = FALSE), "no voiced frames|skipped")
+  expect_null(r0)
+  r <- suppressWarnings(lst_covarep_vq(c(f, f), beginTime = c(0, 1.2), endTime = c(0.5, 1.9), verbose = FALSE))
+  expect_length(r, 2L)
+  expect_null(r[[1]])
+  expect_type(r[[2]], "list")
+  sil <- tempfile(fileext = ".wav"); on.exit(unlink(sil), add = TRUE)
+  vq_write_wav32(sil, rep(0, 16000), 16000)
+  expect_warning(r2 <- lst_covarep_vq(sil, verbose = FALSE), "skipped")
+  expect_null(r2)
+  a <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, verbose = FALSE))
+  b <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, verbose = FALSE))
+  expect_identical(a, b)
+})
+
+test_that("lst_covarep_vq handles missing files gracefully", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  expect_warning(result <- lst_covarep_vq("nonexistent.wav", verbose = FALSE), "File not found")
+  expect_null(result)
+})
+
+test_that("instants with a period outside 20-500 Hz give NA summaries (all values 0)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  r <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, gci = c(0.1, 0.2, 0.3, 0.4), verbose = FALSE))
+  expect_true(all(is.na(r[c("NAQ", "QOQ", "H1_H2", "HRF", "PSP")])))
+  expect_false(anyNA(r[c("glottal_flow_max", "glottal_flow_min", "glottal_derivative_peak")]))
+})
+
+test_that("non-whole sample rate aborts with a hint, per file warning + skip", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  testthat::local_mocked_bindings(
+    .cvp_load_wave = function(...) list(x = sin(2 * pi * 100 * (1:8000) / 16000.5), fs = 16000.5)
   )
+  expect_warning(r <- lst_covarep_vq(f, verbose = FALSE), "whole number")
+  expect_null(r)
+})
 
-  skip_if(length(test_files) < 2, "Need at least 2 test files")
-  test_files <- test_files[1:2]
+test_that("lst_covarep_vq validates arguments before the loop", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  expect_error(lst_covarep_vq(f, f0 = -100, verbose = FALSE), "f0 values must be non-negative")
+  expect_error(lst_covarep_vq(f, f0 = "invalid", verbose = FALSE), "f0 must be numeric")
+  expect_error(lst_covarep_vq(f, gci = "invalid", verbose = FALSE), "gci must be numeric")
+  expect_error(lst_covarep_vq(f, gci = c(0.1, NA), verbose = FALSE), "finite and positive")
+  expect_error(lst_covarep_vq(f, gci = 0.1, verbose = FALSE), "at least 2")
+})
 
-  # With scalar F0
-  results <- lst_covarep_vq(test_files, f0 = 150, verbose = FALSE)
+test_that("toFile writes one JSTF file per input (f)", {
+  skip_if_not_installed("covarepr", "0.3.0")
+  f <- vq_a1(); skip_if(f == "", "Test file not found")
+  dir <- withr::local_tempdir()
+  paths <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, toFile = TRUE, outputDirectory = dir, verbose = FALSE))
+  expect_true(all(file.exists(paths)))
+  expect_match(basename(paths), "\\.cvq$")
+  back <- read_jstf(paths)
+  expect_false(is.null(back))
+})
 
-  expect_length(results, 2)
-  expect_false(is.na(results[[1]]$H1_H2))
-  expect_false(is.na(results[[2]]$H1_H2))
+test_that("lst_covarep_vq function attributes are set (g)", {
+  expect_equal(attr(lst_covarep_vq, "ext"), "cvq")
+  expect_equal(attr(lst_covarep_vq, "outputType"), "JSTF")
 })

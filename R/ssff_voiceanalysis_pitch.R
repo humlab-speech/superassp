@@ -1,14 +1,16 @@
-##' Track fundamental frequency using SRH via the voiceanalysis package
+##' Track fundamental frequency using SRH via the internal VAT port
 ##'
 ##' Returns F0, voiced/unvoiced decisions, and SRH amplitude per frame using
 ##' the SRH algorithm \insertCite{Drugman2011SRH}{superassp}. Prefer this over
 ##' \code{\link{trk_pitch_srh}} when MATLAB-VAT parity matters.
 ##'
 ##' @details
-##' Bit-faithful Rcpp port of the Summation of Residual Harmonics pitch tracker
-##' from the original Kane MATLAB Voice Analysis Toolkit. The two implementations
-##' differ in framing and smoothing details; use \code{trk_pitch_srh} for the
-##' native superassp version.
+##' Calls superassp's internal Rcpp port of the Summation of Residual Harmonics
+##' pitch tracker from the Kane MATLAB Voice Analysis Toolkit
+##' (\code{.vat_pitch()}, in \code{R/vat_internal_pitch.R}); it does not call
+##' \pkg{voiceanalysis} or \pkg{covarepr}. The two implementations
+##' differ in framing and smoothing details; \code{trk_pitch_srh} uses the
+##' \pkg{covarepr} port of COVAREP's SRH.
 ##'
 ##' @inheritParams trk_pitch_rapt
 ##' @param minF Minimum F0 in Hz (default 50).

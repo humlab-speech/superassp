@@ -10,6 +10,7 @@ lst_covarep_gci_sedreams(
   endTime = 0,
   f0mean = NULL,
   polarity = NULL,
+  voiced_only = TRUE,
   return_jstf = FALSE,
   verbose = TRUE
 )
@@ -21,20 +22,22 @@ lst_covarep_gci_sedreams(
 
 \item{endTime}{End time in seconds (0 for end of file)}
 
-\item{f0mean}{Estimated mean F0 in Hz. If NULL, auto-estimated from signal.}
+\item{f0mean}{Estimated mean F0 in Hz (scalar or one per file). If NULL, the median F0 of the voiced SRH frames.}
 
-\item{polarity}{Signal polarity (1 or -1). If NULL, auto-detected.}
+\item{polarity}{Signal polarity (1 or -1; scalar or one per file). If NULL, detected with RESKEW.}
 
-\item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.}
+\item{voiced_only}{Drop GCIs that fall in unvoiced frames (default TRUE, as in the COVAREP script).}
+
+\item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. This function has no \code{toFile} argument; the object is returned (not written).}
 
 \item{verbose}{Show progress messages (default: TRUE)}
 }
 \value{
 Data frame with columns:
 \itemize{
-\item \code{file}: Input file path
+\item \code{file}: Input file path, as given in \code{listOfFiles}
 \item \code{n_gcis}: Number of detected GCIs
-\item \code{gci_times}: List column of numeric vectors (GCI times in seconds)
+\item \code{gci_times}: List column of numeric vectors: GCI times in seconds, \code{gci / fs} with \code{gci} the 1-based sample index (COVAREP convention: the first sample is at 1/fs), relative to the start of the analysed window. The previous implementation used (gci - 1) / fs.
 }
 }
 \description{
@@ -42,43 +45,39 @@ Detects glottal closure instants (GCIs) using SEDREAMS algorithm.
 Returns event times (GCI instants), not a regular frame grid.
 }
 \details{
-\strong{SEDREAMS Algorithm} \insertCite{Ney2002}{superassp}:
-\enumerate{
-\item Compute LPC residual (25ms frames, 5ms shift, order \eqn{\approx} fs/1000 + 2)
-\item Bandpass filter signal around estimated F0 (mean-based signal)
-\item Find maxima/minima pairs in mean-based signal
-\item Locate GCI positions in LP residual peaks within windows
-}
+Runs the COVAREP-script pipeline on the covarepr port of SEDREAMS
+\insertCite{Ney2002}{superassp} (\code{gci_sedreams}): polarity (RESKEW, unless \code{polarity} is given) is applied to
+the signal; F0 is tracked with SRH (50-500 Hz, 10 ms); \code{f0mean} defaults to the
+median F0 of voiced frames; GCIs are rounded to samples, those below sample 1
+or non-finite are dropped, and (\code{voiced_only = TRUE}) so are those falling in
+unvoiced frames (VUV interpolated to the sample grid, < 0.5); the rest are
+made unique and sorted.
 
-\strong{Typical output}:
-\itemize{
-\item Voiced speech: 100-200 GCIs per second (F0-dependent)
-\item Unvoiced/silence: 0 GCIs (no glottal closures)
-}
+Corrected: signal polarity; GCIs at or before the window start; GCIs in
+unvoiced regions; duplicated or time-reordered GCIs (a warning is given when
+covarepr returns them out of order). Not corrected: octave errors of the F0
+estimate (supply \code{f0mean} to override), and rounding noise on near-flat input.
 
-\strong{Use cases}:
-\itemize{
-\item Foundation for GCI-based voice quality (NAQ, QOQ, H1H2 via trk_covarep_vq_gci)
-\item Voice pathology assessment (irregular GCI spacing = vocal pathology)
-\item Glottal source analysis (GCI-anchored inverse filtering)
-\item Speech analysis (pitch period estimation, voicing detection)
-}
+Audio is read at full bit depth, channel 1. \code{gci_times} are in seconds
+relative to the start of the analysed window (\code{beginTime}). Silent or
+unvoiced input gives \code{n_gcis = 0} and a warning; a file that fails to load
+does not stop the batch (warning, \code{n_gcis = 0}).
 
 \strong{Downstream workflow}:
 \enumerate{
-\item \code{lst_covarep_gci_sedreams()} — detect GCIs
-\item \code{trk_covarep_vq_gci()} — compute voice quality per GCI
-\item \code{lst_covarep_vq()} — summarize to scalars
+\item \code{lst_covarep_gci_sedreams()} detect GCIs
+\item \code{trk_covarep_vq_gci()} voice quality per GCI
+\item \code{lst_covarep_vq()} summarize to scalars
 }
 }
 \examples{
 \dontrun{
 # Single file
-gcis <- lst_covarep_gci_sedreams("speech.wav", f0mean = 100)
+gcis <- lst_covarep_gci_sedreams("speech.wav")
 
 # Batch process
 files <- c("file1.wav", "file2.wav")
-results <- lst_covarep_gci_sedreams(files, f0mean = 110)
+results <- lst_covarep_gci_sedreams(files)
 
 # View results
 results$gci_times[[1]]  # GCI times for first file (in seconds)

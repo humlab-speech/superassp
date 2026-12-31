@@ -17,8 +17,7 @@ trk_iaif_vat(
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths. Any format supported by
-\pkg{av} is accepted; non-native inputs are transcoded automatically.}
+\item{listOfFiles}{Character vector of input audio file paths.}
 
 \item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
 
@@ -34,7 +33,7 @@ trk_iaif_vat(
 
 \item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
 
-\item{...}{Additional arguments (currently unused).}
+\item{...}{Currently unused.}
 }
 \value{
 If \code{toFile = FALSE}: an \code{AsspDataObj} with tracks:
@@ -50,12 +49,14 @@ If \code{toFile = TRUE}: invisibly returns the count of files written.
 }
 \description{
 Iterative Adaptive Inverse Filtering \insertCite{Alku1992}{superassp},
-driven by the bit-faithful Rcpp port in the \pkg{voiceanalysis} package.
+driven by superassp's internal Rcpp port of the MATLAB Voice Analysis
+Toolkit (\code{.vat_iaif()}, in \code{R/vat_internal_iaif.R}); it does not
+call the \pkg{voiceanalysis} or \pkg{covarepr} packages.
 GCIs are detected internally using SE-VQ.
 }
 \details{
-Alternative to \code{\link{trk_covarep_iaif}}, which uses superassp's
-own native C++ IAIF implementation. The two implementations differ in
+Alternative to \code{\link{trk_covarep_iaif}}, which calls the
+\pkg{covarepr} port of COVAREP's IAIF. The two implementations differ in
 parameterisation (\code{trk_iaif_vat} uses the MATLAB-VAT defaults and
 the SE-VQ GCI grid; \code{trk_covarep_iaif} uses COVAREP defaults and a
 contiguous frame grid).
@@ -73,5 +74,5 @@ trk_iaif_vat(
 \insertCite{KaneGobl2013}{superassp}
 }
 \seealso{
-\code{\link{trk_covarep_iaif}}, \code{\link{trk_gci_vat}}
+\code{\link{trk_covarep_iaif}}, \code{\link{trk_covarep_gci_se_vq}}
 }

@@ -27,24 +27,3 @@ test_that(".vat_voice_quality returns expected output on synthetic glottal flow"
     expect_lt(median(naq_valid), 1)
   }
 })
-
-test_that(".vat_peak_slope returns a numeric vector of expected length", {
-  fs <- 16000
-  x <- sin(2 * pi * 120 * seq(0, 1, by = 1/fs)) +
-       0.3 * sin(2 * pi * 800 * seq(0, 1, by = 1/fs))
-  ps <- .vat_peak_slope(x, fs, backend = "cpp")
-  expect_true(is.numeric(ps))
-  expect_gt(length(ps), 50)
-  expect_true(all(is.finite(ps)))
-})
-
-test_that(".vat_mdq returns one value per GCI", {
-  fs <- 16000
-  res <- rnorm(fs)
-  GCI <- seq(100, length(res) - 100, by = 130)
-  mdq <- .vat_mdq(res, fs, GCI)
-  expect_equal(length(mdq), length(GCI))
-  expect_true(all(is.finite(mdq)))
-  # MDQ values should typically be in [0, 1]
-  expect_true(all(mdq >= 0 & mdq <= 2))
-})

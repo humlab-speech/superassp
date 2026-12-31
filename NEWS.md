@@ -1,4 +1,203 @@
-# superassp (development version)
+# superassp 3.4.0
+
+COVAREP-derived functions now call the `covarepr` package, a port of COVAREP
+that is checked against MATLAB reference output, instead of superassp's
+own re-implementations. `covarepr (>= 0.3.0)` is a Suggests dependency
+(with `Remotes: humlab-speech/covarepr`): the affected functions abort with an
+install hint when it is missing or older than 0.3.0 (0.3.0 is the first release
+with the exact FFTW/fdlibm numerics, bit-exact against MATLAB on Apple arm64). Twelve wrappers are migrated: `trk_covarep_iaif()`,
+`trk_covarep_creak()`, `trk_peakslope()`, `trk_covarep_vad_drugman()`,
+`trk_covarep_env_te()`, `trk_formant_cgdzp()`, `trk_hmpd()`,
+`trk_covarep_vq_gci()`, `trk_pitch_srh()`, `lst_polarity()`,
+`lst_covarep_gci_sedreams()` and `lst_covarep_vq()`. Install covarepr with
+`remotes::install_github("humlab-speech/covarepr")`. The package licence
+(GPL >= 2) will change to GPL (>= 3) when covarepr moves from Suggests to
+Imports; that has not happened yet.
+
+Measured against MATLAB COVAREP on the package's own test recordings (see
+`planning/2026-12-13-covarepr-delta.md` for the full tables and caveats), the
+new code matches MATLAB to rounding on polarity (9/9 cases, old code 5/9), SRH
+voicing, GCI timing (0 ms nearest-neighbour error, old code up to 4.25 ms),
+IAIF (normalised RMS <= 3.4e-11, old code 0.40-1.1), `lst_covarep_vq` (all
+eight values <= 2.7e-11 relative; old code returned NA for NAQ/QOQ/H1-H2),
+`trk_covarep_vq_gci`, VAD and CGDZP (100 % whole-Hz exact, old
+code 49.5-97.8 %). Peak slope matched MATLAB to about 1e-15 in both the old and
+the new code (not an improvement), except that the old code returned 27
+frames instead of 26 on the stereo 22 kHz case. The exceptions are creak (see below), HMPD (matches MATLAB
+only when MATLAB's random draws are replayed; with an ordinary seed the
+phase-distortion mean differs by 0.012 rad). `trk_covarep_env_te()` now runs
+COVAREP's own MCEP chain and matches the MATLAB golden to 3.6e-15 (covarepr
+0.3.0, FFTW) on all nine cases. Timings are from planning/2026-12-30-covarepr-delta-v2.md:
+4 s file, one machine, covarepr 0.3.0 with its default 2 threads, superassp from an
+-O2 install; the old-code times are the v1 measurements (not re-run), so ratios are
+indicative only. IAIF (about 2.7x), `lst_covarep_vq` (about 4.5x) and creak
+(about 1.2x) are slower than the old code; VAD is about equal; polarity, GCI, peak
+slope, CGDZP, SRH and VQ-GCI are faster (0.04-0.8x). `trk_covarep_env_te()` takes
+about 0.7 s, `trk_covarep_mdq()` about 0.5 s and `trk_covarep_gci_se_vq()` about 0.3 s.
+
+* `trk_hmpd()` is about 390x slower than in 3.3.1: about 340 s on the 4 s test file
+  (two runs, 337 s and 342 s) against 0.87 s (3.3.1, v1 measurement). This is a known
+  cost of covarepr's MATLAB-faithful HMPD; the wrapper cannot fix it. Measured on one
+  machine, covarepr 0.3.0, 2 threads.
+
+Tests compare against MATLAB COVAREP golden fixtures in
+`tests/testthat/golden/covarep/` (provenance in its `PROVENANCE.md`). Tight bounds
+apply only on macOS arm64 with a covarepr built on FFTW; elsewhere the default
+tolerances apply.
+
+Known limitation: `trk_covarep_mdq()` differs from MATLAB on 3 of 29 GCIs of the
+44.1 kHz excerpt `a1_win_44k_16`, because covarepr's `cvp_lpcresidual()` order-46 LPC
+differs from MATLAB's on that ill-conditioned recording (upstream, not fixable here).
+
+## Breaking changes
+
+* `lst_polarity()`: a missing input file now gives `NA` plus a warning
+  instead of an error.
+
+* `trk_pitch_srh()`: `windowShift` now comes before `toFile` in the argument
+  list, so positional calls break. The `f0` track is now F0 multiplied by the
+  voicing decision (0 when unvoiced), and a new `srh` track holds the SRH
+  value. In a multi-file call, files that fail leave `NULL` in their slot
+  of the result list. Polarity is not corrected; run `lst_polarity()` and
+  invert first where needed.
+
+* `lst_covarep_gci_sedreams()`: `gci_times` is now `gci / fs`, which is
+  `1/fs` later than the old `(gci - 1) / fs`. The new `voiced_only = TRUE`
+  default drops GCIs that fall in unvoiced frames, so the counts change; the
+  argument sits before `return_jstf`, so positional calls break. A file that
+  fails gives a warning and `n_gcis = 0` instead of an error, and `f0mean` and
+  `polarity` accept one value per file.
+
+* `toFile = TRUE` now returns, invisibly, the number of files written rather
+  than the output paths in `trk_covarep_iaif()`, `trk_covarep_creak()`,
+  `trk_peakslope()`, `trk_covarep_vad_drugman()`, `trk_covarep_env_te()`,
+  `trk_formant_cgdzp()`, `trk_hmpd()` and `trk_covarep_vq_gci()`.
+  `lst_covarep_vq()` still returns the output paths, and `trk_pitch_srh()`
+  already returned a count.
+
+* `nativeFiletypes` is `character()` for `trk_pitch_srh()` and
+  `trk_covarep_iaif()` as for the other covarepr-backed wrappers: all of them
+  load audio through one covarepr loader, whatever the container.
+
+* Input decoding: the wrappers that read audio with
+  `av::read_audio_bin(channels = 1)` (`trk_covarep_creak()`, `trk_peakslope()`,
+  `trk_covarep_vad_drugman()`, `trk_covarep_env_te()`, `trk_formant_cgdzp()`,
+  `trk_hmpd()`, `trk_covarep_vq_gci()`, `trk_pitch_srh()`, `lst_polarity()`,
+  `lst_covarep_gci_sedreams()`) took FFmpeg's mixdown of all channels. All
+  migrated wrappers now use channel 1 only (with a warning for multichannel
+  files), read at full bit depth, so results on stereo files change. On the
+  `av` route (non-WAV, float or 24-bit input) float values beyond +-1 are
+  clipped to +-1 by the int32 conversion.
+
+* Multi-file calls to any migrated `trk_*` wrapper leave `NULL` in the slot of
+  a file that fails (with a warning), instead of aborting the batch.
+
+* New arguments inserted before existing ones break positional calls:
+  `trk_covarep_iaif()` has `method` in position 4 (before `order_vt`), and
+  `lst_polarity()` has `use_maxlpresidual` before `toFile`.
+
+* `trk_covarep_iaif()`: `nativeFiletypes` is narrowed (`au` and `ogg` are no
+  longer read natively). The default method is now `"gci"`, so unvoiced or
+  too-short input gives `NULL` plus a warning.
+
+* `lst_covarep_vq()`: per-utterance values are medians over the non-zero
+  instants. NAQ, QOQ and H1-H2 are no longer `NA` when `gci` / `f0` are
+  omitted.
+
+* `trk_covarep_vq_gci()`: tracks are `n x 1`, `sampleRate` is 100 and the
+  format is `REAL32` (was `FLOAT`). Unvoiced input gives `NULL` plus a
+  warning. `fileInfo` is now set.
+
+* `trk_covarep_creak()`: tracks are `REAL64` at 100 Hz. The new `segment`
+  argument analyses signals of 10000 samples or more as non-overlapping
+  pieces, because covarepr's `filtfilt` agrees with MATLAB only below 10000
+  samples. On a 4 s file the segmented default disagrees with MATLAB's
+  single call on 21.6 % of binary decisions; `segment = FALSE` reproduces
+  MATLAB's decisions (but not on every signal to the same precision). A
+  warning is raised at `fs >= 22050`.
+
+* `trk_covarep_vad_drugman()`: output is at the native 100 Hz (was
+  interpolated to 200 Hz) and `REAL64`. The old implementation failed on
+  all nine short test cases (root cause not isolated).
+
+* `trk_covarep_env_te()`: now COVAREP's own MCEP chain
+  (`COVAREP_feature_extraction.m`): polarity correction, SRH F0 (unvoiced
+  frames set to 100 Hz), `sin_analysis` (harmonic, 4096-point DFT), then
+  `cvp_mcep_te()` (`hspec2spec`, `env_te` of order `round(0.5 * fs / F0)`,
+  `hspec2fwcep`). It replaces the per-frame short-time-spectrum substitute
+  that was only on this branch (unreleased). Against 3.3.1 the signature and
+  tracks change: 3.3.1 had `frameSize` (30 ms), `frameShift` (5 ms) and
+  `cep_order` (24) and tracks `env_te` (FLOAT, 513 columns) and `env_cc`
+  (FLOAT, `cep_order + 1` columns). These arguments are replaced by `minF`, `maxF`, `windowShift` (SRH hop in ms,
+  default 10) and `mcep_order` (default 24). The one track is `mcep`
+  (`mcep_order + 1` columns, `REAL64`); `env_te` and `env_cc` are gone. The
+  frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
+  Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
+  with covarepr 0.3.0 / FFTW, 9.7e-14 measured on covarepr be906d5, a 0.2.x-era pocketfft build, during
+  development; only a provisional ceiling for non-exact platforms) and it runs in
+  about 0.7 s on 4 s of audio (measured on one machine, covarepr 0.3.0, 2 threads).
+  This is not the same computation as 3.3.1's `trk_covarep_env_te()`, and not a
+  speed-up: like for like, the new MCEP chain is about 6x slower than 3.3.1's
+  (0.111 s per the v1 measurement). The 19 s figure belonged to the intermediate
+  branch-only substitute, never released.
+
+* `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
+  and `startTime` includes the first frame centre.
+
+* `trk_hmpd()`: new `f0` track, 40 amplitude-envelope columns (was 25), a
+  200 Hz frame rate, new `options` and `seed` arguments, no polarity
+  correction, and F0 from SRH (the old code used a constant 100 Hz). It
+  is much slower (see above).
+
+* `trk_covarep_mdq()` and `trk_covarep_gci_se_vq()` (new, through covarepr)
+  replace `trk_mdq_vat()` and `trk_gci_vat()`, which are removed (see Removed). Both use COVAREP's own SE-VQ (`se_vq`), with F0mean from
+  SRH (median of the voiced values), as MATLAB Voice Analysis Toolkit does. On the
+  Toolkit's test recording they return its 430 GCIs and its per-GCI MDQ exactly;
+  the old port returned 467 GCIs (89 % within 0.5 ms of the Toolkit's) and its MDQ
+  track correlates 0.51 with the new one. Against MATLAB COVAREP the golden fixtures
+  agree to the sample on every case, and on every MDQ value except 3 of 29 GCIs of one
+  44.1 kHz excerpt (one-sample shift of the wavelet maximum, up to 0.016; traced to `cvp_lpcresidual`, whose order-46 LPC differs from MATLAB's on that ill-conditioned recording, while `cvp_mdq` itself is exact). Old to new:
+  `trk_mdq_vat(f)` becomes `trk_covarep_mdq(f)` (same 100 Hz `mdq` track and 10 ms grid;
+  frame count 403 on the test recording in both); `trk_gci_vat(f)` becomes
+  `trk_covarep_gci_se_vq(f)`, which returns one track `gci` (one INT16 value per sample,
+  1 at a GCI) with the 1-based GCI samples in the attribute `gci_sample`, instead of the
+  `gci_sample` and `residual` tracks. Not offered: `var_f0`, `f0_min`, `f0_max` (fixed
+  20-500 Hz in covarepr), the `residual` track (use `covarepr::cvp_lpcresidual()`), the
+  mean-based signal, and a creak option on `trk_covarep_mdq()`. `trk_covarep_gci_se_vq()` has
+  `use_creak` (covarepr's creak detector in pieces below 10000 samples; checked against
+  MATLAB on one 8 kHz signal only). New arguments `minF`, `maxF` and `f0mean` set
+  the F0 mean. Unlike `trk_gci_vat()` these functions do not rescale the audio and
+  read channel 1 at full bit depth. Files without voiced frames (and no `f0mean`) or
+  that are digitally silent give a warning and `NULL`. The MDQ track is computed at every
+  GCI SE-VQ returns (voiced or not), interpolated linearly across unvoiced gaps, 0 at the first
+  and last GCI, and not meaningful outside voiced regions. The `gci` track is one INT16 value
+  per sample (about 88 KB per second at 44.1 kHz, mostly zeros); the `gci_sample` attribute
+  holds just the positions.
+
+## Removed
+
+* The superseded R/C++ COVAREP code: the legacy `.vad_*` helpers and their
+  equivalence test, `iaif_cpp()`, `extract_vq_params_cpp()`, the SRH variant
+  bindings, and the bundled VAD, creak-ANN and SRH filter data under
+  `inst/extdata/`. The SIMD test bindings (`simd_*_cpp()`) moved to
+  `src/simd_exports.cpp`.
+
+* `trk_peakslope_vat()`, `trk_gci_vat()` and `trk_mdq_vat()`, with the code only they used
+  (`.vat_peak_slope()`, `.vat_mdq()`, the Daless wavelet bank and the `vat_peakslope_cpp()`,
+  `vat_mdq_cpp()` and `vat_daless_decomp_cpp()` bindings). covarepr reproduces the MATLAB Voice
+  Analysis Toolkit at least as closely, on the Toolkit's test recording (one file, 16 kHz):
+
+  | Removed | Use | Notes |
+  |---|---|---|
+  | `trk_peakslope_vat()` | `trk_peakslope()` | Largest per-case median error against the nine MATLAB COVAREP goldens 1.7e-16 (the port: 2.2e-11). Track `peak_slope` is now `peakslope`; `startTime` is `beginTime` plus the first frame time (0.02 s). Same 400 frames; `explicitExt` default is `psl`. |
+  | `trk_gci_vat()` | `trk_covarep_gci_se_vq()` | 430 of 430 GCIs match MATLAB (port: 467, 89 % within 0.5 ms). Not offered: `var_f0`, `f0_min`/`f0_max` (fixed 20-500 Hz), the `residual` track (`covarepr::cvp_lpcresidual()`), the mean-based signal. Creak: `use_creak` runs covarepr's detector, not the port's. |
+  | `trk_mdq_vat()` | `trk_covarep_mdq()` | Exact (0 error) against MATLAB MDQ. |
+
+  The other VAT functions stay: `trk_creak_vat()`, `trk_pitch_vat()`, `trk_iaif_vat()`, `lst_vq_vat()`
+  and `lst_lf_vat_synthesis()`, because the covarepr route is further from the Toolkit's output
+  or is not yet equivalent (`planning/2026-12-30-vat-equivalence.md`).
+
+# superassp 3.3.0
 
 ## Breaking changes
 
