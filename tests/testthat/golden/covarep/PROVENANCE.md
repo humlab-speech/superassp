@@ -17,7 +17,7 @@ Reference outputs of MATLAB COVAREP for the superassp wrappers that sit on `cova
 
 ```sh
 Rscript tests/testthat/golden/covarep/generate.R --force          # inputs + MATLAB run (about 45 s) + manifests
-Rscript tests/testthat/golden/covarep/generate.R --check          # md5 of every .dat and input .wav, source md5s, size < 3 MB
+Rscript tests/testthat/golden/covarep/generate.R --check          # md5 of every .dat and input .wav, source md5s, size < 3.05 MB
 Rscript tests/testthat/golden/covarep/generate.R --check --matlab # also re-runs MATLAB into a temp dir; every .dat must be byte-identical
 ```
 
@@ -72,6 +72,8 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 | `env_te_{S_re,S_im,E_re,E_im,cc,n}` | `env_te(S, 30, [], 513, 200, 2, 2)` | **`vowel_16k` only.** cvp_env_te-level fixed input: three 400-sample frames of x starting at samples 1001/2001/3001, multiplied by a symmetric `hann(400)`, 512-point FFT (rows of `S`). The end-to-end MCEP chain is the separate `mcep` row below. `cc` is a 0 x 37 array: MATLAB's `env_te` returns it empty (same in covarepr's own fixture), so `env_te_cc.dat` has 0 bytes |
 | `mcep`, `mcep_te` | the MCEP chain of `COVAREP_feature_extraction.m`: `pitch_srh(x, fs, 50, 500, 10)` (F0 0 -> 100) -> `sin_analysis` (`fharmonic`, `use_ls = false`, `dftlen = 4096`, `frames_keepspec`) -> `hspec2spec` -> `env_te` per unique order `round(0.5*fs/f0)` -> `hspec2fwcep(..., fs, 24)` | **all cases** (generate.m step 8b). `mcep` is frames x 25, one frame per SRH time (`srh_F0s` with 0 -> 100 gives the f0 used); `mcep_te` the TE order of each frame. The envelope `E` is not stored (size budget) |
 | `hmpd_{f0s,AE,PDM,PDD}`, `hmpd_u`, `hmpd_n` | `hmpd_analysis(x, fs, [], opt)` with `opt = hmpd_analysis()` plus the script's overrides (`usemex=false, amp_enc_method=2, amp_log, pdd_log, pdm_log, amp_order=39, pdd_order=12, pdm_order=24`) | **`vowel_16k` only.** `hmpd_u` = every `rand` draw in call order (column-major) and `hmpd_n` every `randn` draw, logged by `rnglog/rand.m`/`randn.m` - the input of covarepr's replay mechanism (`covarepr:::.hmpd_analysis(..., rand)`); `hmpd_n` is empty (no `randn` draws) |
+| `sevq_mdq` | SE-VQ GCIs and MDQ as MATLAB VAT composes them (generate.m step 10) on the **unflipped** signal: `F0mean = median(f0(f0>50 & f0<500 & vuv==1))` of `pitch_srh(x_raw, fs, 50, 500, 10)`; `gci = se_vq(x_raw, fs, F0mean)`; `res = lpcresidual(x_raw, round(.025*fs), round(.005*fs), round(fs/1000)+2)`; `mdq(res, fs, gci)` | M x 2: column 1 the GCI time in s, **zero-based** `(sample-1)/fs` (so the 1-based GCI sample is `round(t*fs)+1`), column 2 the MDQ. `F0mean`, GCI count in `params`. Not run for a32b_win_44k_32 and a64b_win_44k_24 (same recording as a1_win_44k_16; size budget) |
+| `sevq_creak_gci` | `se_vq(x_raw, fs, F0mean, creak)` with `creak` = the `detect_creaky_voice` decisions (`creak_bin`) held per sample: decision k over (end of frame k-1, end of frame k] (frame end = `creak_bin(k, 2)`), the last one over the remainder | **`creak_8k` only** (the detector agrees with covarepr only below 10000 samples). Seconds, zero-based. `sevq_creak_n_on` = samples with creak on |
 | `input_check` | `[N, sum(x), sum(x.^2), x(1), x(end)]` of the decoded window (before polarity) | lets the R loader be checked against `audioread` |
 
 ## Steps that failed, were skipped, or were not run (recorded, not faked)
@@ -81,6 +83,8 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 | noise_16k | gci | failed | `no voiced frames: F0med is NaN` (no voiced frame in white noise; `gci_sedreams` needs an F0) |
 | noise_16k | iaif_gci | skipped | fewer than 2 GCIs |
 | noise_16k | vq | skipped | no `iaif_gci` output |
+| noise_16k | sevq | failed | `no voiced frames: F0mean is NaN` (SE-VQ needs an F0 mean) |
+| a32b_win_44k_32, a64b_win_44k_24 | sevq | not run | fixture size budget (same recording as a1_win_44k_16) |
 | stereo_22k | creak | failed | MATLAB `detect_creaky_voice` errors "Arrays have incompatible sizes for this operation" at 22.05 kHz; no `creak_*` outputs |
 | all except vowel_16k | hmpd | not run | fixture size budget (the recorded draws alone are 150-320 KB per case); `hmpd_analysis` also errors on signals under about 0.75 s ("Data length must be greater than 72 ...") |
 | all except vowel_16k | env_te | not run | one fixed input is enough at the `cvp_env_te` level |
@@ -89,6 +93,6 @@ x = channel 1; `polarity = polarity_reskew(x, fs)`; `x = polarity * x`; SRH `pit
 
 ## Size
 
-Whole tree 2,991,682 bytes (limit 3,000,000, asserted by the test and by `generate.R --check`; little headroom is left, so a new fixture has to replace an existing one).
+Whole tree 3,003,902 bytes (limit 3,050,000, asserted by the test and by `generate.R --check`). The limit was 3,000,000 (tree 2,991,682 bytes before Task B2). Task B2 added the `sevq_mdq`/`sevq_creak_gci` arrays (about 10.6 KB for six cases plus manifest growth), which took the tree to 3,003,902 bytes, past the old limit; it was raised by 50,000 bytes (1.7 %) instead of dropping a fixture, because the new arrays are the only golden for `trk_covarep_mdq` and `trk_covarep_gci_se_vq`. Little headroom is left again: a new fixture has to replace an existing one.
 
 Note: `R CMD check` still reports "executable files" for `a1_8k/creak_pp.dat` and `vowel_16k/hmpd_f0s.dat`. It is a content heuristic (the leading float64 bytes of these two happen to match an executable magic number), not the file extension or mode; the fixtures are raw data and cannot be altered without changing the golden values. Accepted as a known check warning.

@@ -13,6 +13,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": false,
     "md5": "c2afca3ef1496fa052874caa54f0b2bb"
   },
@@ -30,6 +32,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": false,
+    "sevq_creak": false,
     "synth": false,
     "md5": "16f25a8896ccee87dbed9229743026d5"
   },
@@ -47,6 +51,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": false,
+    "sevq_creak": false,
     "synth": false,
     "md5": "51b26136fdc87139aba3e9b6e5776b9f"
   },
@@ -64,6 +70,8 @@
     "env_te": false,
     "hmpd": false,
     "light": false,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": true,
     "md5": "8facb6c620921a86a4b31b0fbb489bda"
   },
@@ -81,6 +89,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": true,
     "md5": "42a2d871e85be77f75ff68ee17c220ee"
   },
@@ -98,6 +108,8 @@
     "env_te": true,
     "hmpd": true,
     "light": false,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": true,
     "md5": "58352ae61d69ae506133f13309958986"
   },
@@ -115,6 +127,8 @@
     "env_te": false,
     "hmpd": false,
     "light": false,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": true,
     "md5": "df09a3d8d94e98e26664421fac7cd9bd"
   },
@@ -132,6 +146,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": true,
+    "sevq_creak": false,
     "synth": true,
     "md5": "b6104e140a626d1bcbc438e0d9c1d063"
   },
@@ -149,6 +165,8 @@
     "env_te": false,
     "hmpd": false,
     "light": true,
+    "sevq": true,
+    "sevq_creak": true,
     "synth": true,
     "md5": "a5c5134814fd61675eb0fba981e6cdbd"
   }

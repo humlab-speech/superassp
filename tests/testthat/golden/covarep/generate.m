@@ -22,6 +22,7 @@ R = struct(); S = struct(); P = struct();
 wavfile = fullfile(golden_dir, '..', '..', '..', '..', c.file);
 [x, fs] = audioread(wavfile, [c.first c.last]);
 x = x(:, 1);
+x_raw = x;   % before the polarity multiplication (SE-VQ / MDQ run on the unflipped signal, as MATLAB VAT does)
 N = numel(x);
 % fingerprint of the decoded input, so R can check its loader against audioread
 R.input_check = [N; sum(x); sum(x.^2); x(1); x(end)];
@@ -189,6 +190,41 @@ try
 catch e, S.hmpd = e.message; end
 end
 fprintf('hmpd %.1fs\n', toc(t0));
+
+% 10. SE-VQ GCIs and MDQ, as MATLAB VAT composes them (trk_covarep_gci_se_vq / trk_covarep_mdq):
+% no polarity flip; F0mean = median of the voiced SRH F0s of the unflipped signal; GCI = se_vq(x, fs, F0mean);
+% LP residual lpcresidual(x, round(.025 fs), round(.005 fs), round(fs/1000)+2) as inside se_vq; MDQ per GCI.
+% Stored: sevq_mdq (M x 2: GCI time [s, zero-based], mdq). The GCI times are its first column (no separate array).
+% F0mean and the GCI count go to params. Cases with sevq_creak also run se_vq with the creak decisions
+% of detect_creaky_voice held over each 10 ms frame (sevq_creak_gci); the other cases skip the step (size budget).
+if isfield(c, 'sevq') && c.sevq
+    try
+        [f0r, vuvr] = pitch_srh(x_raw, fs, F0min, F0max, hop);
+        vr = f0r > F0min & f0r < F0max & vuvr == 1;
+        F0r = median(f0r(vr));
+        if isnan(F0r), error('no voiced frames: F0mean is NaN'); end
+        P.sevq_F0mean = F0r;
+        gsv = se_vq(x_raw, fs, F0r);
+        resv = lpcresidual(x_raw, round(0.025 * fs), round(0.005 * fs), round(fs / 1000) + 2);
+        R.sevq_mdq = mdq(resv, fs, gsv(:));
+        P.sevq_n_gci = numel(gsv);
+        S.sevq = 'ok';
+        if isfield(c, 'sevq_creak') && c.sevq_creak
+            if ~isfield(R, 'creak_bin'), error('creak_bin missing'); end
+            bnv = R.creak_bin; crv = zeros(N, 1); prev = 0;
+            for kk = 1:size(bnv, 1)
+                s1 = min(round(bnv(kk, 2)), N); crv(prev+1:s1) = bnv(kk, 1); prev = s1;
+            end
+            if prev < N, crv(prev+1:N) = bnv(end, 1); end
+            gcr = se_vq(x_raw, fs, F0r, crv);
+            R.sevq_creak_gci = gcr(:);
+            P.sevq_creak_n_on = sum(crv == 1); P.sevq_creak_n_gci = numel(gcr);
+            S.sevq_creak = 'ok';
+        end
+    catch e, S.sevq = e.message; end
+else
+    S.sevq = 'not run for this case (fixture size budget; see PROVENANCE.md)';
+end
 
 % write
 names = fieldnames(R); shapes = struct();

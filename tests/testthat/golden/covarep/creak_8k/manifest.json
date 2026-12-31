@@ -45,7 +45,11 @@
       "pdm_log": true,
       "pdm_order": 24,
       "f0s": "NULL (SRH inside hmpd_analysis)"
-    }
+    },
+    "sevq_F0mean": 64,
+    "sevq_n_gci": 41,
+    "sevq_creak_n_on": 2000,
+    "sevq_creak_n_gci": 35
   },
   "status": {
     "polarity": "ok",
@@ -59,7 +63,9 @@
     "vad": "ok",
     "cgdzp": "ok",
     "mcep": "ok",
-    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
+    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)",
+    "sevq": "ok",
+    "sevq_creak": "ok"
   },
   "arrays": {
     "input_check": {
@@ -247,6 +253,18 @@
       "dtype": "float64-le",
       "shape": [61, 1],
       "md5": "d3bd05d3b2b4d3a2bd3a2f4078ce969a"
+    },
+    "sevq_mdq": {
+      "file": "sevq_mdq.dat",
+      "dtype": "float64-le",
+      "shape": [41, 2],
+      "md5": "a0e8a92222fcddbb7c5eb25414e4a9c6"
+    },
+    "sevq_creak_gci": {
+      "file": "sevq_creak_gci.dat",
+      "dtype": "float64-le",
+      "shape": [35, 1],
+      "md5": "e435b99f99ecfaaa026bc9e7942a3500"
     }
   }
 }

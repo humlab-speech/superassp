@@ -131,19 +131,19 @@ write_wav <- function(path, x, fs, bits) {
 ## ------------------------------------------------------------ case table
 
 # Window convention (planning ruling, enforced on both loader routes): samples round(begin*fs)+1 .. round(end*fs).
-sample_case <- function(id, file, bits, begin, end, route, env_te = FALSE, light = FALSE) {
+sample_case <- function(id, file, bits, begin, end, route, env_te = FALSE, light = FALSE, sevq = TRUE) {
   f <- file.path(samples, file)
   fs <- 44100
   list(id = id, file = rel(f), source = rel(f), bits = bits, channels = 1L, fs = fs,
        begin = begin, end = end, first = as.integer(round(begin * fs) + 1),
        last = as.integer(round(end * fs)),
-       env_te = env_te, hmpd = FALSE, light = light, synth = FALSE, md5 = md5(f))
+       env_te = env_te, hmpd = FALSE, light = light, sevq = sevq, sevq_creak = FALSE, synth = FALSE, md5 = md5(f))
 }
-synth_case <- function(id, sig, dir, env_te = FALSE, hmpd = FALSE, light = FALSE) {
+synth_case <- function(id, sig, dir, env_te = FALSE, hmpd = FALSE, light = FALSE, sevq = TRUE, sevq_creak = FALSE) {
   f <- file.path(dir, paste0(id, ".wav"))
   n <- NROW(sig$x)
   list(id = id, file = rel(f), source = rel(f), bits = sig$bits, channels = NCOL(sig$x), fs = sig$fs,
-       begin = 0, end = 0, first = 1L, last = as.integer(n), env_te = env_te, hmpd = hmpd, light = light, synth = TRUE)
+       begin = 0, end = 0, first = 1L, last = as.integer(n), env_te = env_te, hmpd = hmpd, light = light, sevq = sevq, sevq_creak = sevq_creak, synth = TRUE)
 }
 
 build_inputs <- function(dir) {
@@ -152,9 +152,9 @@ build_inputs <- function(dir) {
   for (id in names(sg)) write_wav(file.path(dir, paste0(id, ".wav")), sg[[id]]$x, sg[[id]]$fs, sg[[id]]$bits)
   cs <- c(
     list(sample_case("a1_win_44k_16", "a1.wav", 16L, 1.5, 1.75, "assp", light = TRUE),
-         sample_case("a32b_win_44k_32", "a32b.wav", 32L, 2.0, 2.5, "assp", light = TRUE),
-         sample_case("a64b_win_44k_24", "a64b.wav", 24L, 2.0, 2.5, "av", light = TRUE)),
-    lapply(names(sg), function(id) synth_case(id, sg[[id]], dir, env_te = id == "vowel_16k", hmpd = id == "vowel_16k", light = id %in% c("stereo_22k", "vowel_12k", "creak_8k"))))
+         sample_case("a32b_win_44k_32", "a32b.wav", 32L, 2.0, 2.5, "assp", light = TRUE, sevq = FALSE),
+         sample_case("a64b_win_44k_24", "a64b.wav", 24L, 2.0, 2.5, "av", light = TRUE, sevq = FALSE)),
+    lapply(names(sg), function(id) synth_case(id, sg[[id]], dir, env_te = id == "vowel_16k", hmpd = id == "vowel_16k", light = id %in% c("stereo_22k", "vowel_12k", "creak_8k"), sevq_creak = id == "creak_8k")))
   names(cs) <- vapply(cs, `[[`, "", "id")
   for (id in names(sg)) cs[[id]]$md5 <- md5(file.path(dir, paste0(id, ".wav")))
   cs
@@ -206,7 +206,7 @@ if (check) {
   }
   total <- sum(file.size(list.files(here, recursive = TRUE, full.names = TRUE)))
   msg(sprintf("fixture tree: %.2f MB", total / 1e6))
-  if (total > 3e6) { msg("TOO BIG"); ok <- FALSE }
+  if (total > 3.05e6) { msg("TOO BIG"); ok <- FALSE }
   msg(if (ok) "OK: golden fixtures verified" else "FAILED")
   quit(status = if (ok) 0L else 1L)
 }

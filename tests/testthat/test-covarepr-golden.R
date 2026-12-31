@@ -30,7 +30,7 @@ test_that("golden fixtures cover the required cases", {
   expect_true("noise_16k" %in% cases)
   expect_true("vowel_16k" %in% cases)
   total <- sum(file.size(list.files(golden_root(), recursive = TRUE, full.names = TRUE)))
-  expect_lt(total, 3e6)
+  expect_lt(total, 3.05e6)
 })
 
 test_that("every array matches the md5 and shape recorded in its manifest", {

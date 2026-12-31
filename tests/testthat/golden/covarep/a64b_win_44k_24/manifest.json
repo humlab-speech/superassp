@@ -59,7 +59,8 @@
     "vad": "ok",
     "cgdzp": "ok",
     "mcep": "ok",
-    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)"
+    "hmpd": "not run for this case (fixture size budget; see PROVENANCE.md)",
+    "sevq": "not run for this case (fixture size budget; see PROVENANCE.md)"
   },
   "arrays": {
     "input_check": {

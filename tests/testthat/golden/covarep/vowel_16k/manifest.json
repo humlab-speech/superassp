@@ -59,7 +59,9 @@
       "pdm_log": true,
       "pdm_order": 24,
       "f0s": "NULL (SRH inside hmpd_analysis)"
-    }
+    },
+    "sevq_F0mean": 120,
+    "sevq_n_gci": 120
   },
   "status": {
     "polarity": "ok",
@@ -74,7 +76,8 @@
     "cgdzp": "ok",
     "env_te": "ok",
     "mcep": "ok",
-    "hmpd": "ok"
+    "hmpd": "ok",
+    "sevq": "ok"
   },
   "arrays": {
     "input_check": {
@@ -346,6 +349,12 @@
       "dtype": "float64-le",
       "shape": [0, 1],
       "md5": "d41d8cd98f00b204e9800998ecf8427e"
+    },
+    "sevq_mdq": {
+      "file": "sevq_mdq.dat",
+      "dtype": "float64-le",
+      "shape": [120, 2],
+      "md5": "398f4bbee9326db301674b93f42bea86"
     }
   }
 }
