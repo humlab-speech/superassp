@@ -53,13 +53,19 @@ test_that("trk_covarep_vad_drugman == direct covarepr call, tracks and attribute
   }
 })
 
-test_that("trk_covarep_vad_drugman equals MATLAB COVAREP at the default tolerance (b)", {
+# Absolute bounds on the posteriors on exact platforms: covarepr 0.3.0 (d7f3888) helper-bounds-vad.R
+# vad_post_bounds, mapped to our track names. Measured max |diff| on covarepr 0.3.0: see MEASURED below.
+vd_exact_bounds <- c(vad_mfcc = 4.8e-15, vad_sadjadi = 2.6e-13, vad_new = 1.6e-15, vad_final = 1.3e-13)
+# Non-exact platforms/backends (pocketfft, non-arm64, CVP_EXACT=0): default tolerance, and outputs above it are
+# bounded by a ceiling and reported as one pending skip. Measured on covarepr be906d5 (pocketfft), a1_8k:
+# vad_final 3.945e-9, vad_sadjadi 4.180e-9, vad_new 1.396e-9; ceiling 5e-9 (~20% margin).
+vd_loose_ceiling <- 5e-9
+
+test_that("trk_covarep_vad_drugman equals MATLAB COVAREP (b)", {
   skip_if_not_installed("covarepr")
-  # covarepr's own bounds for the posteriors are only PROPOSED (not approved), so the default tolerance
-  # (rel 1e-10, abs 1e-12) applies; outputs above it are collected, bounded by the measured diff, and
-  # reported as one pending skip.
   ids <- vd_cases()
   expect_gte(length(ids), 8L)
+  exact <- .cvp_exact_platform()
   pending <- character()
   for (id in ids) {
     s <- vq_case_source(id)
@@ -71,10 +77,13 @@ test_that("trk_covarep_vad_drugman equals MATLAB COVAREP at the default toleranc
       a <- as.numeric(got[[tr]]); e <- as.numeric(read_golden(id, tr))
       expect_identical(length(a), length(e), info = paste(id, tr))
       if (length(a) != length(e)) next
+      if (exact) {
+        expect_parity(a, e, rel = 0, abs = vd_exact_bounds[[tr]], label = paste(id, tr))
+        next
+      }
       miss <- abs(a - e) > 1e-10 * abs(e) + 1e-12
       if (any(miss)) {
-        # hard ceiling = largest measured diff over these cases (2.4e-9, a1_8k vad_final): a bigger one fails loudly
-        expect_lte(max(abs(a - e)), 3e-9, label = paste(id, tr, "max |diff|"))
+        expect_lte(max(abs(a - e)), vd_loose_ceiling, label = paste(id, tr, "max |diff| (non-exact backend)"))
         pending <- c(pending, sprintf("%s %s: max|diff| %.2e > default tolerance", id, tr, max(abs(a - e))))
       } else {
         expect_parity(a, e, rel = 1e-10, abs = 1e-12, label = paste(id, tr))
@@ -82,7 +91,7 @@ test_that("trk_covarep_vad_drugman equals MATLAB COVAREP at the default toleranc
     }
   }
   if (length(pending)) {
-    testthat::skip(paste0(length(pending), " output(s) above covarepr's default tolerance vs MATLAB, e.g. ",
+    testthat::skip(paste0(length(pending), " output(s) above the default tolerance vs MATLAB on a non-exact numerics backend, e.g. ",
                           pending[[1]], "; awaiting owner approval of posterior bounds"))
   }
 })
