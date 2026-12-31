@@ -21,13 +21,14 @@ frames instead of 26 on the stereo 22 kHz case. The exceptions are creak (see be
 only when MATLAB's random draws are replayed; with an ordinary seed the
 phase-distortion mean differs by 0.012 rad). `trk_covarep_env_te()` now runs
 COVAREP's own MCEP chain and matches the MATLAB golden to 3.6e-15 (covarepr
-0.3.0, FFTW) on all nine cases. Several functions are slower, measured on one
-machine and noisy (the new-code timings ran while another process loaded the
-machine, so only the large ratios, HMPD, `lst_covarep_vq` and IAIF,
-are robust): IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
-the old run time, while polarity, GCI, peak slope, CGDZP, SRH and VQ-GCI are
-faster (0.15-0.76x). `trk_hmpd()` takes about 500 s on 4 s of audio (old
-code 0.87 s).
+0.3.0, FFTW) on all nine cases. Timings are from planning/2026-12-30-covarepr-delta-v2.md:
+4 s file, one machine, covarepr 0.3.0 with its default 2 threads, superassp from an
+-O2 install; the old-code times are the v1 measurements (not re-run), so ratios are
+indicative only. IAIF (about 2.7x), `lst_covarep_vq` (about 4.5x) and creak
+(about 1.2x) are slower than the old code; VAD is about equal; polarity, GCI, peak
+slope, CGDZP, SRH and VQ-GCI are faster (0.04-0.8x). `trk_hmpd()` takes about
+340 s on 4 s of audio (two runs, 337 s and 342 s; old code 0.87 s), `trk_covarep_env_te()`
+about 0.7 s, `trk_covarep_mdq()` about 0.5 s and `trk_covarep_gci_se_vq()` about 0.3 s.
 
 ## Breaking changes
 
@@ -113,8 +114,8 @@ code 0.87 s).
   frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
   Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
   with covarepr 0.3.0 / FFTW, 9.7e-14 with pocketfft builds) and it runs in
-  about 1 s on 4 s of audio (the substitute took 19 s; measured on one
-  machine, not yet re-measured).
+  about 0.7 s on 4 s of audio (the substitute took 19 s; measured on one
+  machine, covarepr 0.3.0, 2 threads).
 
 * `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
   and `startTime` includes the first frame centre.

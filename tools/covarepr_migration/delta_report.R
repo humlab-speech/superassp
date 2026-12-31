@@ -153,6 +153,15 @@ if (stage %in% c("old", "new")) {
       r$cgdzp <- call("trk_formant_cgdzp", cw)
     }
     if (id == LONG) r$vad <- call("trk_covarep_vad_drugman", cw)
+    # v2: env_te (MCEP chain), mdq, gci_se_vq run on the ORIGINAL window (they apply polarity themselves)
+    if (stage == "new" && id != LONG) {
+      sc <- info[[id]]$src
+      r$env_te_full <- call("trk_covarep_env_te", sc$file, begin = sc$begin, end = sc$end)
+      if (id %in% c("a1_8k", "a1_win_44k_16", "creak_8k", "stereo_22k", "vowel_12k", "vowel_16k")) {
+        r$mdq <- call("trk_covarep_mdq", sc$file, begin = sc$begin, end = sc$end)
+        r$gci_sevq <- call("trk_covarep_gci_se_vq", sc$file, begin = sc$begin, end = sc$end)
+      }
+    }
     r$creak <- call("trk_covarep_creak", cw)
     if (stage == "new") r$creak_noseg <- call("trk_covarep_creak", cw, segment = FALSE)
     if (id == "vowel_16k") {
@@ -174,7 +183,7 @@ if (stage %in% c("old", "new")) {
 
 # ---------- stage: timing ----------
 if (stage == "timing") {
-  for (tag in c("old", "new")) {
+  for (tag in strsplit(Sys.getenv("TAGS", "old,new"), ",")[[1]]) {  # v2: TAGS=new times only the new library
     lib <- if (tag == "old") lib_old else lib_new
     if (file.exists(file.path(out, paste0("timing_", tag, ".rds"))) && !nzchar(Sys.getenv("RETIME"))) next  # RETIME=1 forces
     f <- file.path(out, paste0("timing_", tag, ".R"))
@@ -183,19 +192,20 @@ if (stage == "timing") {
       sprintf(".libPaths(c('%s', .libPaths())); suppressMessages(library(superassp, lib.loc = '%s'))", lib, lib),
       sprintf("wav <- '%s'", sample_a1),
       "fns <- c('lst_polarity','trk_pitch_srh','lst_covarep_gci_sedreams','trk_covarep_iaif','lst_covarep_vq','trk_covarep_vq_gci',",
-      "         'trk_peakslope','trk_covarep_creak','trk_covarep_vad_drugman','trk_formant_cgdzp','trk_hmpd','trk_covarep_env_te')",
+      "         'trk_peakslope','trk_covarep_creak','trk_covarep_vad_drugman','trk_formant_cgdzp','trk_hmpd','trk_covarep_env_te','trk_covarep_mdq','trk_covarep_gci_se_vq')",
       "rows <- lapply(fns, function(n) {",
       "  f <- getExportedValue('superassp', n); a <- list(wav, verbose = FALSE)",
       "  if ('toFile' %in% names(formals(f))) a$toFile <- FALSE",
       "  if ('parallel' %in% names(formals(f))) a$parallel <- FALSE",
       "  run <- function() suppressWarnings(do.call(f, a))",
-      "  k <- if (n == 'trk_hmpd') 1L else 7L  # new HMPD takes minutes per 4 s file: one timed run, no separate warm-up",
-      "  if (k > 1L) run()  # warm-up (model loads, once-per-session warnings)",
+      "  t0 <- system.time(run())[['elapsed']]  # warm-up (model loads, once-per-session warnings)",
+      "  k <- if (t0 < 20) 7L else if (t0 < 200) 3L else 1L  # v2: >= 3 timed runs unless one call takes minutes",
       "  t <- vapply(seq_len(k), function(i) system.time(run())[['elapsed']], 0)",
       "  b <- if (k > 1L) tryCatch(bench::mark(run(), iterations = k, check = FALSE, memory = FALSE), error = function(e) NULL)",
-      "  data.frame(fn = n, median_s = if (is.null(b)) median(t) else as.numeric(b$median), min_s = if (is.null(b)) min(t) else as.numeric(b$min),",
+      "  data.frame(fn = n, warmup_s = t0, median_s = if (is.null(b)) median(t) else as.numeric(b$median), min_s = if (is.null(b)) min(t) else as.numeric(b$min),",
       "             systime_median_s = median(t), iterations = k, timer = if (is.null(b)) 'system.time' else 'bench::mark')",
       "})",
+      "cat('covarepr.threads option:', format(getOption('covarepr.threads')), '(NULL = package default)\\n'); print(sessionInfo()$R.version$version.string)",
       sprintf("saveRDS(do.call(rbind, rows), '%s')", file.path(out, paste0("timing_", tag, ".rds")))), f)
     st <- system2("Rscript", shQuote(f)); cat("timing", tag, "exit", st, "\n")
   }
@@ -205,7 +215,8 @@ if (stage == "timing") {
 # ---------- stage: metrics ----------
 stopifnot(stage == "metrics")
 use_lib(lib_new)  # only for internal helpers (.vqg_interpolate_gci_values); old results come from RDS
-old <- readRDS(file.path(out, "res_old.rds")); new <- readRDS(file.path(out, "res_new.rds"))
+old <- if (file.exists(file.path(out, "res_old.rds"))) readRDS(file.path(out, "res_old.rds")) else list(version = NA, res = list())  # v2: old results not re-run (unchanged, see v1 report)
+new <- readRDS(file.path(out, "res_new.rds"))
 info <- readRDS(file.path(out, "cases_info.rds"))
 ok <- function(r) !is.null(r) && !inherits(r$value, "run_error") && !is.null(r$value)
 err_of <- function(r) if (is.null(r)) "not run" else if (inherits(r$value, "run_error")) r$value$error else if (is.null(r$value)) "NULL result" else ""
@@ -373,8 +384,24 @@ hm <- function(o, ver, nm) {
       pdd_all_finite = all(is.finite(o$pdd)))
 }
 hm(old$res[[id]]$hmpd, "old", "hmpd"); hm(new$res[[id]]$hmpd, "new", "hmpd (seed 1)"); hm(new$res[[id]]$hmpd_replay, "new", "hmpd (MATLAB draws replayed)")
-add("env_te", id, "old", status = "no MATLAB-comparable representation: MATLAB golden is the cvp_env_te-level spectrum on fixed frames; old wrapper has no COVAREP counterpart (SPIKE_NOTES item 7)")
-add("env_te", id, "new", status = "not comparable end-to-end (MATLAB MCEP chain needs sin_analysis/hspec2spec, not exported by covarepr); cvp_env_te core is tested in test-env-te.R")
+# v2: end-to-end MATLAB comparisons for env_te (mcep golden), mdq and gci_se_vq (sevq_mdq golden)
+for (id in case_ids) {
+  r <- new$res[[id]]$env_te_full; e <- gold(id, "mcep")
+  if (ok(r) && !is.null(e)) { g <- unclass(r$value)$mcep
+    add("env_te", id, "new", n_c = nrow(g), n_ref = nrow(e), max_abs = if (identical(dim(g), dim(e))) max(abs(g - e)) else NA_real_)
+  } else add("env_te", id, "new", status = if (is.null(e)) "no golden" else err_of(r))
+  e <- gold(id, "sevq_mdq")
+  if (!is.null(new$res[[id]]$mdq) || !is.null(new$res[[id]]$gci_sevq)) {
+    fs <- info[[id]]$fs; rg <- new$res[[id]]$gci_sevq; rm_ <- new$res[[id]]$mdq
+    if (ok(rg) && !is.null(e)) { gs <- attr(rg$value, "gci_sample"); eg <- as.integer(round(e[, 1] * fs) + 1)
+      add("gci_se_vq", id, "new", n_c = length(gs), n_ref = length(eg), identical_gci = identical(as.integer(gs), eg))
+    } else add("gci_se_vq", id, "new", status = if (is.null(e)) "no golden" else err_of(rg))
+    if (ok(rm_) && !is.null(e)) { nfr <- length(rm_$value$mdq)
+      ref <- stats::approx(e[, 1], e[, 2], xout = seq(0, by = 0.01, length.out = nfr), rule = 2)$y
+      add("mdq", id, "new", n_c = nfr, n_ref = nrow(e), max_abs = max(abs(as.numeric(rm_$value$mdq[, 1]) - ref)))
+    } else add("mdq", id, "new", status = if (is.null(e)) "no golden" else err_of(rm_))
+  }
+}
 
 saveRDS(list(rows = rows, versions = c(old = old$version, new = new$version)), file.path(out, "metrics.rds"))
 
@@ -414,8 +441,11 @@ H("creak segment = FALSE (new; one call on the whole signal, >= 10000 samples on
 H("VAD (mean abs probability error vs MATLAB, per track)"); md <- c(md, tab("vad", c("n_c", "n_ref", "mae_final", "mae_mfcc", "mae_sadjadi", "mae_new")))
 H("VAD on a 4 s file: old vs new (new == MATLAB on the short cases; proxy, no long MATLAB VAD golden)"); md <- c(md, tab("vad_long_proxy", c("n_c", "n_ref", "mae_final", "mae_mfcc", "mae_sadjadi", "mae_new")))
 H("formant CGDZP (abs Hz error vs MATLAB over matched frames x 5 formants)"); md <- c(md, tab("cgdzp", c("n_c", "n_ref", "med_abs_hz", "p90_abs_hz", "exact_pct")))
-H("HMPD / env_te (vowel_16k)")
-for (fn in c("hmpd", "hmpd (seed 1)", "hmpd (MATLAB draws replayed)", "env_te")) {
+H("env_te (MCEP chain; max |R - MATLAB mcep golden|, all nine cases)"); md <- c(md, tab("env_te", c("n_c", "n_ref", "max_abs")))
+H("gci_se_vq (GCI sample indices identical to MATLAB se_vq)"); md <- c(md, tab("gci_se_vq", c("n_c", "n_ref", "identical_gci")))
+H("mdq (100 Hz track vs approx() of the MATLAB per-GCI MDQ; max abs; a1_win_44k_16 has the known upstream lpcresidual deviation)"); md <- c(md, tab("mdq", c("n_c", "n_ref", "max_abs")))
+H("HMPD (vowel_16k)")
+for (fn in c("hmpd", "hmpd (seed 1)", "hmpd (MATLAB draws replayed)")) {
   for (r in sel(fn)) md <- c(md, paste0("- ", fn, " ", r$ver, ": ", if (!is.null(r$status)) r$status else
     paste(names(r)[-(1:3)], vapply(r[-(1:3)], function(x) if (is.logical(x)) as.character(x) else f3(x), ""), sep = "=", collapse = ", ")))
 }
@@ -428,6 +458,11 @@ if (!is.null(fld)) {
 }
 tm <- function(tag) { f <- file.path(out, paste0("timing_", tag, ".rds")); if (file.exists(f)) readRDS(f) }
 to <- tm("old"); tn <- tm("new")
+if (is.null(to) && !is.null(tn)) {
+  H("timing v2 (4 s a1.wav, 44.1 kHz, covarepr 0.3.0, parallel = FALSE; superassp C++ from the installed -O2 copy; median seconds)")
+  md <- c(md, "| function | warm-up s | median s | min s | timed runs | timer |", "|---|---|---|---|---|---|",
+          sprintf("| %s | %s | %s | %s | %s | %s |", tn$fn, f3(tn$warmup_s), f3(tn$median_s), f3(tn$min_s), tn$iterations, tn$timer))
+}
 if (!is.null(to) && !is.null(tn)) {
   H("timing (4 s a1.wav, 44.1 kHz, single thread, installed -O2; median seconds; 7 timed runs after 1 warm-up, except trk_hmpd: one timed run for both old and new)")
   m <- merge(to[, c("fn", "median_s")], tn[, c("fn", "median_s", "timer")], by = "fn", suffixes = c("_old", "_new"))
