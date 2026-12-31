@@ -19,7 +19,7 @@ Gate for B3 (deleting VAT code). Nothing is removed in this task.
 | `trk_gci_vat` | `cvp_se_vq` (+ `cvp_lpcresidual`) | DELETE-after-B2 (needs `trk_covarep_gci_se_vq`) | covarepr reproduces MATLAB-VAT GCI exactly (430/430 after a 1-sample index shift); the port has 467 GCIs, 89% hit. Loses `var_f0`, `use_creak`, the `residual` track (recoverable via `cvp_lpcresidual`), MBS and `F0max`. Covarepr fixed-F0 is closer to `GCI_varF0` than the port's var-F0 (95.1% vs 78.6% hit within 0.5 ms). The exactness rests on one file and one F0mean (121 Hz). |
 | `trk_iaif_vat` | `cvp_iaif_gci` | KEEP | Port cor 0.994 to MATLAB-VAT g_iaif, covarepr 0.83-0.86; different algorithm (COVAREP windowed overlap-add vs VAT GCI-synchronous LPC), not a covarepr quirk. |
 | `lst_vq_vat` | `cvp_get_vq_params` after `cvp_iaif_gci` | KEEP | End-to-end NAQ/QOQ/H1H2 are further from MATLAB-VAT (cor 0.90/0.84/0.91 vs 0.996/0.971/0.991); the gap is the IAIF, not the VQ formulas. |
-| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 median error vs 1.7e-11 for the port; both cor 1.0. See parity note below. |
+| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 vs 2.2e-11 for the port (largest per-case median error against the 9 COVAREP goldens, section B); both cor 1.0. See parity note below. |
 | `trk_mdq_vat` | `cvp_mdq` (+ composition below) | DELETE-after-B2 (needs `trk_covarep_mdq`) | covarepr is exact (0 error) on MATLAB-VAT mdq with zero-based GCI times; composed from the signal alone also 0 error. |
 
 Evidence limits: the MATLAB-VAT evidence is a single file (a1), a single rate (16 kHz); `creak_dec` is all zero, HRF is identically 1 and there is no PSP in the golden. Deleting a VAT function drops VAT behaviour that was never validated beyond these.
@@ -100,7 +100,8 @@ Golden `g_iaif` is the glottal-flow derivative (the existing tests feed it to th
 
 ### Peak slope (`trk_peakslope_vat` / `cvp_peakslope`)
 
-400 frames both; port cor 1.0000, median 1.7e-11, max 3.1e-9; covarepr cor 1.0000, median 5.6e-17, max 3.3e-16.
+Section A (one signal, `a1_16k`, 400 frames, against the MATLAB-VAT golden): port cor 1.0000, median error 1.7e-11, max 3.1e-9; covarepr cor 1.0000, median error 5.6e-17, max 3.3e-16.
+Section B (nine COVAREP golden cases, largest of the per-case median errors): port 2.2e-11, covarepr 1.7e-16 (the figure quoted in the table above and in NEWS).
 
 ### MDQ (`trk_mdq_vat` / `cvp_mdq`)
 
@@ -143,7 +144,7 @@ Caveats for B: the port's IAIF is called with the golden `p_vt`, but its glottal
 | `trk_gci_vat` | `cvp_se_vq` (+ `cvp_lpcresidual`) | DELETE-after-B2 (needs `trk_covarep_gci_se_vq`) | covarepr reproduces MATLAB-VAT GCI exactly (430/430 after a 1-sample index shift); the port has 467 GCIs, 89% hit. Loses `var_f0`, `use_creak`, the `residual` track (recoverable via `cvp_lpcresidual`), MBS and `F0max`. Covarepr fixed-F0 is closer to `GCI_varF0` than the port's var-F0 (95.1% vs 78.6% hit within 0.5 ms). The exactness rests on one file and one F0mean (121 Hz). |
 | `trk_iaif_vat` | the VAT IAIF itself (704-tap FIR high-pass, GCI-synchronous LPC at orders p, 1, 4). `cvp_iaif_gci` is a different method. No `p` equivalence beyond `p_vt`. |
 | `lst_vq_vat` | the VAT IAIF as above; HRF has a different definition (VAT golden HRF is degenerate); covarepr also gives PSP. |
-| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 median error vs 1.7e-11 for the port; both cor 1.0. See parity note below. |
+| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 vs 2.2e-11 for the port (largest per-case median error against the 9 COVAREP goldens, section B); both cor 1.0. See parity note below. |
 | `trk_mdq_vat` | `cvp_mdq` (+ composition below) | DELETE-after-B2 (needs `trk_covarep_mdq`) | covarepr is exact (0 error) on MATLAB-VAT mdq with zero-based GCI times; composed from the signal alone also 0 error. |
 
 ## Peakslope wrapper parity (for the NEWS old-to-new row)

@@ -69,3 +69,14 @@ tree drifted from the recorded revision:
 ```sh
 git ls-files src/SPTK | wc -l   # 735
 ```
+
+## Not vendored: COVAREP (covarepr)
+
+COVAREP is **not** bundled or vendored. Earlier versions carried a C++ port under `src/`; it was removed in 3.4.0.
+The algorithms now come from the separate `covarepr` package (https://github.com/humlab-speech/covarepr, listed in
+`Suggests` and `Remotes`; the reference is MATLAB COVAREP, pinned `5a2be5d` in the golden manifests). superassp ships
+only thin wrappers (`R/ssff_cpp_covarep_*.R`, `R/ssff_cpp_srh.R`, `R/list_cpp_covarep_gci.R`, `R/list_r_polarity.R`,
+shared code in `R/covarepr_helpers.R`) that abort with an install hint when covarepr is missing. There is no
+revision to pin in this repository: tested covarepr versions are recorded per fixture in
+`tests/testthat/golden/covarep/*/manifest.json` (`covarepr` commit) and `PROVENANCE.md`. The in-tree Voice Analysis
+Toolkit code (`R/vat_internal_*.R`, `src/vat_*.cpp`) is superassp's own, not vendored.

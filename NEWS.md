@@ -23,7 +23,7 @@ phase-distortion mean differs by 0.012 rad). `trk_covarep_env_te()` now runs
 COVAREP's own MCEP chain and matches the MATLAB golden to 3.6e-15 (covarepr
 0.3.0, FFTW) on all nine cases. Several functions are slower, measured on one
 machine and noisy (the new-code timings ran while another process loaded the
-machine, so only the large ratios, HMPD, env_te, `lst_covarep_vq` and IAIF,
+machine, so only the large ratios, HMPD, `lst_covarep_vq` and IAIF,
 are robust): IAIF 2.4x, `lst_covarep_vq` 5.5x, creak 2.2x and VAD 1.5x
 the old run time, while polarity, GCI, peak slope, CGDZP, SRH and VQ-GCI are
 faster (0.15-0.76x). `trk_hmpd()` takes about 500 s on 4 s of audio (old
@@ -113,7 +113,8 @@ code 0.87 s).
   frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
   Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
   with covarepr 0.3.0 / FFTW, 9.7e-14 with pocketfft builds) and it runs in
-  about 1 s on 4 s of audio (the substitute took 19 s).
+  about 1 s on 4 s of audio (the substitute took 19 s; measured on one
+  machine, not yet re-measured).
 
 * `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
   and `startTime` includes the first frame centre.
@@ -163,7 +164,7 @@ code 0.87 s).
 
   | Removed | Use | Notes |
   |---|---|---|
-  | `trk_peakslope_vat()` | `trk_peakslope()` | Median error against MATLAB 1.7e-16 (was 1.7e-11). Track `peak_slope` is now `peakslope`; `startTime` is `beginTime` plus the first frame time (0.02 s). Same 400 frames; `explicitExt` default is `psl`. |
+  | `trk_peakslope_vat()` | `trk_peakslope()` | Largest per-case median error against the nine MATLAB COVAREP goldens 1.7e-16 (the port: 2.2e-11). Track `peak_slope` is now `peakslope`; `startTime` is `beginTime` plus the first frame time (0.02 s). Same 400 frames; `explicitExt` default is `psl`. |
   | `trk_gci_vat()` | `trk_covarep_gci_se_vq()` | 430 of 430 GCIs match MATLAB (port: 467, 89 % within 0.5 ms). Not offered: `var_f0`, `f0_min`/`f0_max` (fixed 20-500 Hz), the `residual` track (`covarepr::cvp_lpcresidual()`), the mean-based signal. Creak: `use_creak` runs covarepr's detector, not the port's. |
   | `trk_mdq_vat()` | `trk_covarep_mdq()` | Exact (0 error) against MATLAB MDQ. |
 

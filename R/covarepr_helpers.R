@@ -1,5 +1,10 @@
 # Internal plumbing for the covarepr-backed wrappers.
-# covarepr is a Suggests-only dependency (GitHub: humlab-speech/covarepr).
+# covarepr (GitHub: humlab-speech/covarepr) holds the COVAREP algorithms; superassp holds thin
+# wrappers (audio loading, windowing, polarity/GCI plumbing, SSFF/JSTF output). It is a
+# Suggests-only dependency: every wrapper calls `.require_covarepr()` first (via `.cvp_call()` or
+# directly) and aborts with an install hint when it is absent. Wrapper tests are gated on
+# `skip_if_not_installed("covarepr")`; the tight MATLAB parity bounds additionally on
+# `.cvp_exact_platform()` (tests/testthat/helper-covarepr-exact.R, env var `CVP_EXACT`).
 
 #' Is covarepr installed?
 #' @keywords internal
@@ -273,7 +278,7 @@ covarepr_available <- function() {
   list(vq = vq, g = r$g, gd = r$gd, gci = gci, fs = fs, polarity = pol)
 }
 
-#' Batch driver shared by the single-track covarepr wrappers (`trk_peakslope`, `trk_covarep_creak`, `trk_pitch_srh`, `trk_covarep_iaif`, `trk_covarep_vq_gci`, ...).
+#' Batch driver shared by all the `trk_*` covarepr wrappers (srh, iaif, vq_gci, env_te, mdq, gci_se_vq, peakslope, creak, hmpd, vad_drugman, cgdzp).
 #'
 #' Validates the inputs once, then loops over files: load channel 1 at full
 #' resolution, call `analyse(w, file, begin)` (returns an `AsspDataObj`), write SSFF when
@@ -343,7 +348,7 @@ covarepr_available <- function() {
   if (n_files == 1) results[[1]] else results
 }
 
-#' Creak detection in pieces below covarepr's exact-`filtfilt` limit (D7).
+#' Creak detection in pieces below covarepr's exact-`filtfilt` limit.
 #'
 #' MATLAB's `filtfilt` changes algorithm at 10000 samples; covarepr reproduces
 #' it bit for bit only below that. `x` is cut into non-overlapping pieces of at
@@ -395,7 +400,7 @@ covarepr_available <- function() {
   out
 }
 
-#' Evaluate `expr` with a fixed RNG seed, then restore the caller's RNG state (D8).
+#' Evaluate `expr` with a fixed RNG seed, then restore the caller's RNG state.
 #'
 #' `seed = NULL` leaves the generator alone (`expr` runs unseeded). Otherwise
 #' `set.seed(seed)` is called and, on exit, `.Random.seed` is put back (or removed
