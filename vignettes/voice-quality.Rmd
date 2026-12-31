@@ -19,6 +19,8 @@ have_pladdrr <- requireNamespace("pladdrr", quietly = TRUE)
 # The trk_covarep_*() functions are backed by the Suggests dependency
 # 'covarepr' (install with remotes::install_github("humlab-speech/covarepr")).
 have_covarepr <- requireNamespace("covarepr", quietly = TRUE)
+# Shared by every chunk below, so it must not depend on optional packages.
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
 ```
 
 Voice quality analysis in `superassp` spans three layers: glottal-source
@@ -33,8 +35,6 @@ returning the glottal flow and its derivative (MFDR) at the native audio
 sample rate — the standard input to jitter/shimmer/HNR-style measures.
 
 ```{r, eval = have_audio && have_covarepr}
-wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
 iaif <- trk_covarep_iaif(wav, toFile = FALSE, verbose = FALSE)
 track_names(iaif)
 ```
