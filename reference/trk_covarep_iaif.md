@@ -1,10 +1,11 @@
 # Extract glottal flow waveform using Iterative Adaptive Inverse Filtering (IAIF)
 
-Separates the glottal source from the vocal tract contribution using the
-IAIF algorithm (Alku 1992) . Returns sample-rate glottal flow and its
-derivative (MFDR), which are used for voice quality analysis and
-dysphonia assessment. Prefer this over GFM-IAIF when a sample-domain
-output at the native audio rate is needed.
+Separates the glottal source from the vocal tract contribution using
+IAIF (Alku 1992) . Returns the glottal flow and its derivative at the
+audio sample rate (one value per sample), for voice quality analysis.
+The computation is done by the covarepr package (a port of MATLAB
+COVAREP's `iaif_gci` and `iaif_ola`); it requires covarepr. Audio is
+read at full bit depth, channel 1, and is not resampled.
 
 ## Usage
 
@@ -13,6 +14,7 @@ trk_covarep_iaif(
   listOfFiles,
   beginTime = 0,
   endTime = 0,
+  method = c("gci", "ola"),
   order_vt = NULL,
   order_gl = NULL,
   leaky_coef = 0.99,
@@ -29,14 +31,13 @@ trk_covarep_iaif(
 
 - listOfFiles:
 
-  Character vector of audio file paths. Any format supported by av is
-  accepted; non-native inputs are transcoded automatically.
+  Character vector of input audio file paths.
 
 - beginTime:
 
-  Start time for the extracted portion in seconds. Default: NULL
-  (beginning of signal). Note: uses `beginTime`/`endTime` (seconds)
-  matching DSP function conventions, unlike
+  Start time for the extracted portion in seconds. Default 0 (beginning
+  of signal). Note: uses `beginTime`/`endTime` (seconds) matching DSP
+  function conventions, unlike
   [`read_audio()`](https://humlab-speech.github.io/superassp/reference/read_audio.md)
   which uses `begin`/`end`.
 
@@ -45,29 +46,38 @@ trk_covarep_iaif(
   The end time of the section of the sound files that should be analysed
   (in seconds). Use 0 for end of file.
 
+- method:
+
+  `"gci"` (default): IAIF in a two-period window around each glottal
+  closure instant, as in the COVAREP analysis scripts. `"ola"`: IAIF in
+  fixed 25 ms frames shifted by 5 ms, combined by overlap-add; needs no
+  closure instants.
+
 - order_vt:
 
-  Integer. Vocal tract LPC order. `NULL` (default) sets it automatically
-  to `2 * round(fs/2000) + 4` (typically 12–20).
+  Integer. Vocal tract LPC order. `NULL` (default) uses COVAREP's
+  `2 * round(fs/2000) + 4`.
 
 - order_gl:
 
-  Integer. Glottal source LPC order. `NULL` (default) sets it
-  automatically to `2 * round(fs/4000)` (typically 2–4).
+  Integer. Glottal source LPC order. `NULL` (default) uses COVAREP's
+  `2 * round(fs/4000)`.
 
 - leaky_coef:
 
-  Numeric. Leaky integration coefficient for lip radiation compensation
-  (0 \< leaky_coef \< 1). Default 0.99.
+  Numeric. Coefficient of the leaky integrator (lip radiation), strictly
+  between 0 and 1. Default 0.99.
 
 - hpfilt:
 
-  Logical. Apply high-pass filter before processing. Default `TRUE`.
+  Logical or integer. Number of times the high-pass filter is applied;
+  `TRUE` = 1, `FALSE` = 0. Default `TRUE`.
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return file paths. If
-  `FALSE`, return an `AsspDataObj`. Default `FALSE`.
+  Logical. If `TRUE`, write SSFF output files and return the count
+  written. If `FALSE`, return an `AsspDataObj` (a list for several
+  files). Default `FALSE`.
 
 - explicitExt:
 
@@ -75,41 +85,48 @@ trk_covarep_iaif(
 
 - outputDirectory:
 
-  The directory where the slice file should be stored. If not defiled
-  (NULL), the sparse slice file will placed in the same folder as the
-  media file.
+  The directory where the output file should be stored. If not defined
+  (NULL), the output is placed in the same folder as the media file.
 
 - verbose:
 
-  Logical. Show a progress bar (sequential path) or a progress-aware
-  parallel apply (`pbapply`/`pbmcapply`, if installed).
+  Logical. Show progress messages.
 
 - ...:
 
-  Additional arguments (currently unused).
+  Currently unused.
 
 ## Value
 
-If `toFile = FALSE`: an `AsspDataObj` with tracks:
+If `toFile = FALSE`: an `AsspDataObj` with tracks
 
 - `glottal_flow`:
 
-  REAL64, estimated glottal flow waveform, dimensionless, n_samples × 1.
-  Same length as the input audio.
+  REAL64, glottal flow, n_samples x 1.
 
 - `glottal_derivative`:
 
-  REAL64, glottal flow derivative (MFDR proxy), dimensionless, n_samples
-  × 1.
+  REAL64, derivative of the glottal flow, n_samples x 1.
 
-Frame rate equals the audio sample rate. If `toFile = TRUE`: character
-vector of output file paths.
+The sample rate of the object is the audio sample rate and
+`start_time = beginTime`. For several files a list with one slot per
+file; a file that fails gives a warning and a `NULL` slot. If
+`toFile = TRUE`: the number of files written, invisibly.
 
 ## Details
 
-Default LPC orders follow the original COVAREP/MATLAB implementation.
-`order_gl = 3` is recommended; departing from this may yield unreliable
-source estimates.
+Orders, leaky coefficient and high-pass count default to the values the
+COVAREP scripts pass to `iaif_gci` (`p_vt = 2*round(fs/2000)+4`,
+`p_gl = 2*round(fs/4000)`, `d = 0.99`, `hpfilt = 1`).
+
+Polarity: as in the COVAREP scripts, the signal is multiplied by its
+polarity (decided by RESKEW,
+[`covarepr::cvp_polarity_reskew()`](https://humlab-speech.github.io/covarepr/reference/cvp_polarity_reskew.html))
+before analysis, for both methods; with no decision the polarity is
+taken as 1 with a warning. The `"gci"` method uses the same pipeline as
+[`lst_covarep_gci_sedreams`](https://humlab-speech.github.io/superassp/reference/lst_covarep_gci_sedreams.md)
+(voiced GCIs only). A signal with fewer than two usable GCIs (silence,
+noise) is skipped with a warning.
 
 ## References
 
@@ -126,19 +143,10 @@ for GFM-IAIF (LP-coefficient output)
 
 ``` r
 if (FALSE) { # \dontrun{
-# Single file - extract glottal flow
-glottal <- trk_covarep_iaif("vowel.wav", toFile = FALSE)
-plot(glottal$glottal_flow, type = "l", ylab = "Glottal Flow")
-plot(glottal$glottal_derivative, type = "l", ylab = "Glottal Derivative")
+glottal <- trk_covarep_iaif("vowel.wav")
+plot(glottal$glottal_flow, type = "l", ylab = "Glottal flow")
 
-# Batch processing
-files <- c("a.wav", "e.wav", "i.wav")
-result <- trk_covarep_iaif(files, toFile = TRUE)
-
-# Custom filter orders
-glottal_custom <- trk_covarep_iaif("audio.wav",
-                                   order_vt = 16,
-                                   order_gl = 3,
-                                   toFile = FALSE)
+# Fixed frames, no closure instants
+trk_covarep_iaif("vowel.wav", method = "ola")
 } # }
 ```

@@ -50,7 +50,7 @@ superassp:::superassp_summary()
 #> lst_dysprosody                  dyp                                
 #> lst_eGeMAPS                     egm                     (88 tracks)
 #> lst_emobase                     emb                    (988 tracks)
-#> trk_covarep_env_te              ete                   env_te,env_cc
+#> trk_covarep_env_te              ete                            mcep
 #> trk_pitch_dio                    f0                              f0
 #> trk_pitch_harvest                f0                              f0
 #> trk_pitch_rapt                   f0                              f0
@@ -62,17 +62,17 @@ superassp:::superassp_summary()
 #> trk_formant_formantnet          fnf                           fm,bw
 #> trk_ksvfo                        fo                          fo[Hz]
 #> trk_pitch_ksv                    fo                          fo[Hz]
-#> trk_gci_vat                    gciv             gci_sample,residual
+#> trk_covarep_gci_se_vq           gcv                             gci
 #> lst_GeMAPS                      gem                     (62 tracks)
-#> trk_gfmiaif                     gfm                     (55 tracks)
+#> trk_gfmiaif                     gfm                        av,ag,al
 #> trk_covarep_iaif                glf glottal_flow,glottal_derivative
 #> trk_iaif_vat                    glv glottal_flow,glottal_derivative
-#> trk_hmpd                        hpd                      ae,pdm,pdd
+#> trk_hmpd                        hpd                      (4 tracks)
 #> trk_intensity                   int                       intensity
 #> trk_lar                         lar            RMS[dB],gain[dB],LAR
 #> trk_lpc                         lpc           RMS[dB],gain[dB],LPCi
 #> trk_lps_spectrum                lps                         LPS[dB]
-#> trk_mdq_vat                     mdq                             mdq
+#> trk_covarep_mdq                 mdq                             mdq
 #> trk_mfcc                       mfcc                     (14 tracks)
 #> trk_pitch_ac                    pac                              F0
 #> trk_pitch_cc                    pcc                              F0
@@ -84,10 +84,8 @@ superassp:::superassp_summary()
 #> trk_pitch_shs                   psh                              F0
 #> trk_peakslope                   psl                       peakslope
 #> trk_pitch_spinet                psp                              F0
-#> trk_peakslope_vat               psv                      peak_slope
 #> lst_voice_report                pvr                     (30 tracks)
 #> lst_voice_tremor                pvt                     (18 tracks)
-#> trk_pitch_pyin                  pyp                         F0,prob
 #> trk_rfc                         rfc            RMS[dB],gain[dB],RFC
 #> trk_rms                         rms                         RMS[dB]
 #> trk_pitchmark_reaper            rpm                              pm
@@ -96,7 +94,7 @@ superassp:::superassp_summary()
 #> trk_pitch_snack          snackpitch                      (4 tracks)
 #> trk_cheap_trick                  sp                              sp
 #> trk_spectral_moments            spm                      (4 tracks)
-#> trk_pitch_srh                   srh                          f0,vad
+#> trk_pitch_srh                   srh                      f0,vad,srh
 #> trk_tandem                      tnd              pitch,voicing_prob
 #> trk_formant_tvwlp               tvf                           fm,bw
 #> trk_covarep_vq_gci              vqg                      (5 tracks)

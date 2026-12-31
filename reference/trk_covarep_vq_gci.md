@@ -31,9 +31,13 @@ trk_covarep_vq_gci(
 
 - gci_times:
 
-  Optional numeric vector (or list of vectors for multiple files) of GCI
-  times in seconds. If `NULL` (default), GCIs are computed internally
-  via SEDREAMS.
+  Optional numeric vector (or list of vectors, one per file, `NULL`
+  entries allowed) of GCI times in seconds, `gci / fs` with `gci` a
+  1-based sample index (the first sample is at 1/fs), relative to the
+  start of the analysed window. They must be finite and positive; they
+  are sorted and de-duplicated and at least two are needed. If `NULL`
+  (default), GCIs are computed internally via SEDREAMS (mean F0 from
+  SRH).
 
 - beginTime:
 
@@ -50,8 +54,8 @@ trk_covarep_vq_gci(
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return the paths
-  written invisibly. If `FALSE`, return an `AsspDataObj`. Default
+  Logical. If `TRUE`, write SSFF output files and return the number of
+  files written invisibly. If `FALSE`, return an `AsspDataObj`. Default
   `FALSE`.
 
 - explicitExt:
@@ -75,37 +79,51 @@ If `toFile = FALSE`: an `AsspDataObj` with tracks:
 
 - `naq`:
 
-  FLOAT, Normalized Amplitude Quotient, 0–1, n_frames × 1. Low = creaky,
-  high = breathy (typical range 0.5–0.9).
+  REAL32, Normalized Amplitude Quotient, n_frames × 1. Low = creaky,
+  high = breathy. Over the package's eight golden test recordings, 90 %
+  of non-zero values lie in 0.02–0.16 (maximum 0.19).
 
 - `qoq`:
 
-  FLOAT, Quasi-Open Quotient, 0–1, n_frames × 1. Fraction of pitch
-  period in open phase (typical range 0.3–0.7).
+  REAL32, Quasi-Open Quotient, n_frames × 1. Fraction of pitch period in
+  open phase. Over the golden recordings, 90 % of non-zero values lie in
+  0.09–0.66; isolated frames reach about 3.
 
 - `h1h2`:
 
-  FLOAT, H1–H2 spectral difference in dB, n_frames × 1. Positive =
-  brighter/breathier, negative = darker/creakier.
+  REAL32, H1–H2 spectral difference in dB, n_frames × 1. Positive =
+  brighter/breathier, negative = darker/creakier. Over the golden
+  recordings, 90 % of non-zero values lie in -2.7 to 5.4 dB (extremes
+  -28 and 10 dB).
 
 - `hrf`:
 
-  FLOAT, Harmonic Richness Factor, dimensionless, n_frames × 1. Higher
-  values indicate more periodic phonation (typical range 0.5–0.95).
+  REAL32, Harmonic Richness Factor, dimensionless, n_frames × 1. Not
+  bounded by 1: over the golden recordings, 90 % of values lie in 22–76
+  (maximum 152); an impulse-train glottal flow gives about 40.
 
 - `psp`:
 
-  FLOAT, Parabolic Spectral Peak, dimensionless, n_frames × 1. Higher
-  values indicate smoother spectral envelope (typical range 0.5–0.95).
+  REAL32, Parabolic Spectral Peak, dimensionless, n_frames × 1. Over the
+  golden recordings, 90 % of non-zero values lie in 0.07–0.40 (maximum
+  0.79).
 
-Frame rate: 100 Hz (10 ms grid). If `toFile = TRUE`: character vector of
-output file paths, returned invisibly.
+Frame rate: 100 Hz (10 ms grid), `origFreq` = audio sample rate. If
+`toFile = TRUE`: the number of files written, invisibly. With several
+files and `toFile = FALSE` a list is returned (`NULL` for failed files).
 
 ## Details
 
-GCI detection uses SEDREAMS on the LPC residual. Glottal flow is
-obtained via IAIF. Parameter values are linearly interpolated to the 10
-ms grid; frames with no voiced GCIs nearby are set to zero.
+The pipeline is COVAREP's, via the covarepr package: polarity (RESKEW),
+SEDREAMS closure instants, IAIF anchored on them, then
+[`covarepr::cvp_get_vq_params()`](https://humlab-speech.github.io/covarepr/reference/cvp_get_vq_params.html).
+Values are linearly interpolated at the instants `gci / fs` (covarepr
+stamps each value one sample after its instant; that stamp is not used)
+to the 10 ms grid; instants with a zero value (period outside 20-500 Hz)
+are ignored, and all-zero output results when none remains. A file with
+fewer than two closure instants (e.g. no voiced frames) gives a warning
+and `NULL`; the rest of a batch is still processed. The sample rate must
+be a whole number of Hz.
 
 ## References
 

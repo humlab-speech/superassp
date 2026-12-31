@@ -1,8 +1,8 @@
 # Extract voice quality parameters (NAQ, QOQ, H1-H2, HRF, PSP) per utterance
 
-Computes five IAIF-derived glottal voice quality measures (NAQ, QOQ,
-H1-H2, HRF, PSP) summarised per utterance. For frame-by-frame
-trajectories see
+Computes five glottal voice quality measures (NAQ, QOQ, H1-H2, HRF, PSP)
+as in COVAREP (via the covarepr package) and summarises them per
+utterance. For frame-by-frame trajectories see
 [`trk_covarep_vq_gci`](https://humlab-speech.github.io/superassp/reference/trk_covarep_vq_gci.md).
 
 ## Usage
@@ -44,23 +44,16 @@ lst_covarep_vq(
 
 - f0:
 
-  Optional F0 estimate. Can be:
-
-  - Scalar: Single F0 value for entire signal
-
-  - Vector: F0 contour (median of voiced frames will be used)
-
-  - NULL: H1-H2 will not be computed (returns NA)
+  Optional F0 estimate used as the mean F0 for GCI detection. A scalar,
+  or a vector (median of the voiced, positive values is used). NULL
+  (default): estimated automatically with SRH.
 
 - gci:
 
-  Optional glottal closure instants. Can be:
-
-  - Numeric vector of sample indices
-
-  - Numeric vector of times in seconds (will be converted to samples)
-
-  - NULL: NAQ and QOQ will not be computed (return NA)
+  Optional glottal closure instants (at least two, positive, finite;
+  sorted internally). Numeric vector of times in seconds (default) or of
+  1-based sample indices (`gci_in_samples = TRUE`). NULL: detected
+  automatically with SEDREAMS.
 
 - gci_in_samples:
 
@@ -89,9 +82,9 @@ lst_covarep_vq(
 ## Value
 
 If `toFile=FALSE` (default), for single file: Named list with voice
-quality parameters. For multiple files: List of named lists. If
-`toFile=TRUE`, invisibly returns the path(s) to the written JSTF
-file(s).
+quality parameters. For multiple files: List of named lists (`NULL` for
+skipped files). If `toFile=TRUE`, invisibly returns the path(s) to the
+written JSTF file(s).
 
 Each parameter list contains:
 
@@ -109,30 +102,49 @@ Each parameter list contains:
 
 - `NAQ`:
 
-  Normalized Amplitude Quotient (NA if no GCI)
+  Median Normalized Amplitude Quotient
 
 - `QOQ`:
 
-  Quasi-Open Quotient (NA if no GCI)
+  Median Quasi-Open Quotient
 
 - `H1_H2`:
 
-  First two harmonics difference in dB (NA if no F0)
+  Median first two harmonics difference in dB
 
 - `HRF`:
 
-  Harmonic Richness Factor
+  Median Harmonic Richness Factor
 
 - `PSP`:
 
-  Parabolic Spectral Parameter
+  Median Parabolic Spectral Parameter
 
 ## Details
 
-Internally applies IAIF (Iterative Adaptive Inverse Filtering, (Alku
-1992) ) to extract the glottal source, then computes GCI-anchored
-measures from the glottal flow and its derivative. Implemented in native
-C++ (no Python dependency).
+The pipeline is COVAREP's: polarity detection (RESKEW), SEDREAMS glottal
+closure instants (or the supplied `gci`), IAIF ((Alku 1992) ) anchored
+on the closure instants, then
+[`covarepr::cvp_get_vq_params()`](https://humlab-speech.github.io/covarepr/reference/cvp_get_vq_params.html)
+gives one value of each measure per closure instant. Each reported
+measure is the median over the instants with a valid (non-zero) value;
+instants whose period lies outside 20-500 Hz give 0 in covarepr and are
+ignored, and `NA` is returned when no instant is valid. Fewer than two
+closure instants (e.g. no voiced frames) give a warning and `NULL` for
+that file; other files in a batch are still processed. The sample rate
+must be a whole number of Hz.
+
+The median over non-zero values deviates from the covarepr vignette
+(median over all finite values, zeros included). HRF on flat-spectrum
+frames is 24 on macOS/Linux and may be 0 on Windows (covarepr QUIRKS;
+not verified here), so when such frames occur the non-zero median of HRF
+can depend on the platform.
+
+Unit conventions: instants are `gci / fs` seconds with `gci` a 1-based
+sample index (the first sample is at 1/fs), relative to the start of the
+analysed window. covarepr reports the time of each value one sample
+after its instant (COVAREP convention); this function does not use those
+times.
 
 ## References
 
@@ -151,12 +163,12 @@ for F0 estimation
 
 ``` r
 if (FALSE) { # \dontrun{
-# Basic usage (HRF and PSP only, no F0 or GCI)
+# Automatic F0 and GCIs
 vq <- lst_covarep_vq("vowel.wav")
 print(vq$HRF)
 print(vq$PSP)
 
-# With F0 for H1-H2 computation
+# With a known mean F0 for GCI detection
 vq <- lst_covarep_vq("vowel.wav", f0 = 150)
 print(vq$H1_H2)
 

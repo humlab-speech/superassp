@@ -14,9 +14,11 @@ standard input to jitter/shimmer/HNR-style measures.
 
 ``` r
 
-wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
 iaif <- trk_covarep_iaif(wav, toFile = FALSE, verbose = FALSE)
+#> Warning: `trk_covarep_iaif()`: covarepr returned GCIs out of time order for a1.wav;
+#> sorted.
+#> ℹ Out-of-order GCIs indicate an unreliable F0 estimate; consider setting
+#>   `f0mean`.
 track_names(iaif)
 #> [1] "glottal_flow"       "glottal_derivative"
 ```
@@ -32,7 +34,9 @@ they are interchangeable in downstream code:
   from the MATLAB Voice Analysis Toolkit. Prefer this when parity with
   the original MATLAB VAT output matters.
 - [`trk_covarep_creak()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_creak.md)
-  — a partial R-side reimplementation; may differ from
+  — the COVAREP creak detector via the `covarepr` package (a Suggests
+  dependency). Signals of 10000 samples or more are analysed in
+  non-overlapping pieces, so it may differ from
   [`trk_creak_vat()`](https://humlab-speech.github.io/superassp/reference/trk_creak_vat.md)
   on borderline frames.
 
@@ -46,13 +50,14 @@ head(as.data.frame(creak))
 #> 2       0.01 0.028024589         0
 #> 3       0.02 0.031346901         0
 #> 4       0.03 0.031346901         0
-#> 5       0.04 0.005675122         0
-#> 6       0.05 0.005072619         0
+#> 5       0.04 0.005675121         0
+#> 6       0.05 0.005072599         0
 ```
 
 Glottal closure instants (GCIs) — the time points used to anchor many
 voice-quality measures — are available separately via
-[`trk_gci_vat()`](https://humlab-speech.github.io/superassp/reference/trk_gci_vat.md).
+[`trk_covarep_gci_se_vq()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_gci_se_vq.md)
+(requires `covarepr`).
 
 ## Whole-recording voice quality summaries
 
@@ -100,8 +105,8 @@ str(vq)
 #>  $ energy_4000_db       : num -10.4
 #>  $ energy_6000_db       : num -49.2
 #>  $ hammarberg_index_db  : num -29
-#>  $ slope_db             : num -1.25
-#>  $ tilt_db              : num -2.49
+#>  $ slope_db             : num -32.1
+#>  $ tilt_db              : num -23.8
 #>  $ bed_db               : num 37.4
 #>  $ gne_3500             : num 0.898
 #>  $ gne_4500             : num 0.898
@@ -121,8 +126,8 @@ lst_vq("child.wav", minPitchInitial = 150, maxPitchInitial = 600)
 
 | Goal | Function | Requires |
 |----|----|----|
-| Glottal flow / MFDR at sample rate | [`trk_covarep_iaif()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_iaif.md) | — |
+| Glottal flow / MFDR at sample rate | [`trk_covarep_iaif()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_iaif.md) | `covarepr` |
 | Creak probability, MATLAB-VAT parity | [`trk_creak_vat()`](https://humlab-speech.github.io/superassp/reference/trk_creak_vat.md) | — |
-| Creak probability, lighter R-side path | [`trk_covarep_creak()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_creak.md) | — |
-| Glottal closure instants | [`trk_gci_vat()`](https://humlab-speech.github.io/superassp/reference/trk_gci_vat.md) | — |
+| Creak probability, COVAREP port | [`trk_covarep_creak()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_creak.md) | `covarepr` |
+| Glottal closure instants | [`trk_covarep_gci_se_vq()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_gci_se_vq.md) | `covarepr` |
 | 36-parameter voice-quality summary | [`lst_vq()`](https://humlab-speech.github.io/superassp/reference/lst_vq.md) | `pladdrr` |

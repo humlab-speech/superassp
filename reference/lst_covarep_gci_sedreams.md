@@ -12,6 +12,7 @@ lst_covarep_gci_sedreams(
   endTime = 0,
   f0mean = NULL,
   polarity = NULL,
+  voiced_only = TRUE,
   return_jstf = FALSE,
   verbose = TRUE
 )
@@ -33,17 +34,24 @@ lst_covarep_gci_sedreams(
 
 - f0mean:
 
-  Estimated mean F0 in Hz. If NULL, auto-estimated from signal.
+  Estimated mean F0 in Hz (scalar or one per file). If NULL, the median
+  F0 of the voiced SRH frames.
 
 - polarity:
 
-  Signal polarity (1 or -1). If NULL, auto-detected.
+  Signal polarity (1 or -1; scalar or one per file). If NULL, detected
+  with RESKEW.
+
+- voiced_only:
+
+  Drop GCIs that fall in unvoiced frames (default TRUE, as in the
+  COVAREP script).
 
 - return_jstf:
 
   Logical. Return JsonTrackObj instead of data.frame? Default FALSE.
-  When both toFile and return_jstf are TRUE, the file is written AND the
-  object returned.
+  This function has no `toFile` argument; the object is returned (not
+  written).
 
 - verbose:
 
@@ -53,51 +61,46 @@ lst_covarep_gci_sedreams(
 
 Data frame with columns:
 
-- `file`: Input file path
+- `file`: Input file path, as given in `listOfFiles`
 
 - `n_gcis`: Number of detected GCIs
 
-- `gci_times`: List column of numeric vectors (GCI times in seconds)
+- `gci_times`: List column of numeric vectors: GCI times in seconds,
+  `gci / fs` with `gci` the 1-based sample index (COVAREP convention:
+  the first sample is at 1/fs), relative to the start of the analysed
+  window. The previous implementation used (gci - 1) / fs.
 
 ## Details
 
-**SEDREAMS Algorithm** (Ney and Kneser 2002) :
+Runs the COVAREP-script pipeline on the covarepr port of SEDREAMS (Ney
+and Kneser 2002) (`gci_sedreams`): polarity (RESKEW, unless `polarity`
+is given) is applied to the signal; F0 is tracked with SRH (50-500 Hz,
+10 ms); `f0mean` defaults to the median F0 of voiced frames; GCIs are
+rounded to samples, those below sample 1 or non-finite are dropped, and
+(`voiced_only = TRUE`) so are those falling in unvoiced frames (VUV
+interpolated to the sample grid, \< 0.5); the rest are made unique and
+sorted.
 
-1.  Compute LPC residual (25ms frames, 5ms shift, order \\\approx\\
-    fs/1000 + 2)
+Corrected: signal polarity; GCIs at or before the window start; GCIs in
+unvoiced regions; duplicated or time-reordered GCIs (a warning is given
+when covarepr returns them out of order). Not corrected: octave errors
+of the F0 estimate (supply `f0mean` to override), and rounding noise on
+near-flat input.
 
-2.  Bandpass filter signal around estimated F0 (mean-based signal)
-
-3.  Find maxima/minima pairs in mean-based signal
-
-4.  Locate GCI positions in LP residual peaks within windows
-
-**Typical output**:
-
-- Voiced speech: 100-200 GCIs per second (F0-dependent)
-
-- Unvoiced/silence: 0 GCIs (no glottal closures)
-
-**Use cases**:
-
-- Foundation for GCI-based voice quality (NAQ, QOQ, H1H2 via
-  trk_covarep_vq_gci)
-
-- Voice pathology assessment (irregular GCI spacing = vocal pathology)
-
-- Glottal source analysis (GCI-anchored inverse filtering)
-
-- Speech analysis (pitch period estimation, voicing detection)
+Audio is read at full bit depth, channel 1. `gci_times` are in seconds
+relative to the start of the analysed window (`beginTime`). Silent or
+unvoiced input gives `n_gcis = 0` and a warning; a file that fails to
+load does not stop the batch (warning, `n_gcis = 0`).
 
 **Downstream workflow**:
 
-1.  `lst_covarep_gci_sedreams()` — detect GCIs
+1.  `lst_covarep_gci_sedreams()` detect GCIs
 
 2.  [`trk_covarep_vq_gci()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_vq_gci.md)
-    — compute voice quality per GCI
+    voice quality per GCI
 
 3.  [`lst_covarep_vq()`](https://humlab-speech.github.io/superassp/reference/lst_covarep_vq.md)
-    — summarize to scalars
+    summarize to scalars
 
 ## References
 
@@ -110,11 +113,11 @@ processing foundations for GCI detection and SEDREAMS algorithm.
 ``` r
 if (FALSE) { # \dontrun{
 # Single file
-gcis <- lst_covarep_gci_sedreams("speech.wav", f0mean = 100)
+gcis <- lst_covarep_gci_sedreams("speech.wav")
 
 # Batch process
 files <- c("file1.wav", "file2.wav")
-results <- lst_covarep_gci_sedreams(files, f0mean = 110)
+results <- lst_covarep_gci_sedreams(files)
 
 # View results
 results$gci_times[[1]]  # GCI times for first file (in seconds)

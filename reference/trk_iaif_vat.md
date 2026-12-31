@@ -1,8 +1,9 @@
 # Estimate glottal flow via IAIF using voiceanalysis
 
-Iterative Adaptive Inverse Filtering (Alku 1992) , driven by the
-bit-faithful Rcpp port in the voiceanalysis package. GCIs are detected
-internally using SE-VQ.
+Iterative Adaptive Inverse Filtering (Alku 1992) , driven by superassp's
+internal Rcpp port of the MATLAB Voice Analysis Toolkit (`.vat_iaif()`,
+in `R/vat_internal_iaif.R`); it does not call the voiceanalysis or
+covarepr packages. GCIs are detected internally using SE-VQ.
 
 ## Usage
 
@@ -24,8 +25,7 @@ trk_iaif_vat(
 
 - listOfFiles:
 
-  Character vector of audio file paths. Any format supported by av is
-  accepted; non-native inputs are transcoded automatically.
+  Character vector of input audio file paths.
 
 - beginTime:
 
@@ -69,7 +69,7 @@ trk_iaif_vat(
 
 - ...:
 
-  Additional arguments (currently unused).
+  Currently unused.
 
 ## Value
 
@@ -92,10 +92,10 @@ of files written.
 
 Alternative to
 [`trk_covarep_iaif`](https://humlab-speech.github.io/superassp/reference/trk_covarep_iaif.md),
-which uses superassp's own native C++ IAIF implementation. The two
-implementations differ in parameterisation (`trk_iaif_vat` uses the
-MATLAB-VAT defaults and the SE-VQ GCI grid; `trk_covarep_iaif` uses
-COVAREP defaults and a contiguous frame grid).
+which calls the covarepr port of COVAREP's IAIF. The two implementations
+differ in parameterisation (`trk_iaif_vat` uses the MATLAB-VAT defaults
+and the SE-VQ GCI grid; `trk_covarep_iaif` uses COVAREP defaults and a
+contiguous frame grid).
 
 ## References
 
@@ -104,7 +104,7 @@ COVAREP defaults and a contiguous frame grid).
 ## See also
 
 [`trk_covarep_iaif`](https://humlab-speech.github.io/superassp/reference/trk_covarep_iaif.md),
-[`trk_gci_vat`](https://humlab-speech.github.io/superassp/reference/trk_gci_vat.md)
+[`trk_covarep_gci_se_vq`](https://humlab-speech.github.io/superassp/reference/trk_covarep_gci_se_vq.md)
 
 ## Examples
 

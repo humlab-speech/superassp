@@ -4,9 +4,7 @@ Extracts F0 using the YIN algorithm (Cheveigné and Kawahara 2002) ,
 which applies cumulative mean normalized difference (CMND) to the
 autocorrelation function for reliable pitch detection even in moderate
 noise. Returns both F0 and a per-frame voicing probability derived from
-the CMND minimum. For better noise robustness, prefer the probabilistic
-extension
-[`trk_pitch_pyin`](https://humlab-speech.github.io/superassp/reference/trk_pitch_pyin.md).
+the CMND minimum.
 
 ## Usage
 

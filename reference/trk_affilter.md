@@ -2,16 +2,16 @@
 
 Filters audio waveforms using FIR or Butterworth IIR designs implemented
 in the *libassp* C library (Scheffers 2012) . Supports high-pass,
-low-pass, and band-pass configurations. At least one of `highPass` or
-`lowPass` must be specified.
+low-pass, and band-pass configurations. As in wrassp, the default is a 4
+kHz high-pass filter.
 
 ## Usage
 
 ``` r
 trk_affilter(
   listOfFiles,
-  highPass = NULL,
-  lowPass = NULL,
+  highPass = 4000,
+  lowPass = 0,
   stopBand = 96,
   transition = 250,
   useIIR = FALSE,
@@ -38,13 +38,13 @@ trk_affilter(
 
 - highPass:
 
-  Numeric. High-pass cutoff frequency in Hz. `NULL` disables high-pass
-  filtering. Default `NULL`.
+  Numeric. High-pass cutoff frequency in Hz. `0` or `NULL` disables
+  high-pass filtering. Default 4000 (as wrassp).
 
 - lowPass:
 
-  Numeric. Low-pass cutoff frequency in Hz. `NULL` disables low-pass
-  filtering. Default `NULL`.
+  Numeric. Low-pass cutoff frequency in Hz. `0` or `NULL` disables
+  low-pass filtering. Default 0.
 
 - stopBand:
 

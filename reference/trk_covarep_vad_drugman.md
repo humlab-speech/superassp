@@ -4,7 +4,9 @@ Estimates per-frame speech activity as posterior probabilities using
 three independent ANN classifiers (MFCC-based, Sadjadi pitch-related,
 and CPP/SRH features) combined by geometric mean (Drugman et al. 2016) .
 Suitable for pre-filtering frames before pitch or voice quality
-analysis.
+analysis. The computation is done by the covarepr package (a port of
+MATLAB COVAREP's `VAD_Drugman`); it requires covarepr. Audio is read at
+full bit depth, channel 1.
 
 ## Usage
 
@@ -42,7 +44,7 @@ trk_covarep_vad_drugman(
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return the paths
+  Logical. If `TRUE`, write SSFF output files and return the number
   written invisibly. If `FALSE`, return an `AsspDataObj`. Default
   `FALSE`.
 
@@ -67,31 +69,40 @@ If `toFile = FALSE`: an `AsspDataObj` with tracks:
 
 - `vad_final`:
 
-  FLOAT, ensemble voicing posterior (geometric mean of three branches),
-  0–1, n_frames × 1. Recommended for downstream use.
+  REAL64, ensemble voicing posterior (geometric mean of three branches),
+  0-1, n_frames x 1. Recommended for downstream use.
 
 - `vad_mfcc`:
 
-  FLOAT, MFCC-branch posterior, 0–1, n_frames × 1.
+  REAL64, MFCC-branch posterior, 0-1, n_frames x 1.
 
 - `vad_sadjadi`:
 
-  FLOAT, Sadjadi pitch-feature posterior, 0–1, n_frames × 1.
+  REAL64, Sadjadi pitch-feature posterior, 0-1, n_frames x 1.
 
 - `vad_new`:
 
-  FLOAT, CPP/SRH-feature posterior, 0–1, n_frames × 1.
+  REAL64, CPP/SRH-feature posterior, 0-1, n_frames x 1.
 
-Frame rate: 200 Hz (5 ms hop, interpolated from 10 ms internal hop). If
-`toFile = TRUE`: character vector of output file paths, returned
-invisibly.
+Frame rate: 100 Hz (10 ms hop, covarepr's own frame grid; the frames are
+not interpolated). The first frame is at `beginTime + t[1]` (about 0.015
+s: the centre of the first 30 ms window), so `start_time` carries that
+offset. The object also carries `origFreq`, the sample rate of the audio
+file. If `toFile = TRUE`: the number of files written, invisibly. A file
+that fails (unreadable, shorter than about 0.1 s, digitally silent)
+gives a warning and `NULL` (`FALSE` when writing); the batch continues.
 
 ## Details
 
-Audio is resampled to 16 kHz internally. A threshold of 0.5 on
-`vad_final` gives a reasonable binary voiced/unvoiced decision; 0.7 is
-more conservative. Each branch applies an 11-frame median filter to the
-posterior before combination.
+covarepr resamples to 16 kHz internally (no resampling is done here),
+and the wrapper passes the signal to it at full amplitude (no
+normalisation). A threshold of 0.5 on `vad_final` gives a reasonable
+binary voiced/unvoiced decision; 0.7 is more conservative. The ANN
+weights are those of COVAREP, bundled in covarepr. Signals shorter than
+a few hundred samples (below one 30 ms frame, or too short for the CPP
+feature) make covarepr error, so the file is skipped with a warning. A
+digitally silent signal gives `NaN` posteriors in covarepr (as in
+MATLAB); the file is then skipped with a warning.
 
 ## References
 

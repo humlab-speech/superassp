@@ -137,13 +137,15 @@ R-source filenames follow
 - **output_kind**: `ssff` (time-series track), `list` (summary), `read`,
   `write`, `ucnv`, `helpers`
 - **implementation_origin**: `c_assp`, `cpp`, `cpp_sptk`, `cpp_estk`,
-  `cpp_snack`, `cpp_covarep`, `cpp_opensmile`, `pladdrr`, `r` (pure R)
+  `cpp_snack`, `cpp_covarep` (thin wrapper over the covarepr package, no
+  C++ here), `cpp_opensmile`, `pladdrr`, `r` (pure R)
 
 Examples: - `R/ssff_c_assp_rmsana.R` — libassp C, RMS analyser -
 `R/ssff_cpp_sptk_rapt.R` — SPTK C++, RAPT pitch -
-`R/ssff_cpp_covarep_iaif.R` — COVAREP C++, IAIF -
-`R/ssff_cpp_estk_pda.R` — ESTk C++, PDA - `R/ssff_pladdrr_pitch.R` —
-pladdrr (Praat) pitch - `R/list_pladdrr_avqi.R` — pladdrr AVQI summary -
+`R/ssff_cpp_covarep_iaif.R` — covarepr-backed COVAREP wrapper, IAIF (see
+COVAREP via covarepr) - `R/ssff_cpp_estk_pda.R` — ESTk C++, PDA -
+`R/ssff_pladdrr_pitch.R` — pladdrr (Praat) pitch -
+`R/list_pladdrr_avqi.R` — pladdrr AVQI summary -
 `R/list_cpp_opensmile_eGeMAPS.R` — openSMILE C++ feature set -
 `R/list_r_polarity.R`, `R/list_r_voxit.R`, `R/list_r_vowel_space.R` —
 pure R summaries - `R/helpers_dysprosody_*.R` — internal helpers for the
@@ -164,13 +166,18 @@ user-facing error/warning formatters (the reporting standard) -
 `R/constants.R`, `R/validation_helpers.R` — type/validation/config
 internals - `R/track_helpers.R`, `R/track_attribute_helpers.R`,
 `R/track_labels_plotmath.R`, `R/trackdata_extensions.R`, `R/ggtrack.R`,
-`R/ggtrack_geoms.R`, `R/emuR_sparseslice.R` — track data-layer helpers +
-emuR/plotting glue - `R/vat_internal_*.R` — internal Voice Analysis
-Toolkit pipeline (creak, dsp, iaif, lf, lpc, mdq, peak_slope, pitch,
-se_vq, voice_quality) - `R/voxit_*.R` — internal Voxit pipeline
-(analysis/dsp/lz exports, pipeline helpers) - `R/onnxruntime.R` — ONNX
-runtime integration - `src/simd_utils.hpp` — reusable double-precision
-SIMD primitives (see Implementation Focus → SIMD)
+`R/ggtrack_geoms.R` — track data-layer helpers + emuR/plotting glue -
+`R/vat_internal_*.R` — internal Voice Analysis Toolkit (Kane’s MATLAB
+VAT) pipeline. Kept: creak, dsp, iaif, lf, lpc, pitch, se_vq,
+voice_quality (behind `trk_creak_vat`, `trk_iaif_vat`, `trk_pitch_vat`,
+`lst_vq_vat`, `lst_lf_vat_synthesis`). Removed in 3.4.0 (replaced by
+covarepr wrappers): `trk_gci_vat`, `trk_mdq_vat`, `trk_peakslope_vat`
+and their internals; see NEWS for the old-to-new table and
+`planning/2026-12-30-vat-equivalence.md` for the measurements -
+`R/voxit_*.R` — internal Voxit pipeline (analysis/dsp/lz exports,
+pipeline helpers) - `R/onnxruntime.R` — ONNX runtime integration -
+`src/simd_utils.hpp` — reusable double-precision SIMD primitives (see
+Implementation Focus → SIMD)
 
 Bundled C/C++ libraries (do not modify directly): - `src/assp/`,
 `src/SPTK/`, `src/ESTK/`, `src/tcl-snack/` (vendored upstream — see
@@ -182,7 +189,9 @@ and source lists) - `tests/testthat/test-*.R` — Tests
 
 **Layer 1: Core implementations** - C/C++: ASSP (`src/assp/`), ESTk
 (`src/ESTK/`), SPTK (`src/SPTK/`), OpenSMILE (`src/opensmile/`), COVAREP
-(bundled C++) - pladdrr (Praat from R) for Praat-native algorithms
+via the `covarepr` package (Suggests; wrappers abort with an install
+hint when it is missing) - pladdrr (Praat from R) for Praat-native
+algorithms
 
 **Layer 2: Low-level Rcpp bindings (`*_cpp` functions)** - Direct C++
 bindings: `rapt_cpp()`, `swipe_cpp()`, `reaper_cpp()`,
@@ -221,7 +230,7 @@ and pass the path
 user-facing audio loader. Mirrors
 [`wrassp::read.AsspDataObj`](https://rdrr.io/pkg/wrassp/man/read.AsspDataObj.html).
 Sample-accurate windowing for variable-rate containers via
-[`av::av_media_info()`](https://docs.ropensci.org/av//reference/info.html).
+[`av::av_media_info()`](https://docs.ropensci.org/av/reference/info.html).
 
 **Key internal helpers** (all `@keywords internal`): - `R/av_helpers.R`
 —
@@ -271,6 +280,61 @@ or the formatters in `R/error_helpers.R` (`format_processing_error`,
 [`warning()`](https://rdrr.io/r/base/warning.html)/[`stop()`](https://rdrr.io/r/base/stop.html)
 — so user-facing messages (including data-loss notices) are consistent
 (design goal: robust reporting).
+
+## COVAREP via covarepr
+
+COVAREP is **not bundled**. The algorithms live in the `covarepr`
+package (GitHub `humlab-speech/covarepr`, Suggests, `>= 0.3.0`);
+superassp holds thin wrappers that load audio at full resolution
+(`.cvp_load_wave()`), window, plumb polarity/GCIs, call
+`covarepr::cvp_*` through `.cvp_call()` (install hint, `cli`
+warnings/errors) and emit SSFF/JSTF. Shared plumbing:
+`R/covarepr_helpers.R`. Wrappers (all call `.require_covarepr()`;
+`tests/testthat/test-covarepr-missing.R` checks the abort for each):
+
+- `R/ssff_cpp_covarep_creak.R` (`trk_covarep_creak`), `_env_te.R`
+  (`trk_covarep_env_te`), `_formant_cgdzp.R` (`trk_formant_cgdzp`),
+  `_gci_se_vq.R` (`trk_covarep_gci_se_vq`), `_hmpd.R` (`trk_hmpd`),
+  `_iaif.R` (`trk_covarep_iaif`), `_mdq.R` (`trk_covarep_mdq`),
+  `_peakslope.R` (`trk_peakslope`), `_vad_drugman.R`
+  (`trk_covarep_vad_drugman`), `_vq_gci.R` (`trk_covarep_vq_gci`)
+- `R/ssff_cpp_srh.R` (`trk_pitch_srh`), `R/list_cpp_covarep_gci.R`
+  (`lst_covarep_gci_sedreams`), `R/ssff_cpp_covarep_vq.R`
+  (`lst_covarep_vq`), `R/list_r_polarity.R` (`lst_polarity`)
+- Not covarepr-backed: `R/ssff_cpp_covarep_gfmiaif.R` (`trk_gfmiaif`;
+  Perrotin and McLoughlin 2019, Python-derived, outside covarepr’s
+  scope).
+
+**Test diet (D12).** superassp keeps MATLAB COVAREP goldens
+(`tests/testthat/golden/covarep/`, provenance in its `PROVENANCE.md`)
+for the **wrapper layer only**: loader window, polarity, `gci / fs`,
+units, output shape. They are the only end-to-end evidence for those
+steps (they found the loader off-by-one). Algorithm-level parity
+(covarepr vs MATLAB) is owned and tested by covarepr; do not add
+algorithm-parity tests here. The golden tree is capped at 3,050,000
+bytes (asserted by `test-covarepr-golden.R` and `generate.R --check`);
+two arrays are stored as `.rds` because R CMD check flags their raw
+bytes as executables.
+
+**Test gating.** Tests that call covarepr use
+`skip_if_not_installed("covarepr")`. Tight MATLAB bounds apply only
+where `.cvp_exact_platform()` (`tests/testthat/helper-covarepr-exact.R`)
+is TRUE: macOS arm64, a covarepr whose FFT backend is FFTW, and the
+`CVP_EXACT` setting: when `CVP_EXACT` is unset the result is
+`interactive() || NOT_CRAN=true`; `CVP_EXACT=1` alone gives TRUE once
+platform and backend hold; `CVP_EXACT=0` (or any other value) forces
+FALSE. `CVP_EXACT=1` cannot force exactness where the platform or
+backend conditions fail. Elsewhere (Linux/Windows with fdlibm twiddles:
+not measured here; covarepr 0.2.x pocketfft builds are below the
+minimum) the default tolerances and the documented known misses apply
+(for example H1H2 on `a1_win_44k_16`).
+
+**CI.** `.github/workflows/R-CMD-check.yaml`, `test-coverage.yaml` and
+`pkgdown.yaml` install `github::humlab-speech/covarepr`, so CI runs the
+covarepr-backed tests on the non-exact path. Without covarepr installed
+only the missing-covarepr tests and structural tests run. `DESCRIPTION`
+has `covarepr (>= 0.3.0)` and `Remotes: humlab-speech/covarepr`; the
+package relicenses to GPL (\>= 3) when covarepr moves to Imports.
 
 ## Plotting (ggplot2)
 
@@ -349,7 +413,14 @@ dplyr, purrr - pladdrr (for Praat-backed algorithms)
 
 **Bundled**: - ASSP C library (`src/assp/`) - SPTK (`src/SPTK/`,
 vendored) - ESTk (`src/ESTK/`, vendored) - OpenSMILE C++
-(`src/opensmile/`, editable) - COVAREP C++ (bundled)
+(`src/opensmile/`, editable) - COVAREP: no longer bundled C++. Provided
+by the `covarepr` package (Suggests, `>= 0.3.0`, enforced by
+`.require_covarepr()`; 0.3.0 is the first release with the exact
+FFTW/fdlibm numerics, bit-exact against MATLAB on Apple arm64; install
+from `github::humlab-speech/covarepr`). The
+`trk_covarep_*`/`lst_covarep_*`/`trk_peakslope`/`trk_formant_cgdzp`/`trk_hmpd`/`lst_polarity`/`trk_pitch_srh`
+wrappers call `.require_covarepr()`. The package relicenses to GPL (\>=
+3) when covarepr moves to Imports (not yet).
 
 ## Testing Patterns
 
@@ -414,7 +485,7 @@ below), then `devtools::document()`
 
 **av::read_audio_bin fails**: Check av package installed + FFmpeg
 available
-([`av::av_video_info()`](https://docs.ropensci.org/av//reference/info.html))
+([`av::av_video_info()`](https://docs.ropensci.org/av/reference/info.html))
 
 **Tests timeout**: Disable parallel:
 `trk_pitch_rapt(..., parallel = FALSE)`
@@ -472,7 +543,7 @@ Configuration (edit carefully): - `src/Makevars` — Compilation config
 
 **Prioritize C++ over Python** (2-3x faster). Use Python only for
 specialized algorithms (deep learning, Praat integration). **Always use
-[`av::read_audio_bin()`](https://docs.ropensci.org/av//reference/read_audio.html)
+[`av::read_audio_bin()`](https://docs.ropensci.org/av/reference/read_audio.html)
 for audio loading**, not librosa. Test with multiple media formats (WAV,
 MP3, MP4). **Regenerate docs before committing**:
 `devtools::document()` + `devtools::test()`.
@@ -505,8 +576,9 @@ fallback:
   to `src/Makevars` — it is non-reproducible and CRAN-hostile. xsimd
   uses the compiler’s baseline ISA (SSE2/NEON), which is portable and
   already how the existing SIMD kernels build.
-- Canonical examples: `src/yin_wrapper.cpp`, `src/srh_variant.cpp`
-  (autocorrelation/energy/FIR).
+- Canonical examples: `src/yin_wrapper.cpp` (float reference) and
+  `src/simd_utils.hpp` primitives (`src/simd_exports.cpp` binds them for
+  tests).
 - Faithfulness is guarded by `tests/testthat/test-simd.R` (SIMD vs
   base-R reference).
 

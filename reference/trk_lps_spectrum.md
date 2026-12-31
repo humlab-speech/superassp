@@ -153,7 +153,7 @@ pre-emphasis spectral tilt applied before LP analysis.
 
 [AsspWindowTypes](https://humlab-speech.github.io/superassp/reference/AsspWindowTypes.md)
 
-[av::av_audio_convert](https://docs.ropensci.org/av//reference/encoding.html)
+[av::av_audio_convert](https://docs.ropensci.org/av/reference/encoding.html)
 
 ## Author
 

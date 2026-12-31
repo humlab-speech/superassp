@@ -40,7 +40,7 @@ trk_peakslope(
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return the paths
+  Logical. If `TRUE`, write SSFF output files and return the number
   written invisibly. If `FALSE`, return an `AsspDataObj`. Default
   `FALSE`.
 
@@ -65,13 +65,16 @@ If `toFile = FALSE`: an `AsspDataObj` with track:
 
 - `peakslope`:
 
-  FLOAT, spectral tilt slope (log10(magnitude) per scale unit), n_frames
-  × 1. Negative = energy at low scales (bright/tense voice); positive =
-  energy at high scales (breathy/relaxed voice).
+  REAL32, spectral tilt slope (log10(magnitude) per scale unit),
+  n_frames × 1. Negative = energy at low scales (bright/tense voice);
+  positive = energy at high scales (breathy/relaxed voice).
 
-Frame rate: 100 Hz (10 ms hop; 40 ms analysis window). If
-`toFile = TRUE`: character vector of output file paths, returned
-invisibly.
+Frame rate: 100 Hz (10 ms hop; 40 ms analysis window); at sampling rates
+where 10 ms is not a whole number of samples (e.g. 22.05 kHz) the hop is
+`round(0.01 * fs)` samples and the rate is `fs` divided by that. The
+first frame is centred 0.02 s into the analysed window, so
+`start_time = beginTime + 0.02`. If `toFile = TRUE`: the number of files
+written, returned invisibly.
 
 ## Details
 
@@ -79,6 +82,14 @@ Spectral tilt is estimated by fitting a linear slope across peak
 magnitudes at seven Morlet wavelet scales. Lower (more negative) values
 indicate a steeper spectral slope, associated with creakier phonation;
 higher values indicate breathier or modal phonation.
+
+The computation is done by the covarepr package (a port of MATLAB
+COVAREP's `peakSlope`); it requires covarepr. Audio is read at full bit
+depth, channel 1, and is not resampled. The wrapper does *not* correct
+signal polarity (the measure uses wavelet magnitudes and does not depend
+on it). A silent frame gives a slope of 0. A file shorter than one 40 ms
+frame, or one that cannot be read, gives a warning and `NULL` in its
+slot; other files still run.
 
 Seven D'Alessandro Morlet wavelets at octave-spaced scales (2^0 to 2^6)
 are convolved with the signal. The maximum magnitude in each 40 ms frame

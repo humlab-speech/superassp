@@ -1,8 +1,10 @@
 # Track formants using Chirp Group Delay Zero-Phase (CGDZP) analysis
 
 Estimates formant frequencies from the chirp group delay of a zero-phase
-processed spectrum with exponential envelope warping (COVAREP
-implementation). Works well on nasals and fricative transitions where
+processed spectrum with exponential envelope warping. The computation is
+done by the covarepr package (a port of MATLAB COVAREP's
+`formant_CGDZP`); it requires covarepr. Audio is read at full bit depth,
+channel 1. Works well on nasals and fricative transitions where
 LPC-based trackers (e.g.,
 [`trk_formant_burg()`](https://humlab-speech.github.io/superassp/reference/trk_formant_burg.md))
 struggle because it avoids all-pole model assumptions.
@@ -54,7 +56,7 @@ trk_formant_cgdzp(
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return the paths
+  Logical. If `TRUE`, write SSFF output files and return the number
   written invisibly. If `FALSE`, return an `AsspDataObj`. Default
   `FALSE`.
 
@@ -79,35 +81,41 @@ If `toFile = FALSE`: an `AsspDataObj` with tracks:
 
 - `F1`:
 
-  SHORT (integer), first formant frequency in Hz, n_frames × 1. Zero for
+  INT16, first formant frequency in Hz, n_frames × 1. Zero for
   unreliable or unvoiced frames.
 
 - `F2`:
 
-  SHORT, second formant frequency in Hz, n_frames × 1.
+  INT16, second formant frequency in Hz, n_frames × 1.
 
 - `F3`:
 
-  SHORT, third formant frequency in Hz, n_frames × 1.
+  INT16, third formant frequency in Hz, n_frames × 1.
 
 - `F4`:
 
-  SHORT, fourth formant frequency in Hz, n_frames × 1.
+  INT16, fourth formant frequency in Hz, n_frames × 1.
 
 - `F5`:
 
-  SHORT, fifth formant frequency in Hz, n_frames × 1.
+  INT16, fifth formant frequency in Hz, n_frames × 1.
 
-Frame rate: `1000 / frameShift` Hz (default 100 Hz). If `toFile = TRUE`:
-character vector of output file paths, returned invisibly.
+Frame rate: `1 / frameShift` (100 Hz by default). The first frame is at
+`beginTime` plus the centre of the first analysis window (covarepr's
+`t_analysis[1]`, 15 ms for a 30 ms window), so `start_time` carries that
+offset. The object also carries `origFreq`, the sample rate of the audio
+file. If `toFile = TRUE`: the number of files written, invisibly. A file
+that fails (unreadable, shorter than one analysis frame) gives a warning
+and `NULL` (`FALSE` when writing); the batch continues.
 
 ## Details
 
-Temporal continuity is enforced with a 250 Hz maximum frame-to-frame
-jump threshold. The exponential envelope warping factor is adjusted
-automatically to yield exactly five formant candidates per frame. Frames
-with fewer than five reliable peaks are filled from adjacent frames;
-remaining zeros indicate no reliable estimate.
+Zeros are kept as zeros (they are not mapped to `NA`), as before the
+move to covarepr. Temporal continuity is enforced with a 250 Hz maximum
+frame-to-frame jump threshold. The exponential envelope warping factor
+is adjusted automatically to yield exactly five formant candidates per
+frame. Frames with fewer than five reliable peaks are filled from
+adjacent frames; remaining zeros indicate no reliable estimate.
 
 ## Examples
 

@@ -20,8 +20,6 @@ classical signal processing, and deep learning.
   EstimatoR)
 - [`trk_pitch_yin()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_yin.md)
   : Track fundamental frequency using the YIN algorithm
-- [`trk_pitch_pyin()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_pyin.md)
-  : Track fundamental frequency using probabilistic YIN (pYIN)
 - [`trk_pitch_pda()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_pda.md)
   : Track fundamental frequency using the ESTk PDA algorithm
 - [`trk_tandem()`](https://humlab-speech.github.io/superassp/reference/trk_tandem.md)
@@ -129,32 +127,29 @@ Comprehensive voice quality assessment — from single-track measures to
 - [`lst_avqi()`](https://humlab-speech.github.io/superassp/reference/lst_avqi.md)
   : Acoustic Voice Quality Index (AVQI) using pladdrr
 - [`trk_covarep_creak()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_creak.md)
-  : Detect creaky voice (vocal fry) per frame
+  : Detect creaky voice (vocal fry) per 10 ms frame
 - [`trk_covarep_env_te()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_env_te.md)
-  : Estimate spectral envelope using the True Envelope (Teager energy)
-  method
+  : Mel cepstrum of COVAREP's True Envelope (the MCEP features of
+  COVAREP)
+- [`trk_covarep_gci_se_vq()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_gci_se_vq.md)
+  : Glottal closure instants by SE-VQ (Kane and Gobl) through covarepr
+- [`trk_covarep_mdq()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_mdq.md)
+  : Maxima Dispersion Quotient (MDQ) through covarepr
 - [`trk_covarep_vad_drugman()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_vad_drugman.md)
   : Detect voiced frames using Drugman's multi-branch VAD
 - [`trk_covarep_vq_gci()`](https://humlab-speech.github.io/superassp/reference/trk_covarep_vq_gci.md)
   : Track GCI-anchored voice quality measures as a time series
 - [`trk_creak_vat()`](https://humlab-speech.github.io/superassp/reference/trk_creak_vat.md)
   : Detect creaky voice using the Kane-Drugman VAT creak detector
-- [`trk_gci_vat()`](https://humlab-speech.github.io/superassp/reference/trk_gci_vat.md)
-  : Detect glottal closure instants (GCIs) using SE-VQ via voiceanalysis
 - [`trk_iaif_vat()`](https://humlab-speech.github.io/superassp/reference/trk_iaif_vat.md)
   : Estimate glottal flow via IAIF using voiceanalysis
-- [`trk_mdq_vat()`](https://humlab-speech.github.io/superassp/reference/trk_mdq_vat.md)
-  : Track Maxima Dispersion Quotient (MDQ) for breathy/tense voice
-  discrimination
-- [`trk_peakslope_vat()`](https://humlab-speech.github.io/superassp/reference/trk_peakslope_vat.md)
-  : Peak slope via voiceanalysis Daless wavelet bank
 - [`trk_peakslope()`](https://humlab-speech.github.io/superassp/reference/trk_peakslope.md)
   : Track spectral tilt using D'Alessandro PeakSlope (Morlet wavelet)
 - [`trk_pitch_vat()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_vat.md)
-  : Track fundamental frequency using SRH via the voiceanalysis package
+  : Track fundamental frequency using SRH via the internal VAT port
 - [`trk_hmpd()`](https://humlab-speech.github.io/superassp/reference/trk_hmpd.md)
-  : Extract harmonic model phase distortion features (HMPD): AE, PDM,
-  PDD
+  : Extract harmonic model phase distortion features (HMPD): F0, AE,
+  PDM, PDD
 - [`lst_lf_vat_synthesis()`](https://humlab-speech.github.io/superassp/reference/lst_lf_vat_synthesis.md)
   : Synthesise an LF model glottal pulse via voiceanalysis
 - [`lst_vq_vat()`](https://humlab-speech.github.io/superassp/reference/lst_vq_vat.md)
@@ -300,9 +295,6 @@ Create, read, write, and manipulate JSON Track Format files.
   : Subset JsonTrackObj
 - [`validate_json_track()`](https://humlab-speech.github.io/superassp/reference/validate_json_track.md)
   : Validate JsonTrackObj
-- [`store_slice()`](https://humlab-speech.github.io/superassp/reference/store_slice.md)
-  : Provides the ability to store a multidimensional feature set related
-  to a part of a signal.
 - [`json_track_core`](https://humlab-speech.github.io/superassp/reference/json_track_core.md)
   : JSON Track Object Core Functions
 - [`json_track_methods`](https://humlab-speech.github.io/superassp/reference/json_track_methods.md)

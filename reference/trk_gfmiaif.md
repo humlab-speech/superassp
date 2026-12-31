@@ -108,18 +108,18 @@ trk_gfmiaif(
 
 If `toFile = FALSE`: an `AsspDataObj` with tracks:
 
-- `av_0` … `av_{nv}`:
+- `av`:
 
-  REAL64, vocal tract LP coefficients, n_frames × (nv + 1).
-  Dimensionless.
+  REAL64, vocal tract LP coefficients, n_frames × (nv + 1); column j + 1
+  holds coefficient a_j (j = 0…nv).
 
-- `ag_0` … `ag_{ng}`:
+- `ag`:
 
-  REAL64, glottis LP coefficients, n_frames × (ng + 1). Dimensionless.
+  REAL64, glottis LP coefficients, n_frames × (ng + 1).
 
-- `al_0`, `al_1`:
+- `al`:
 
-  REAL64, lip radiation LP coefficients, n_frames × 2. Dimensionless.
+  REAL64, lip radiation LP coefficients, n_frames × 2.
 
 Frame rate: `1000 / windowShift` Hz (default 100 Hz). If
 `toFile = TRUE`: integer count of files written.

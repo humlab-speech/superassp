@@ -1,4 +1,4 @@
-# Track fundamental frequency using SRH via the voiceanalysis package
+# Track fundamental frequency using SRH via the internal VAT port
 
 Returns F0, voiced/unvoiced decisions, and SRH amplitude per frame using
 the SRH algorithm (Drugman and Alwan 2011) . Prefer this over
@@ -96,10 +96,12 @@ returns the count of files written.
 
 ## Details
 
-Bit-faithful Rcpp port of the Summation of Residual Harmonics pitch
-tracker from the original Kane MATLAB Voice Analysis Toolkit. The two
-implementations differ in framing and smoothing details; use
-`trk_pitch_srh` for the native superassp version.
+Calls superassp's internal Rcpp port of the Summation of Residual
+Harmonics pitch tracker from the Kane MATLAB Voice Analysis Toolkit
+(`.vat_pitch()`, in `R/vat_internal_pitch.R`); it does not call
+voiceanalysis or covarepr. The two implementations differ in framing and
+smoothing details; `trk_pitch_srh` uses the covarepr port of COVAREP's
+SRH.
 
 ## References
 

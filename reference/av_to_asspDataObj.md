@@ -4,7 +4,7 @@ Reads audio into an AsspDataObj for in-memory DSP processing. Native
 formats (wav, au, kay, nist, nsp) are read via the C-level
 [`read_ssff()`](https://humlab-speech.github.io/superassp/reference/read_ssff.md)
 for maximum speed. All other formats (mp3, mp4, aac, flac, ogg, …) use
-[`av::read_audio_bin()`](https://docs.ropensci.org/av//reference/read_audio.html)
+[`av::read_audio_bin()`](https://docs.ropensci.org/av/reference/read_audio.html)
 as the fallback. Resampling (via `target_sample_rate`) always uses the
 av path.
 

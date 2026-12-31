@@ -3,7 +3,7 @@
 Re-encodes any media file (audio/video) supported by the av package into
 16-bit PCM WAV, with optional resampling, channel remixing, and time
 windowing. Returns the audio data in the same format as
-[`av::read_audio_bin`](https://docs.ropensci.org/av//reference/read_audio.html).
+[`av::read_audio_bin`](https://docs.ropensci.org/av/reference/read_audio.html).
 
 ## Usage
 
@@ -32,7 +32,7 @@ prep_recode(
   Either `"none"` (read the file as-is, no re-encoding) or `"pcm_s16le"`
   (re-encode to 16-bit PCM WAV). Required. These are the only two
   re-encoding needs superassp has internally; for anything else call
-  [`av::av_audio_convert()`](https://docs.ropensci.org/av//reference/encoding.html)
+  [`av::av_audio_convert()`](https://docs.ropensci.org/av/reference/encoding.html)
   directly.
 
 - sample_rate:
@@ -42,7 +42,7 @@ prep_recode(
 - bit_rate:
 
   Ignored for `"pcm_s16le"` (lossless); kept for interface symmetry with
-  [`av::av_audio_convert()`](https://docs.ropensci.org/av//reference/encoding.html).
+  [`av::av_audio_convert()`](https://docs.ropensci.org/av/reference/encoding.html).
 
 - start_time:
 
@@ -64,7 +64,7 @@ prep_recode(
 - ...:
 
   Additional arguments passed to
-  [`av::av_audio_convert`](https://docs.ropensci.org/av//reference/encoding.html)
+  [`av::av_audio_convert`](https://docs.ropensci.org/av/reference/encoding.html)
 
 ## Value
 
@@ -78,14 +78,14 @@ For single file: Integer vector with audio samples in s32le format
 For multiple files: List of integer vectors, one per file
 
 This matches the format returned by
-[`av::read_audio_bin()`](https://docs.ropensci.org/av//reference/read_audio.html).
+[`av::read_audio_bin()`](https://docs.ropensci.org/av/reference/read_audio.html).
 
 ## Details
 
 Re-encoding goes through a temporary WAV file
-([`av::av_audio_convert()`](https://docs.ropensci.org/av//reference/encoding.html)
+([`av::av_audio_convert()`](https://docs.ropensci.org/av/reference/encoding.html)
 followed by
-[`av::read_audio_bin()`](https://docs.ropensci.org/av//reference/read_audio.html));
+[`av::read_audio_bin()`](https://docs.ropensci.org/av/reference/read_audio.html));
 the temp file is removed on exit. It's useful for:
 
 - Converting sample rates for analysis
@@ -106,8 +106,8 @@ FFmpeg Developers (2024). *FFmpeg Codecs Documentation*. FFmpeg project.
 
 ## See also
 
-[`av_audio_convert`](https://docs.ropensci.org/av//reference/encoding.html),
-[`read_audio_bin`](https://docs.ropensci.org/av//reference/read_audio.html),
+[`av_audio_convert`](https://docs.ropensci.org/av/reference/encoding.html),
+[`read_audio_bin`](https://docs.ropensci.org/av/reference/read_audio.html),
 [`av_to_asspDataObj`](https://humlab-speech.github.io/superassp/reference/av_to_asspDataObj.md)
 
 ## Examples

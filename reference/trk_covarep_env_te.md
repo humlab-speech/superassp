@@ -1,10 +1,13 @@
-# Estimate spectral envelope using the True Envelope (Teager energy) method
+# Mel cepstrum of COVAREP's True Envelope (the MCEP features of COVAREP)
 
-Extracts a smooth spectral envelope and compact cepstral representation
-per frame using cepstral liftering. The True Envelope method separates
-the slow-varying spectral shape from fine harmonic structure, making it
-useful for voice quality and vocal tract characterization independent of
-F0.
+Computes the mel-warped cepstral coefficients of the spectral envelope
+exactly as COVAREP's feature-extraction script does
+(`COVAREP_feature_extraction.m`), through the covarepr package; it
+requires covarepr. The envelope is the True Envelope (`env_te`, an
+iterative cepstral smoothing that follows the harmonic peaks) of the
+harmonic spectrum around each F0 estimate, so the coefficients describe
+the vocal-tract envelope independently of F0. Audio is read at full bit
+depth, channel 1, and is not resampled.
 
 ## Usage
 
@@ -13,9 +16,10 @@ trk_covarep_env_te(
   listOfFiles,
   beginTime = 0,
   endTime = 0,
-  frameSize = 30,
-  frameShift = 5,
-  cep_order = 24,
+  minF = 50,
+  maxF = 500,
+  windowShift = 10,
+  mcep_order = 24,
   toFile = FALSE,
   explicitExt = "ete",
   outputDirectory = NULL,
@@ -43,24 +47,24 @@ trk_covarep_env_te(
   The end time of the section of the sound files that should be analysed
   (in seconds). Use 0 for end of file.
 
-- frameSize:
+- minF, maxF:
 
-  Numeric. Analysis window length in milliseconds. Default 30 ms.
+  Numeric. F0 search range of the SRH estimate in Hz. Defaults 50 and
+  500 (COVAREP's script values).
 
-- frameShift:
+- windowShift:
 
-  Numeric. Frame shift in milliseconds; sets output frame rate (1000 /
-  frameShift Hz). Default 5 ms.
+  Numeric. Frame shift (hop of the SRH F0 track) in milliseconds; sets
+  the output frame rate (1000 / windowShift Hz). Default 10 ms.
 
-- cep_order:
+- mcep_order:
 
-  Integer. Cepstral order for envelope reconstruction. Controls
-  smoothness of the recovered envelope: lower values yield smoother
-  envelopes (safe range 12–40). Default 24.
+  Integer. Order of the mel cepstrum; the track has `mcep_order + 1`
+  columns (c0 ... c_order). Default 24 (COVAREP's `MCEP_ord`).
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output files and return the paths
+  Logical. If `TRUE`, write SSFF output files and return the number
   written invisibly. If `FALSE`, return an `AsspDataObj`. Default
   `FALSE`.
 
@@ -81,31 +85,51 @@ trk_covarep_env_te(
 
 ## Value
 
-If `toFile = FALSE`: an `AsspDataObj` with tracks:
+If `toFile = FALSE`: an `AsspDataObj` with one track:
 
-- `env_te`:
+- `mcep`:
 
-  FLOAT, log10 spectral envelope, n_frames × 513 (DFT size 1024,
-  half-spectrum). Units: log10(amplitude).
+  REAL64, mel cepstrum of the True Envelope, n_frames x (mcep_order +
+  1).
 
-- `env_cc`:
-
-  FLOAT, cepstral coefficients c0…c\_{cep_order}, n_frames ×
-  (cep_order + 1). Dimensionless.
-
-Frame rate: `1000 / frameShift` Hz (default 200 Hz). If `toFile = TRUE`:
-character vector of output file paths, returned invisibly.
+Frame rate: `1000 / windowShift` Hz (100 Hz at the default). The first
+frame is at `beginTime` plus the first SRH time (`start_time`). The
+object carries the sample rate of the audio file as `origFreq`. If
+`toFile = TRUE`: the number of files written, invisibly. A file that
+fails (for example a signal shorter than the SRH analysis needs, or a
+digitally silent one) gives a warning and `NULL` (`FALSE` when writing);
+the batch continues.
 
 ## Details
 
-Envelope is estimated by cepstral liftering: log FFT magnitude is
-inverse-DFT'd, the top `cep_order + 1` cepstral coefficients are kept,
-and the result is forward-DFT'd to recover a smooth log spectrum.
+The chain is COVAREP's own, with COVAREP's constants:
 
-## References
+1.  polarity correction
+    ([`covarepr::cvp_polarity_reskew()`](https://humlab-speech.github.io/covarepr/reference/cvp_polarity_reskew.html)),
+    the signal is multiplied by the detected polarity;
 
-There are no references for Rd macro `\insertAllCites` on this help
-page.
+2.  F0 by SRH
+    ([`covarepr::cvp_pitch_srh()`](https://humlab-speech.github.io/covarepr/reference/cvp_pitch_srh.html),
+    `minF`-`maxF`, hop `windowShift` ms); unvoiced frames (F0 = 0) are
+    given F0 = 100 Hz, as in the script, so every SRH frame yields one
+    analysis frame;
+
+3.  sinusoidal analysis at the SRH times
+    ([`covarepr::cvp_sin_analysis()`](https://humlab-speech.github.io/covarepr/reference/cvp_sin_analysis.html):
+    harmonic model, peak picking, 4096-point DFT, spectra kept);
+
+4.  [`covarepr::cvp_mcep_te()`](https://humlab-speech.github.io/covarepr/reference/cvp_mcep_te.html):
+    `hspec2spec`, then `env_te` of order `round(0.5 * fs / F0)` per
+    frame, then `hspec2fwcep` of the conjugated envelope (mel warping at
+    the sample rate of the file).
+
+The result matches MATLAB COVAREP (R2025b) in the committed golden
+fixtures; see `tests/testthat/golden/covarep`. A frame in an unvoiced
+stretch carries the envelope of a 100 Hz harmonic model and is not a
+meaningful voice feature; combine with
+[`trk_pitch_srh`](https://humlab-speech.github.io/superassp/reference/trk_pitch_srh.md)
+voicing if that matters. The envelope itself
+(`covarepr::cvp_mcep_te()$E`) is not returned.
 
 ## Examples
 

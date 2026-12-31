@@ -1,8 +1,9 @@
 # Signal polarity detection (RESKEW algorithm)
 
-Detects microphone/recording polarity from LP residual skewness. The
-RESKEW algorithm compares residual skewness characteristics with and
-without high-pass filtering to determine signal polarity.
+Detects whether a recording is inverted, using the RESKEW method
+(residual excitation skewness; Drugman 2013) as implemented in the
+covarepr package, a port of MATLAB COVAREP's `polarity_reskew`. Requires
+covarepr.
 
 ## Usage
 
@@ -11,6 +12,7 @@ lst_polarity(
   listOfFiles,
   beginTime = 0,
   endTime = 0,
+  use_maxlpresidual = FALSE,
   toFile = FALSE,
   return_jstf = FALSE,
   verbose = TRUE
@@ -31,9 +33,14 @@ lst_polarity(
 
   End time in seconds (0 for end of file)
 
+- use_maxlpresidual:
+
+  Logical. Use the max-LP-residual variant of RESKEW. Default FALSE.
+
 - toFile:
 
-  Write output to file (default: FALSE, not supported for scalar output)
+  Must be FALSE; scalar output is not written to file (aborts
+  otherwise).
 
 - return_jstf:
 
@@ -51,31 +58,16 @@ Data frame with columns:
 
 - `file`: Input file basename
 
-- `polarity`: Polarity sign (+1 or -1)
+- `polarity`: `1L` (correct), `-1L` (inverted), or `NA_integer_` (with a
+  warning) when no decision is possible (silent or too short input).
 
 ## Details
 
-**Algorithm** (RESKEW, Drugman et al.):
-
-1.  High-pass filter signal at 490 Hz cutoff (removes low-frequency
-    noise/drift)
-
-2.  Compute LP residual with order = fs/1000 + 2 samples, 25ms frames,
-    5ms shift
-
-3.  Compare residual skewness: unfiltered vs. high-pass filtered
-
-4.  Polarity = sign(skew_filtered - skew_unfiltered)
-
-**Interpretation**:
-
-- `+1`: Normal polarity (positive peaks are vocal pulses)
-
-- `-1`: Inverted polarity (flip signal before further processing)
-
-**Note**: If skewness values are very close, result may be unstable.
-Recommend confidence threshold: \|result\| \> 0.1 for reliable polarity
-detection.
+Audio is read at full bit depth (no int16 quantisation), channel 1.
+Sample rates without a tabulated filter design in covarepr give a
+warning (once per file and rate): parity with MATLAB COVAREP is not
+established there. Multiply the signal by the result before glottal
+analysis.
 
 ## Examples
 

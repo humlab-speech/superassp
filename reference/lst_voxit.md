@@ -90,7 +90,7 @@ lst_voxit(
 
 ## Value
 
-If `toFile=FALSE` (default): for single file, a named list with up to 18
+If `toFile=FALSE` (default): for single file, a named list with up to 20
 prosodic features. For multiple files, a list where each element is a
 file's feature list. If `toFile=TRUE`, invisibly returns the output file
 path(s).
@@ -133,12 +133,18 @@ path(s).
 
 - `lz_complexity_voiced`: LZ complexity of VUV sequence
 
+- `complexity_syllables`: Voxit `ComplexitySyllables` (LZ complexity of
+  syllabic voicing)
+
+- `complexity_phrases`: Voxit `ComplexityPhrases` (LZ complexity of
+  phrasal voicing)
+
 - `f0_velocity_mean_abs`: Mean absolute F0 velocity (octaves/s)
 
 - `f0_accel_mean_abs`: Mean absolute F0 acceleration (octaves/s\\^2\\)
 
-- `dynamism`: Composite measure: \|f0MeanAbsVel\| \* f0Entropy + LZ \*
-  0.439
+- `dynamism`: Voxit `Dynamism`: \|f0MeanAbsVel\| \* f0Entropy +
+  (complexity_syllables + complexity_phrases) / 2 \* 0.439
 
 ## Examples
 

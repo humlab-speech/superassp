@@ -89,8 +89,8 @@ for swap-in convenience.
 
 Bit-faithful Rcpp port of the Kane-Drugman + Ishi 36-feature pipeline.
 Uses the full 12-base × (static + delta + delta-delta) feature stack and
-the logistic-output ANN that MATLAB's `patternnet` uses. The partial
-R-side reimplementation in
+the logistic-output ANN that MATLAB's `patternnet` uses. The
+covarepr-based implementation in
 [`trk_covarep_creak`](https://humlab-speech.github.io/superassp/reference/trk_covarep_creak.md)
 may differ in borderline frames.
 
