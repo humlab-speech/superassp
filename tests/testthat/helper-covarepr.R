@@ -126,6 +126,13 @@ ref_decode_pcm_wav <- function(path) {
   list(x = matrix(v, ncol = fmt$ch, byrow = TRUE), fs = fmt$fs, bits = fmt$bits, channels = fmt$ch)
 }
 
+# Float64 values of one golden array: raw little-endian .dat, or .rds (two arrays whose raw
+# bytes R CMD check flags as an executable; see golden/covarep/PROVENANCE.md).
+golden_f64 <- function(path, n) {
+  if (grepl("\\.rds$", path)) return(as.numeric(readRDS(path)))
+  readBin(path, "double", n = n, size = 8L, endian = "little")
+}
+
 # MATLAB COVAREP golden fixtures (tests/testthat/golden/covarep, see PROVENANCE.md there).
 # read_golden("vowel_16k", "srh_F0s") -> numeric vector (one dimension is 1) or matrix.
 # Complex outputs are stored as <name>_re.dat / <name>_im.dat and come back as one complex array.
@@ -137,7 +144,7 @@ read_golden <- function(case, name) {
     a <- m$arrays[[nm]]
     if (is.null(a)) return(NULL)
     shape <- as.integer(unlist(a$shape))
-    v <- readBin(file.path(dir, a$file), "double", n = prod(shape), size = 8L, endian = "little")
+    v <- golden_f64(file.path(dir, a$file), prod(shape))
     if (length(shape) == 2L && (min(shape) > 1L || shape[1] == 0L)) dim(v) <- shape
     v
   }

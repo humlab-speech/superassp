@@ -197,8 +197,9 @@
       "md5": "2fa005dabc82f9adad72f743e47c3c6f"
     },
     "creak_pp": {
-      "file": "creak_pp.dat",
+      "file": "creak_pp.rds",
       "dtype": "float64-le",
+      "container": "rds",
       "shape": [50, 2],
       "md5": "e7e892272e6a89cfaa6ba128d6ac4a56"
     },

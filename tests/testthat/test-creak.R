@@ -4,7 +4,7 @@
 
 cr_cases <- function() {
   d <- list.dirs(test_path("golden", "covarep"), recursive = FALSE, full.names = FALSE)
-  d[file.exists(file.path(test_path("golden", "covarep"), d, "creak_pp.dat"))]
+  d[file.exists(file.path(test_path("golden", "covarep"), d, "creak_bin.dat"))]
 }
 cr_tab_rates <- c(8000, 11025, 16000, 22050, 32000, 44100, 48000, 96000)
 # Only the expected informational warnings are muted.

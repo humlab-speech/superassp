@@ -58,7 +58,6 @@ Suggests:
     units,
     RcppSimdJson,
     quantreg,
-    wavelets,
     tuneR,
     huggingfaceR,
     withr,

@@ -315,8 +315,9 @@
       "md5": "244dd54147bec95b6bc6e89660795116"
     },
     "hmpd_f0s": {
-      "file": "hmpd_f0s.dat",
+      "file": "hmpd_f0s.rds",
       "dtype": "float64-le",
+      "container": "rds",
       "shape": [195, 2],
       "md5": "3bb272ecbcaf028cf7f2aec2a5f75a2a"
     },

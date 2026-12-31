@@ -44,10 +44,21 @@ test_that("every array matches the md5 and shape recorded in its manifest", {
       a <- m$arrays[[nm]]
       f <- file.path(golden_root(), id, a$file)
       expect_true(file.exists(f), info = paste(id, nm))
-      expect_identical(unname(tools::md5sum(f)), a$md5, info = paste(id, nm))
-      expect_identical(file.size(f), prod(as.numeric(unlist(a$shape))) * 8, info = paste(id, nm))
+      n <- prod(as.numeric(unlist(a$shape)))
+      if (identical(a$container, "rds")) {
+        # md5 is of the decoded little-endian float64 bytes (= MATLAB's original .dat)
+        v <- readRDS(f)
+        expect_type(v, "double")
+        expect_length(v, n)
+        tmp <- withr::local_tempfile()
+        writeBin(v, tmp, size = 8L, endian = "little")
+        expect_identical(unname(tools::md5sum(tmp)), a$md5, info = paste(id, nm))
+      } else {
+        expect_identical(unname(tools::md5sum(f)), a$md5, info = paste(id, nm))
+        expect_identical(file.size(f), n * 8, info = paste(id, nm))
+      }
     }
-    unlisted <- setdiff(list.files(file.path(golden_root(), id), pattern = "\\.dat$"),
+    unlisted <- setdiff(list.files(file.path(golden_root(), id), pattern = "\\.(dat|rds)$"),
                         vapply(m$arrays, function(a) a$file, ""))
     expect_length(unlisted, 0L)
   }

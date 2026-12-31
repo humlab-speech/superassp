@@ -269,7 +269,7 @@ rd <- function(case, name) {
   m <- jsonlite::read_json(file.path(gdir, case, "manifest.json")); a <- m$arrays[[name]]
   if (is.null(a)) return(NULL)
   shape <- as.integer(unlist(a$shape))
-  v <- readBin(file.path(gdir, case, a$file), "double", n = prod(shape), size = 8L, endian = "little")
+  v <- if (grepl("\\.rds$", a$file)) as.numeric(readRDS(file.path(gdir, case, a$file))) else readBin(file.path(gdir, case, a$file), "double", n = prod(shape), size = 8L, endian = "little")
   if (length(shape) == 2L && min(shape) > 1L) dim(v) <- shape
   v
 }

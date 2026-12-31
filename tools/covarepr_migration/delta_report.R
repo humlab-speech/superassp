@@ -42,7 +42,7 @@ read_golden <- function(case, name) {
   one <- function(nm) {
     a <- m$arrays[[nm]]; if (is.null(a)) return(NULL)
     shape <- as.integer(unlist(a$shape))
-    v <- readBin(file.path(dir, a$file), "double", n = prod(shape), size = 8L, endian = "little")
+    v <- if (grepl("\\.rds$", a$file)) as.numeric(readRDS(file.path(dir, a$file))) else readBin(file.path(dir, a$file), "double", n = prod(shape), size = 8L, endian = "little")
     if (length(shape) == 2L && (min(shape) > 1L || shape[1] == 0L)) dim(v) <- shape
     v
   }

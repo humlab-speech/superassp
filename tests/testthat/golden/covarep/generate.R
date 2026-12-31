@@ -25,6 +25,16 @@ here     <- normalizePath(dirname(script_file))
 pkg_root <- normalizePath(file.path(here, "..", "..", "..", ".."))
 rel      <- function(p) sub(paste0("^", pkg_root, "/"), "", p)
 md5      <- function(p) unname(tools::md5sum(p))
+# Two arrays are stored as .rds: R CMD check's "executable files" heuristic flags the
+# raw bytes of a1_8k/creak_pp and vowel_16k/hmpd_f0s. The manifest md5 is always of the
+# decoded little-endian float64 bytes, so it equals the md5 of MATLAB's original .dat.
+RDS_ARRAYS <- c("a1_8k/creak_pp", "vowel_16k/hmpd_f0s")
+array_md5 <- function(p) {
+  if (!grepl("\\.rds$", p)) return(md5(p))
+  tmp <- tempfile(); on.exit(unlink(tmp))
+  writeBin(readRDS(p), tmp, size = 8L, endian = "little")
+  md5(tmp)
+}
 msg      <- function(...) cat(..., "\n", sep = "")
 stopifnot(requireNamespace("jsonlite", quietly = TRUE))
 
@@ -174,9 +184,9 @@ verify_manifests <- function(cs) {
     if (!identical(m$source$md5, md5(file.path(pkg_root, m$source$file)))) { msg("DRIFT source md5 ", id); ok <- FALSE }
     for (nm in names(m$arrays)) {
       p <- file.path(here, id, m$arrays[[nm]]$file)
-      if (!file.exists(p) || md5(p) != m$arrays[[nm]]$md5) { msg("DRIFT ", id, "/", nm); ok <- FALSE }
+      if (!file.exists(p) || array_md5(p) != m$arrays[[nm]]$md5) { msg("DRIFT ", id, "/", nm); ok <- FALSE }
     }
-    extra <- setdiff(list.files(file.path(here, id), pattern = "\\.dat$"),
+    extra <- setdiff(list.files(file.path(here, id), pattern = "\\.(dat|rds)$"),
                      vapply(m$arrays, `[[`, "", "file"))
     if (length(extra)) { msg("UNLISTED ", id, ": ", paste(extra, collapse = ", ")); ok <- FALSE }
   }
@@ -201,7 +211,8 @@ if (check) {
     if (status != 0) stop("MATLAB run failed")
     for (id in names(cs)) for (f in list.files(file.path(out, id), pattern = "\\.dat$")) {
       a <- file.path(here, id, f)
-      if (!file.exists(a) || md5(a) != md5(file.path(out, id, f))) { msg("MATLAB DRIFT ", id, "/", f); ok <- FALSE }
+      if (paste0(id, "/", sub("\\.dat$", "", f)) %in% RDS_ARRAYS) a <- sub("\\.dat$", ".rds", a)
+      if (!file.exists(a) || array_md5(a) != md5(file.path(out, id, f))) { msg("MATLAB DRIFT ", id, "/", f); ok <- FALSE }
     }
   }
   total <- sum(file.size(list.files(here, recursive = TRUE, full.names = TRUE)))
@@ -242,6 +253,15 @@ for (id in names(cs)) {
     source = list(file = c0$source, md5 = c0$md5, begin = c0$begin, end = c0$end, first = c0$first, last = c0$last,
                   fs = c0$fs, bits = c0$bits, channels = c0$channels, synth = c0$synth),
     params = sh$params, status = sh$status, arrays = arrays)
+  for (nm in names(arrays)) if (paste0(id, "/", nm) %in% RDS_ARRAYS) {
+    dat <- file.path(d, arrays[[nm]]$file)
+    saveRDS(readBin(dat, "double", n = prod(arrays[[nm]]$shape), size = 8L, endian = "little"),
+            sub("\\.dat$", ".rds", dat), version = 2, compress = "xz")
+    unlink(dat)
+    arrays[[nm]]$file <- sub("\\.dat$", ".rds", arrays[[nm]]$file)
+    arrays[[nm]]$container <- "rds"
+    man$arrays[[nm]] <- arrays[[nm]]
+  }
   jsonlite::write_json(man, file.path(d, "manifest.json"), auto_unbox = TRUE, digits = NA, pretty = TRUE)
   unlink(file.path(d, "shapes.json"))
 }

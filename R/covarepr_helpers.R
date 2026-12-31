@@ -46,7 +46,7 @@ covarepr_available <- function() {
 
 #' Load audio for covarepr at full resolution.
 #'
-#' Channel 1, scaled to [-1, 1] with the source bit depth preserved (no int16
+#' Channel 1, scaled to \[-1, 1\] with the source bit depth preserved (no int16
 #' quantisation). See `.cvp_route()` for the decoding path. A window that
 #' selects no samples (begin at or beyond EOF, or end <= begin) aborts.
 #' @return `list(x = numeric vector, fs = sample rate)`
@@ -151,7 +151,7 @@ covarepr_available <- function() {
 #' non-finite or beyond the signal, (`voiced_only`) drop GCIs where the VUV
 #' interpolated to the sample grid is < 0.5, `unique`, sorted. A warning is given
 #' when covarepr returned the GCIs out of time order.
-#' @param x Numeric signal in [-1, 1].
+#' @param x Numeric signal in \[-1, 1\].
 #' @param fs Sample rate (Hz).
 #' @param f0mean,polarity,voiced_only See `lst_covarep_gci_sedreams()`.
 #' @param fn Name of the calling user-facing function.
