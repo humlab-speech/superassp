@@ -32,7 +32,9 @@ cvp_exact_platform <- function() {
 }
 ```
 
-Semantics: FALSE unless Darwin + aarch64. On that platform `CVP_EXACT=1` forces TRUE, any other set value (e.g. `0`) forces FALSE (so `CVP_EXACT=true` is FALSE); unset gives TRUE only when interactive or `NOT_CRAN` is true (CRAN macOS unmeasured). It does not look at `cvp_numerics_info()`: it relies on the installed covarepr being the FFTW build. covarepr's comment: on macOS arm64 FFTW twiddles equal Apple `__sincos_stret` and firls solves via Accelerate, measured on macOS 27.3; Linux/Windows "close but not exact". The tight vs earlier bound sets live in covarepr `tests/testthat/helper-bounds.R` (`parity_bounds`, `parity_exceptions`, `gci_exceptions`, switched by this function).
+Semantics: FALSE unless Darwin + aarch64. On that platform `CVP_EXACT=1` forces TRUE, any other set value (e.g. `0`) forces FALSE (so `CVP_EXACT=true` is FALSE); unset gives TRUE only when interactive or `NOT_CRAN` is true (CRAN macOS unmeasured). It does not look at `cvp_numerics_info()`: it relies on the installed covarepr being the FFTW build, so it would select the "exact" bounds on a pocketfft build under NOT_CRAN=true. covarepr's comment: on macOS arm64 FFTW twiddles equal Apple `__sincos_stret` and firls solves via Accelerate, measured on macOS 27.3; Linux/Windows "close but not exact". The tight vs earlier bound sets live in covarepr `tests/testthat/helper-bounds.R` (`parity_bounds`, `parity_exceptions`, `gci_exceptions`, switched by this function).
+
+superassp tests do not read CVP_EXACT today. Task A2's own helper must therefore require Darwin + aarch64 AND `cvp_numerics_info()$fft` starting with "fftw" before honouring CVP_EXACT (0/1) on top; absence of `cvp_numerics_info` means not exact.
 
 ## superassp test results (17 covarep-mentioning files + test-export-policy.R)
 
@@ -69,7 +71,7 @@ Current exceptions in superassp (all keyed on version-agnostic code):
 
 On 0.3.0 (exact platform, this machine): no exception is hit. H1H2 and all VAD outputs are within the default tolerance (rel 1e-10, abs 1e-12), so the known-miss branch, `vq_skip_pending` and the VAD skip never fire (0 skips). The exceptions are dead code here.
 
-On 0.2.1 (pocketfft): they DO fire, and the ceilings are too tight:
+On be906d5 (0.2.1-era, pocketfft): they DO fire, and the ceilings are too tight:
 * `test-vad-drugman.R`: `a1_8k vad_final` max |diff| 3.945e-9 and `a1_8k vad_sadjadi` 4.180e-9 (`vad_new` 1.396e-9 is under) > the 3e-9 ceiling (2 failed expectations) plus the pending skip. The 3e-9 ceiling (comment: measured 2.4e-9) therefore does not hold on this 0.2.1 build.
 * `test-vq-gci.R`: `a1_win_44k_16 H1H2` max |diff| > 2.5e-11 ceiling (2 failed expectations, in the two tests that call `vq_parity`) plus 2 pending skips ("matches the MATLAB COVAREP pipeline (b)", "instant-level values match MATLAB get_vq_params (b, c)"). Measured max |diff| 2.588e-11 and 2.781e-11 (one per test that calls `vq_parity`) vs the 2.5e-11 ceiling.
 * `test-covarep-vq.R` passes on both (no pending case triggered there).
