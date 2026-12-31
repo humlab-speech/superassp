@@ -1,7 +1,7 @@
 # VAT-port vs covarepr equivalence study (Task B1; gate for B3). NO package code is changed.
 #
 # Run from the repo root, with covarepr on R_LIBS:
-#   R_LIBS=/private/tmp/claude-501/s/080675242331/scratchpad/lib030 \
+#   R_LIBS=<scratch>/lib030 \
 #     Rscript tools/covarepr_migration/vat_equivalence.R [out_prefix]
 # Writes <out_prefix>_vec.csv, <out_prefix>_gci.csv and <out_prefix>.log (default
 # tools/covarepr_migration/vat_equivalence_out). Loads superassp with devtools::load_all() once.

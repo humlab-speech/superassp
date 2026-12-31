@@ -20,7 +20,7 @@ et_ref <- function(x, fs, minF = 50, maxF = 500, hop = 10, order = 24) {
 
 # MEASURED (max |wrapper - MATLAB R2025b| over the nine cases, mcep values up to ~10.2):
 #   covarepr 0.3.0 (fftw-3.3.8, exact platform):    3.553e-15  -> bound 1e-14
-#   covarepr be906d5 (pocketfft) / other platforms: 9.744e-14 (vowel_16k) -> bound 5e-13
+#   covarepr be906d5 (0.2.x-era pocketfft; other platforms unmeasured): 9.744e-14 (vowel_16k) -> bound 5e-13
 et_bound <- function() if (.cvp_exact_platform()) 1e-14 else 5e-13
 
 test_that("trk_covarep_env_te function attributes are set", {
@@ -31,7 +31,7 @@ test_that("trk_covarep_env_te function attributes are set", {
 })
 
 test_that("cvp_env_te equals the MATLAB COVAREP golden on the fixed spectrum (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   S <- read_golden("vowel_16k", "env_te_S")
   E <- read_golden("vowel_16k", "env_te_E")
   expect_identical(dim(S), c(3L, 512L))
@@ -43,7 +43,7 @@ test_that("cvp_env_te equals the MATLAB COVAREP golden on the fixed spectrum (b)
 })
 
 test_that("trk_covarep_env_te equals the MATLAB COVAREP MCEP chain on all golden cases (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   for (id in et_cases) {
     s <- vq_case_source(id)
     expect_true(file.exists(s$file), info = paste("input not found for", id))
@@ -62,7 +62,7 @@ test_that("trk_covarep_env_te equals the MATLAB COVAREP MCEP chain on all golden
 })
 
 test_that("trk_covarep_env_te == direct covarepr calls (a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   for (id in c("vowel_16k", "a1_8k", "stereo_22k")) {
     s <- vq_case_source(id)
     w <- et_quiet(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
@@ -78,7 +78,7 @@ test_that("trk_covarep_env_te == direct covarepr calls (a, c)", {
 })
 
 test_that("beginTime offsets startTime; mcep_order, windowShift and F0 range are used (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   x <- et_quiet(trk_covarep_env_te(s$file, 0.25, 0.75, mcep_order = 12, windowShift = 20, minF = 60, maxF = 400,
                                    verbose = FALSE))
@@ -91,7 +91,7 @@ test_that("beginTime offsets startTime; mcep_order, windowShift and F0 range are
 })
 
 test_that("a1.wav (44.1 kHz) gives finite coefficients", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   x <- et_quiet(trk_covarep_env_te(f, 1.5, 1.75, verbose = FALSE))
@@ -101,7 +101,7 @@ test_that("a1.wav (44.1 kHz) gives finite coefficients", {
 })
 
 test_that("multiple files keep their slots; toFile writes SSFF that reads back (d, f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   res <- et_quiet(trk_covarep_env_te(c(s$file, s$file), beginTime = c(0, 0.25), endTime = c(0.5, 0.75), verbose = FALSE))
   expect_length(res, 2L)
@@ -116,7 +116,7 @@ test_that("multiple files keep their slots; toFile writes SSFF that reads back (
 })
 
 test_that("short or silent input: warning, NULL slot, batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   mk <- function(x, env = parent.frame()) {
     f <- tempfile(fileext = ".wav"); withr::defer(unlink(f), envir = env)
@@ -136,7 +136,7 @@ test_that("short or silent input: warning, NULL slot, batch continues (e)", {
 })
 
 test_that("arguments are validated up front", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   expect_error(trk_covarep_env_te(s$file, minF = 500, maxF = 50, verbose = FALSE), "minF")
   expect_error(trk_covarep_env_te(s$file, windowShift = 0, verbose = FALSE), "windowShift")

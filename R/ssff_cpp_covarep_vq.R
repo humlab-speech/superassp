@@ -18,7 +18,7 @@
 #'
 #' The median over non-zero values deviates from the covarepr vignette (median over
 #' all finite values, zeros included). HRF on flat-spectrum frames is 24 on
-#' macOS/Linux and 0 on Windows (pocketfft; covarepr QUIRKS), so when such frames
+#' macOS/Linux and may be 0 on Windows (covarepr QUIRKS; not verified here), so when such frames
 #' occur the non-zero median of HRF can depend on the platform.
 #'
 #' Unit conventions: instants are \code{gci / fs} seconds with \code{gci} a

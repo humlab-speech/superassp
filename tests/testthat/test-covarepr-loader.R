@@ -80,7 +80,12 @@ test_that("lossy input warns", {
 test_that(".require_covarepr names covarepr when absent", {
   testthat::local_mocked_bindings(covarepr_available = function() FALSE, .package = "superassp")
   expect_error(superassp:::.require_covarepr("x"), "covarepr")
-  testthat::local_mocked_bindings(covarepr_available = function() TRUE, .package = "superassp")
+  testthat::local_mocked_bindings(covarepr_available = function() TRUE, .covarepr_version = function() package_version("0.3.0"), .package = "superassp")
+  expect_true(superassp:::.require_covarepr("x"))
+})
+
+test_that(".require_covarepr passes when the version is unreadable", {
+  testthat::local_mocked_bindings(covarepr_available = function() TRUE, .covarepr_version = function() NULL, .package = "superassp")
   expect_true(superassp:::.require_covarepr("x"))
 })
 

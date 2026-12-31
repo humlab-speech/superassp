@@ -25,7 +25,7 @@ test_that("trk_formant_cgdzp function attributes are set (g)", {
 })
 
 test_that("trk_formant_cgdzp == direct covarepr call, tracks and attributes (a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- cg_cases()
   expect_gte(length(ids), 8L)
   for (id in ids) {
@@ -53,7 +53,7 @@ test_that("trk_formant_cgdzp == direct covarepr call, tracks and attributes (a, 
 })
 
 test_that("trk_formant_cgdzp equals MATLAB COVAREP exactly (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   # covarepr's own test asserts whole-Hz formant values identical to MATLAB and t_analysis at the
   # default tolerance; there is no looser bound for this function.
   ids <- cg_cases()
@@ -72,7 +72,7 @@ test_that("trk_formant_cgdzp equals MATLAB COVAREP exactly (b)", {
 })
 
 test_that("frame parameters change the grid; windowing equals covarepr on the window (c, d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   r10 <- cg_quiet(trk_formant_cgdzp(f, 0, 1, frameSize = 30, frameShift = 10, verbose = FALSE))
@@ -89,7 +89,7 @@ test_that("frame parameters change the grid; windowing equals covarepr on the wi
 })
 
 test_that("multiple files keep their slots; toFile writes SSFF that reads back (d, f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   res <- cg_quiet(trk_formant_cgdzp(c(f, f), beginTime = c(0, 1), endTime = c(0.5, 1.5), verbose = FALSE))
@@ -108,7 +108,7 @@ test_that("multiple files keep their slots; toFile writes SSFF that reads back (
 })
 
 test_that("failures give a warning and a NULL slot, the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   short <- cg_wav(0.1 * stats::rnorm(200), 16000)          # shorter than one 30 ms frame (480 samples)
@@ -129,7 +129,7 @@ test_that("failures give a warning and a NULL slot, the batch continues (e)", {
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   expect_error(trk_formant_cgdzp(f, frameSize = -1, verbose = FALSE), "frameSize")
@@ -139,7 +139,7 @@ test_that("arguments are validated before any file is processed", {
 })
 
 test_that("stereo input uses channel 1 with a warning", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("stereo_22k")
   skip_if(!file.exists(s$file), "input not found")
   f <- tempfile(fileext = ".wav"); file.copy(s$file, f); on.exit(unlink(f), add = TRUE)

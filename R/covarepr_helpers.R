@@ -28,7 +28,7 @@ covarepr_available <- function() {
   v <- .covarepr_version()
   if (!is.null(v) && v < .covarepr_min_version) {
     cli::cli_abort(c(
-      "{.fn {fn}} needs {.pkg covarepr} >= {.val {as.character(.covarepr_min_version)}}, found {.val {as.character(v)}}.",
+      "{.fn {fn}} needs {.pkg covarepr} >= {as.character(.covarepr_min_version)}, found {as.character(v)}.",
       "i" = "Update it with {.code remotes::install_github(\"humlab-speech/covarepr\")}."
     ))
   }

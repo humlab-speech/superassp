@@ -1,7 +1,7 @@
 # lst_polarity(): RESKEW via covarepr
 
 test_that("lst_polarity returns data.frame(file, polarity) with +/-1 integers", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(f == "", "Test file not found")
   r <- lst_polarity(f, verbose = FALSE)
@@ -13,7 +13,7 @@ test_that("lst_polarity returns data.frame(file, polarity) with +/-1 integers", 
 })
 
 test_that("lst_polarity handles multiple files and recycles time windows", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(f == "", "Test file not found")
   r <- lst_polarity(c(f, f), beginTime = c(0, 0.5), endTime = c(0.5, 1), verbose = FALSE)
@@ -22,12 +22,12 @@ test_that("lst_polarity handles multiple files and recycles time windows", {
 })
 
 test_that("lst_polarity rejects toFile", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_error(lst_polarity("x.wav", toFile = TRUE, verbose = FALSE), "toFile")
 })
 
 test_that("lst_polarity return_jstf = TRUE returns a JSTF object", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(f == "", "Test file not found")
   r <- lst_polarity(f, return_jstf = TRUE, verbose = FALSE)
@@ -35,7 +35,7 @@ test_that("lst_polarity return_jstf = TRUE returns a JSTF object", {
 })
 
 test_that("lst_polarity is antisymmetric under full-signal inversion", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, fn = "t")

@@ -18,7 +18,7 @@ have_audio <- requireNamespace("superassp", quietly = TRUE) &&
 have_pladdrr <- requireNamespace("pladdrr", quietly = TRUE)
 # The trk_covarep_*() functions are backed by the Suggests dependency
 # 'covarepr' (install with remotes::install_github("humlab-speech/covarepr")).
-have_covarepr <- requireNamespace("covarepr", quietly = TRUE)
+have_covarepr <- requireNamespace("covarepr", quietly = TRUE) && utils::packageVersion("covarepr") >= "0.3.0"
 # Shared by every chunk below, so it must not depend on optional packages.
 wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
 ```

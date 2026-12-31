@@ -40,11 +40,11 @@ tests FAIL 0 / WARN 9 / SKIP 152 / PASS 4432, 5m20s. Vignette also renders with 
 
 Build (once; vignettes built; -O2 added to a copy of ~/.R/Makevars):
 ```
-E=/private/tmp/claude-501/s/080675242331/scratchpad/e1
+E=<scratch>/e1
 (cat ~/.R/Makevars; echo; for v in CFLAGS CXXFLAGS CXX11FLAGS CXX14FLAGS CXX17FLAGS CXX20FLAGS; do echo "$v += -O2"; done) > $E/Makevars
 cd $E && R_MAKEVARS_USER=$E/Makevars R CMD build /Users/frkkan96/Documents/src/superassp-covarepr   # superassp_3.4.0.tar.gz
 ```
-Runs 1/2: `R_LIBS=<scratchpad>/lib030` (resp. `lib021`) `_R_CHECK_FORCE_SUGGESTS_=false R CMD check --no-manual -o out030|out021 superassp_3.4.0.tar.gz`.
+Runs 1/2: `R_LIBS=<scratch>/lib030` (resp. `lib021`) `_R_CHECK_FORCE_SUGGESTS_=false R CMD check --no-manual -o out030|out021 superassp_3.4.0.tar.gz`.
 Verified beforehand with the same R_LIBS: `packageVersion("covarepr")` 0.3.0 / `cvp_numerics_info()$fft` "fftw-3.3.8"; 0.2.1 / "pocketfft".
 
 Run 3 (hidden). covarepr 0.2.1 lives in the default library

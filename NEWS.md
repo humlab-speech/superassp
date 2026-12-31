@@ -5,8 +5,7 @@ that is checked against MATLAB reference output, instead of superassp's
 own re-implementations. `covarepr (>= 0.3.0)` is a Suggests dependency
 (with `Remotes: humlab-speech/covarepr`): the affected functions abort with an
 install hint when it is missing or older than 0.3.0 (0.3.0 is the first release
-with exact numerics on Apple arm64 and the `mcep_te` chain behind
-`trk_covarep_env_te()`). Twelve wrappers are migrated: `trk_covarep_iaif()`,
+with the exact FFTW/fdlibm numerics, bit-exact against MATLAB on Apple arm64). Twelve wrappers are migrated: `trk_covarep_iaif()`,
 `trk_covarep_creak()`, `trk_peakslope()`, `trk_covarep_vad_drugman()`,
 `trk_covarep_env_te()`, `trk_formant_cgdzp()`, `trk_hmpd()`,
 `trk_covarep_vq_gci()`, `trk_pitch_srh()`, `lst_polarity()`,
@@ -126,14 +125,16 @@ differs from MATLAB's on that ill-conditioned recording (upstream, not fixable h
   frames set to 100 Hz), `sin_analysis` (harmonic, 4096-point DFT), then
   `cvp_mcep_te()` (`hspec2spec`, `env_te` of order `round(0.5 * fs / F0)`,
   `hspec2fwcep`). It replaces the per-frame short-time-spectrum substitute
-  that was only on this branch (unreleased, so this is breaking only against
-  3.4.0-as-branch). The signature changes: `frameSize`, `frameShift` and
-  `cep_order` are replaced by `minF`, `maxF`, `windowShift` (SRH hop in ms,
+  that was only on this branch (unreleased). Against 3.3.1 the signature and
+  tracks change: 3.3.1 had `frameSize` (30 ms), `frameShift` (5 ms) and
+  `cep_order` (24) and tracks `env_te` (FLOAT, 513 columns) and `env_cc`
+  (FLOAT, `cep_order + 1` columns). These arguments are replaced by `minF`, `maxF`, `windowShift` (SRH hop in ms,
   default 10) and `mcep_order` (default 24). The one track is `mcep`
   (`mcep_order + 1` columns, `REAL64`); `env_te` and `env_cc` are gone. The
   frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
   Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
-  with covarepr 0.3.0 / FFTW, 9.7e-14 with pocketfft builds) and it runs in
+  with covarepr 0.3.0 / FFTW, 9.7e-14 measured on covarepr be906d5, a 0.2.x-era pocketfft build, during
+  development; only a provisional ceiling for non-exact platforms) and it runs in
   about 0.7 s on 4 s of audio (measured on one machine, covarepr 0.3.0, 2 threads).
   This is not the same computation as 3.3.1's `trk_covarep_env_te()`, and not a
   speed-up: like for like, the new MCEP chain is about 6x slower than 3.3.1's

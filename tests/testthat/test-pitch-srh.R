@@ -46,7 +46,7 @@ srh_quiet <- function(expr) withCallingHandlers(expr, warning = function(w) {
 srh_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "superassp")
 
 test_that("trk_pitch_srh == direct covarepr call on the loader output (a)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_gte(length(srh_cases()), 8L)
   for (id in srh_cases()) {
     s <- srh_case_source(id)
@@ -62,7 +62,7 @@ test_that("trk_pitch_srh == direct covarepr call on the loader output (a)", {
 })
 
 test_that("trk_pitch_srh matches MATLAB COVAREP: F0/VUV exact, SRHVal within bound (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_gte(length(srh_cases()), 8L)
   for (id in srh_cases()) {
     inp <- srh_golden_input(id)
@@ -78,7 +78,7 @@ test_that("trk_pitch_srh matches MATLAB COVAREP: F0/VUV exact, SRHVal within bou
 })
 
 test_that("frame times: startTime = beginTime + first frame centre, rate = 1000/windowShift (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_gte(length(srh_cases()), 8L)
   for (id in srh_cases()) {
     inp <- srh_golden_input(id)
@@ -97,7 +97,7 @@ test_that("frame times: startTime = beginTime + first frame centre, rate = 1000/
 })
 
 test_that("beginTime/endTime window the signal sample-accurately (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- srh_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, 1.2, 1.9, fn = "t")
   d <- covarepr::cvp_pitch_srh(w$x, w$fs, 50, 500, 10)
@@ -114,7 +114,7 @@ test_that("beginTime/endTime window the signal sample-accurately (d)", {
 })
 
 test_that("8 kHz input is not resampled; windowShift = 5 doubles the rate", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- srh_case_source("a1_8k")
   expect_true(file.exists(s$file))
   r10 <- trk_pitch_srh(s$file, verbose = FALSE)
@@ -130,7 +130,7 @@ test_that("8 kHz input is not resampled; windowShift = 5 doubles the rate", {
 })
 
 test_that("minF/maxF are forwarded", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- srh_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, fn = "t")
   d <- covarepr::cvp_pitch_srh(w$x, w$fs, 80, 300, 10)
@@ -141,7 +141,7 @@ test_that("minF/maxF are forwarded", {
 })
 
 test_that("failures warn and the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   good <- srh_a1(); skip_if(good == "", "Test file not found")
   short <- tempfile(fileext = ".wav"); silent <- tempfile(fileext = ".wav")
   on.exit(unlink(c(short, silent)), add = TRUE)
@@ -177,7 +177,7 @@ test_that("failures warn and the batch continues (e)", {
 })
 
 test_that("12 kHz input works and raises no untabulated-rate warning (covarepr SRH has none)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- srh_case_source("vowel_12k")
   skip_if(!file.exists(s$file), "input not found")
   f <- tempfile(fileext = ".wav"); on.exit(unlink(f), add = TRUE)
@@ -195,7 +195,7 @@ test_that("12 kHz input works and raises no untabulated-rate warning (covarepr S
 })
 
 test_that("toFile = TRUE round-trips through read_ssff (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- srh_a1(); skip_if(f == "", "Test file not found")
   out <- tempfile(); dir.create(out); on.exit(unlink(out, recursive = TRUE), add = TRUE)
   mem <- trk_pitch_srh(f, beginTime = 0.5, endTime = 1.5, verbose = FALSE)

@@ -33,7 +33,7 @@ test_that("trk_hmpd function attributes are set (g)", {
 })
 
 test_that("trk_hmpd equals MATLAB COVAREP given MATLAB's random draws (b, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- hp_vowel()
   expect_true(file.exists(s$file), info = "input not found for vowel_16k")
   skip_if(!file.exists(s$file), "input not found")
@@ -67,7 +67,7 @@ test_that("trk_hmpd equals MATLAB COVAREP given MATLAB's random draws (b, c)", {
 })
 
 test_that("seeded wrapper == direct covarepr call under the same seed; window, toFile, .Random.seed (a, c, d, f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- hp_vowel()
   skip_if(!file.exists(s$file), "input not found")
   set.seed(7); before <- .Random.seed
@@ -100,7 +100,7 @@ test_that("seeded wrapper == direct covarepr call under the same seed; window, t
 })
 
 test_that("a signal too short for HMPD gives a warning and a NULL slot; the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- hp_vowel()
   skip_if(!file.exists(s$file), "input not found")
   # 0.1 s of the vowel: covarepr's smoothing filters need more frames ("filtfilt: data length must exceed 72")
@@ -122,7 +122,7 @@ test_that("a signal too short for HMPD gives a warning and a NULL slot; the batc
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- hp_vowel()
   skip_if(!file.exists(s$file), "input not found")
   expect_error(trk_hmpd(s$file, seed = "a", verbose = FALSE), "seed")
@@ -135,7 +135,7 @@ test_that("arguments are validated before any file is processed", {
 })
 
 test_that("stereo input uses channel 1 with a warning", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("stereo_22k")
   skip_if(!file.exists(s$file), "input not found")
   # stereo_22k is not a golden HMPD case; the loader warning is what is observed

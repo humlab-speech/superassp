@@ -6,7 +6,7 @@ vql_expected <- function(vq, g, gd) {
 }
 
 test_that("lst_covarep_vq == direct covarepr call on the loader output (a)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
   for (id in ids) {
@@ -22,7 +22,7 @@ test_that("lst_covarep_vq == direct covarepr call on the loader output (a)", {
 })
 
 test_that("lst_covarep_vq matches the MATLAB COVAREP pipeline (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
   pending <- NULL
@@ -48,7 +48,7 @@ test_that("lst_covarep_vq matches the MATLAB COVAREP pipeline (b)", {
 })
 
 test_that("lst_covarep_vq works with a single file and returns the 8 documented values (structure)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   result <- vq_quiet(lst_covarep_vq(f, beginTime = 1.2, endTime = 1.9, verbose = FALSE))
   expected_params <- c("glottal_flow_max", "glottal_flow_min", "glottal_derivative_peak",
@@ -60,7 +60,7 @@ test_that("lst_covarep_vq works with a single file and returns the 8 documented 
 })
 
 test_that("f0 sets the mean F0 for GCI detection; scalar, voiced-median vector and NULL (args)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
   direct <- function(f0mean) {
@@ -75,7 +75,7 @@ test_that("f0 sets the mean F0 for GCI detection; scalar, voiced-median vector a
 })
 
 test_that("supplied gci is used as given: seconds or samples, sorted (ledger 6)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
   p <- vq_quiet(.cvp_gci_pipeline(w$x, w$fs, fn = "t", file = f))
@@ -91,7 +91,7 @@ test_that("supplied gci is used as given: seconds or samples, sorted (ledger 6)"
 })
 
 test_that("beginTime/endTime window the signal and recycle per file (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   w <- vq_quiet(.cvp_load_wave(f, 1.2, 1.9, fn = "t"))
   d <- vq_direct(w)
@@ -103,7 +103,7 @@ test_that("beginTime/endTime window the signal and recycle per file (d)", {
 })
 
 test_that("no voiced frames: warning + NULL, batch continues, deterministic (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   expect_warning(r0 <- lst_covarep_vq(f, beginTime = 0, endTime = 0.5, verbose = FALSE), "no voiced frames|skipped")
   expect_null(r0)
@@ -121,13 +121,13 @@ test_that("no voiced frames: warning + NULL, batch continues, deterministic (e)"
 })
 
 test_that("lst_covarep_vq handles missing files gracefully", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_warning(result <- lst_covarep_vq("nonexistent.wav", verbose = FALSE), "File not found")
   expect_null(result)
 })
 
 test_that("instants with a period outside 20-500 Hz give NA summaries (all values 0)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   r <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, gci = c(0.1, 0.2, 0.3, 0.4), verbose = FALSE))
   expect_true(all(is.na(r[c("NAQ", "QOQ", "H1_H2", "HRF", "PSP")])))
@@ -135,7 +135,7 @@ test_that("instants with a period outside 20-500 Hz give NA summaries (all value
 })
 
 test_that("non-whole sample rate aborts with a hint, per file warning + skip", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   testthat::local_mocked_bindings(
     .cvp_load_wave = function(...) list(x = sin(2 * pi * 100 * (1:8000) / 16000.5), fs = 16000.5)
@@ -145,7 +145,7 @@ test_that("non-whole sample rate aborts with a hint, per file warning + skip", {
 })
 
 test_that("lst_covarep_vq validates arguments before the loop", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   expect_error(lst_covarep_vq(f, f0 = -100, verbose = FALSE), "f0 values must be non-negative")
   expect_error(lst_covarep_vq(f, f0 = "invalid", verbose = FALSE), "f0 must be numeric")
@@ -155,7 +155,7 @@ test_that("lst_covarep_vq validates arguments before the loop", {
 })
 
 test_that("toFile writes one JSTF file per input (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   dir <- withr::local_tempdir()
   paths <- vq_quiet(lst_covarep_vq(f, 1.2, 1.9, toFile = TRUE, outputDirectory = dir, verbose = FALSE))

@@ -13,7 +13,7 @@ ps_silent_wav <- function(env = parent.frame()) {
 }
 
 test_that("trk_peakslope == direct covarepr call on the loader output (a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- ps_cases()
   expect_gte(length(ids), 8L)
   for (id in ids) {
@@ -36,7 +36,7 @@ test_that("trk_peakslope == direct covarepr call on the loader output (a, c)", {
 })
 
 test_that("trk_peakslope equals MATLAB COVAREP peakslope (b, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- ps_cases()
   expect_gte(length(ids), 8L)
   for (id in ids) {
@@ -57,14 +57,14 @@ test_that("trk_peakslope equals MATLAB COVAREP peakslope (b, c)", {
 })
 
 test_that("peakslope does not depend on signal polarity", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   w <- .cvp_load_wave(s$file, fn = "t")
   expect_equal(covarepr::cvp_peakslope(-w$x, w$fs), covarepr::cvp_peakslope(w$x, w$fs))
 })
 
 test_that("trk_peakslope windowing follows the loader window (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   a1 <- vq_a1(); skip_if(a1 == "", "Test file not found")
   win <- trk_peakslope(a1, beginTime = 1, endTime = 2, verbose = FALSE)
   w <- .cvp_load_wave(a1, 1, 2, fn = "t")
@@ -81,7 +81,7 @@ test_that("trk_peakslope windowing follows the loader window (d)", {
 })
 
 test_that("silent input gives slope 0; failures warn and the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   a1 <- vq_a1(); skip_if(a1 == "", "Test file not found")
   silent <- ps_silent_wav()
   r0 <- trk_peakslope(silent, verbose = FALSE)
@@ -104,13 +104,13 @@ test_that("silent input gives slope 0; failures warn and the batch continues (e)
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_error(trk_peakslope(character()), "No input files")
   expect_error(trk_peakslope(tempfile(fileext = ".wav")), "do not exist")
 })
 
 test_that("trk_peakslope writes SSFF and reports the count (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   a1 <- vq_a1(); skip_if(a1 == "", "Test file not found")
   out <- withr::local_tempdir()
   file.copy(a1, out)

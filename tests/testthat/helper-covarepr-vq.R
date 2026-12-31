@@ -48,7 +48,7 @@ vq_med <- function(v) { v <- v[is.finite(v) & v != 0]; if (length(v)) stats::med
 # covarepr's default tolerance (expect_parity: rel 1e-10, abs 1e-12) with no exception on exact platforms
 # (.cvp_exact_platform(), helper-covarepr-exact.R): there H1H2 on a1_win_44k_16 matches MATLAB at the default
 # (measured on covarepr 0.3.0 d7f3888, fftw-3.3.8).
-# Non-exact platforms/backends (pocketfft, non-arm64, CVP_EXACT=0): one known miss, H1H2 on a1_win_44k_16,
+# Non-exact platforms/backends (non-exact platform/backend, unmeasured: Linux/Windows with fdlibm twiddles; non-arm64; CVP_EXACT=0): one known miss, H1H2 on a1_win_44k_16,
 # measured max |diff| 2.588e-11 and 2.781e-11 (covarepr be906d5, pocketfft; value ~0.01), above abs 1e-12.
 # vq_parity() returns NULL normally; for that case/output, when the default bound is exceeded by no more than
 # the ceiling below it returns the skip message (callers pass it to vq_skip_pending() after their loop, so the
@@ -71,7 +71,7 @@ vq_skip_pending <- function(pending) {
   pending <- unlist(pending)
   if (length(pending)) testthat::skip(pending[[1]])
 }
-# HRF on flat-spectrum frames: MATLAB / macOS / Linux 24, Windows pocketfft 0 (QUIRKS.md).
+# HRF on flat-spectrum frames: MATLAB / macOS / Linux 24, Windows possibly 0 (QUIRKS.md).
 vq_expect_vq <- function(actual, expected, label) {
   pending <- NULL
   for (nm in c("NAQ", "QOQ", "H1H2", "HRF", "PSP")) {

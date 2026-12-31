@@ -57,7 +57,7 @@ iaif_direct <- function(w, method, ..., file = "t") {
 }
 
 test_that("trk_covarep_iaif == direct covarepr call on the loader output (a)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   gci_ids <- iaif_cases("iaif_gci_g"); ola_ids <- iaif_cases("iaif_ola_g")
   expect_gte(length(gci_ids), 7L)
   expect_gte(length(ola_ids), 3L)
@@ -76,7 +76,7 @@ test_that("trk_covarep_iaif == direct covarepr call on the loader output (a)", {
 })
 
 test_that("trk_covarep_iaif matches MATLAB COVAREP iaif_gci / iaif_ola (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   gci_ids <- iaif_cases("iaif_gci_g"); ola_ids <- iaif_cases("iaif_ola_g")
   expect_gte(length(gci_ids), 7L)
   expect_gte(length(ola_ids), 3L)
@@ -99,7 +99,7 @@ test_that("trk_covarep_iaif matches MATLAB COVAREP iaif_gci / iaif_ola (b)", {
 })
 
 test_that("time convention: one value per sample, rate = fs, start = beginTime (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   for (id in iaif_cases("iaif_gci_g")) {
     inp <- iaif_golden_input(id)
     if (is.null(inp)) next
@@ -117,7 +117,7 @@ test_that("time convention: one value per sample, rate = fs, start = beginTime (
 })
 
 test_that("beginTime/endTime window the signal sample-accurately (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- iaif_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, 1.2, 1.9, fn = "t")
   for (method in c("gci", "ola")) {
@@ -133,7 +133,7 @@ test_that("beginTime/endTime window the signal sample-accurately (d)", {
 })
 
 test_that("order_vt, order_gl, leaky_coef and hpfilt are forwarded (args)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- iaif_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, 0, 1, fn = "t")
   for (method in c("gci", "ola")) {
@@ -156,7 +156,7 @@ test_that("order_vt, order_gl, leaky_coef and hpfilt are forwarded (args)", {
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- iaif_a1(); skip_if(f == "", "Test file not found")
   expect_error(trk_covarep_iaif(f, leaky_coef = 1.5, verbose = FALSE), "leaky_coef")
   expect_error(trk_covarep_iaif(f, leaky_coef = 0, verbose = FALSE), "leaky_coef")
@@ -173,7 +173,7 @@ test_that("arguments are validated before any file is processed", {
 })
 
 test_that("failures warn and the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   good <- iaif_a1(); skip_if(good == "", "Test file not found")
   short <- tempfile(fileext = ".wav"); silent <- tempfile(fileext = ".wav")
   on.exit(unlink(c(short, silent)), add = TRUE)
@@ -213,7 +213,7 @@ test_that("failures warn and the batch continues (e)", {
 })
 
 test_that("toFile = TRUE round-trips through read_ssff (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- iaif_a1(); skip_if(f == "", "Test file not found")
   out <- tempfile(); dir.create(out); on.exit(unlink(out, recursive = TRUE), add = TRUE)
   mem <- iaif_quiet(trk_covarep_iaif(f, beginTime = 0.5, endTime = 1.5, verbose = FALSE))

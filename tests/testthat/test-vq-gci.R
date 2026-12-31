@@ -7,7 +7,7 @@ vqg_expected <- function(gci, vq, fs, n) {
 vqg_track <- function(obj, nm) as.numeric(obj[[nm]])
 
 test_that("trk_covarep_vq_gci == direct covarepr call on the loader output (a)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
   for (id in ids) {
@@ -25,7 +25,7 @@ test_that("trk_covarep_vq_gci == direct covarepr call on the loader output (a)",
 })
 
 test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vq_cases()
   expect_gte(length(ids), 7L)
   pending <- NULL
@@ -43,7 +43,7 @@ test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
     for (nm in c("naq", "qoq", "h1h2", "hrf", "psp")) {
       a <- vqg_track(got, nm); x <- e[[toupper(nm)]]
       if (nm == "hrf") {
-        # flat-spectrum frames (24 in MATLAB) may be 0 on Windows pocketfft: not interpolated away
+        # flat-spectrum frames (24 in MATLAB) may be 0 on Windows: not interpolated away
         expect_false(any(gold$HRF[, 2] == 24), info = paste(id, "no flat-spectrum frame expected in goldens"))
       }
       pending <- c(pending, vq_parity(a, x, toupper(nm), id))
@@ -53,7 +53,7 @@ test_that("trk_covarep_vq_gci matches the MATLAB COVAREP pipeline (b)", {
 })
 
 test_that("instant-level values match MATLAB get_vq_params; times one sample later (b, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   pending <- NULL
   expect_gte(length(vq_cases()), 7L)
   for (id in vq_cases()) {
@@ -75,7 +75,7 @@ test_that("instant-level values match MATLAB get_vq_params; times one sample lat
 })
 
 test_that("frame grid: 100 Hz, startTime = beginTime, origFreq = audio rate (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   got <- vq_quiet(trk_covarep_vq_gci(f, beginTime = 1.2, endTime = 1.9, verbose = FALSE))
   w <- .cvp_load_wave(f, 1.2, 1.9, fn = "t")
@@ -88,7 +88,7 @@ test_that("frame grid: 100 Hz, startTime = beginTime, origFreq = audio rate (c)"
 })
 
 test_that("beginTime/endTime window the signal sample-accurately (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, 1.2, 1.9, fn = "t")
   d <- vq_direct(w)
@@ -103,7 +103,7 @@ test_that("beginTime/endTime window the signal sample-accurately (d)", {
 })
 
 test_that("no voiced frames: warning + NULL, batch continues (e, ledger 1, 3)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   # a1.wav has no voiced frame in its first 0.5 s
   expect_warning(
@@ -129,7 +129,7 @@ test_that("no voiced frames: warning + NULL, batch continues (e, ledger 1, 3)", 
 })
 
 test_that("toFile round trip via read_ssff (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   dir <- withr::local_tempdir()
   obj <- vq_quiet(trk_covarep_vq_gci(f, beginTime = 1.2, endTime = 1.9, verbose = FALSE))
@@ -155,7 +155,7 @@ test_that("trk_covarep_vq_gci function attributes are set (g)", {
 })
 
 test_that("supplied gci_times: used as given, validated, sorted (ledger 6)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   w <- .cvp_load_wave(f, 1.2, 1.9, fn = "t")
   p <- vq_quiet(.cvp_gci_pipeline(w$x, w$fs, fn = "t", file = f))
@@ -177,7 +177,7 @@ test_that("supplied gci_times: used as given, validated, sorted (ledger 6)", {
 })
 
 test_that("period outside 20-500 Hz gives 0, not NA; HRF flat frames 0 or 24 (QUIRKS)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   fs <- 16000
   n <- 3 * fs
   pulse <- numeric(n); pulse[seq(100, n, by = 133)] <- 1  # impulse train, flat spectrum frames
@@ -187,7 +187,7 @@ test_that("period outside 20-500 Hz gives 0, not NA; HRF flat frames 0 or 24 (QU
   r <- covarepr::cvp_get_vq_params(gf, gfd, fs, g_ok)
   expect_false(anyNA(unlist(r)))
   # impulse-train flow: HRF is 40.0795 on all but a few frames (measured: 291 of 294 identical); a flat-spectrum
-  # frame would be 24 (macOS/Linux) or 0 (Windows pocketfft), never anything else
+  # frame would be 24 (macOS/Linux) or 0 (Windows), never anything else
   h <- r$HRF[, 2]
   expect_true(all(abs(h - 40.079478) < 1e-3 | h %in% c(0, 24)))
   expect_gt(sum(abs(h - 40.079478) < 1e-3), 0.9 * length(h))
@@ -207,7 +207,7 @@ test_that("period outside 20-500 Hz gives 0, not NA; HRF flat frames 0 or 24 (QU
 })
 
 test_that("non-whole sample rate aborts with a hint, per file warning + skip", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   testthat::local_mocked_bindings(
     .cvp_load_wave = function(...) list(x = sin(2 * pi * 100 * (1:8000) / 16000.5), fs = 16000.5)
@@ -217,7 +217,7 @@ test_that("non-whole sample rate aborts with a hint, per file warning + skip", {
 })
 
 test_that("trk_covarep_vq_gci handles multiple files and is deterministic", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1(); skip_if(f == "", "Test file not found")
   r <- vq_quiet(trk_covarep_vq_gci(c(f, f), beginTime = 1.2, endTime = 1.9, verbose = FALSE))
   expect_length(r, 2L)

@@ -27,7 +27,7 @@ test_that("trk_covarep_vad_drugman function attributes are set", {
 })
 
 test_that("trk_covarep_vad_drugman == direct covarepr call, tracks and attributes (a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vd_cases()
   expect_gte(length(ids), 8L)
   for (id in ids) {
@@ -61,13 +61,13 @@ vd_exact_bounds <- c(vad_mfcc = 4.8e-15, vad_sadjadi = 2.6e-13, vad_new = 1.6e-1
 #   vad_mfcc    3.39e-15  (bound 4.8e-15)
 #   vad_sadjadi 4.90e-14  (bound 2.6e-13)
 #   vad_new     6.66e-16  (bound 1.6e-15)
-# Non-exact platforms/backends (pocketfft, non-arm64, CVP_EXACT=0): default tolerance, and outputs above it are
+# Non-exact platforms/backends (non-exact platform/backend, unmeasured: Linux/Windows with fdlibm twiddles; non-arm64; CVP_EXACT=0): default tolerance, and outputs above it are
 # bounded by a ceiling and reported as one pending skip. Measured on covarepr be906d5 (pocketfft), a1_8k:
 # vad_final 3.945e-9, vad_sadjadi 4.180e-9, vad_new 1.396e-9; ceiling 5e-9 (~20% margin).
 vd_loose_ceiling <- 5e-9
 
 test_that("trk_covarep_vad_drugman equals MATLAB COVAREP (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- vd_cases()
   expect_gte(length(ids), 8L)
   exact <- .cvp_exact_platform()
@@ -102,7 +102,7 @@ test_that("trk_covarep_vad_drugman equals MATLAB COVAREP (b)", {
 })
 
 test_that("beginTime shifts startTime; windowed run equals covarepr on the window (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   full <- vd_quiet(trk_covarep_vad_drugman(f, verbose = FALSE))
@@ -115,7 +115,7 @@ test_that("beginTime shifts startTime; windowed run equals covarepr on the windo
 })
 
 test_that("multiple files keep their slots; toFile writes SSFF that reads back (d, f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   res <- vd_quiet(trk_covarep_vad_drugman(c(f, f), beginTime = c(0, 1), endTime = c(0.5, 1.5), verbose = FALSE))
@@ -133,7 +133,7 @@ test_that("multiple files keep their slots; toFile writes SSFF that reads back (
 })
 
 test_that("failures give a warning and a NULL slot, the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- vq_a1()
   skip_if(f == "" || !file.exists(f), "input not found")
   short <- vd_wav(0.1 * stats::rnorm(400), 16000)          # shorter than one 30 ms frame plus CPP support
@@ -157,13 +157,13 @@ test_that("failures give a warning and a NULL slot, the batch continues (e)", {
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_error(trk_covarep_vad_drugman(character(0), verbose = FALSE), "No input files")
   expect_error(trk_covarep_vad_drugman(file.path(tempdir(), "no-such.wav"), verbose = FALSE), "do not exist")
 })
 
 test_that("stereo input uses channel 1 with a warning", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("stereo_22k")
   skip_if(!file.exists(s$file), "input not found")
   f <- tempfile(fileext = ".wav"); file.copy(s$file, f); on.exit(unlink(f), add = TRUE)

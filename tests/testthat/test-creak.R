@@ -26,7 +26,7 @@ cr_expected_obj <- function(r, fs, begin = 0) {
 }
 
 test_that("trk_covarep_creak == direct covarepr call below 10000 samples (a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- cr_cases()
   expect_gte(length(ids), 8L)
   n_short <- 0L
@@ -54,7 +54,7 @@ test_that("trk_covarep_creak == direct covarepr call below 10000 samples (a, c)"
 })
 
 test_that("trk_covarep_creak equals MATLAB COVAREP on the < 10000-sample cases (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   ids <- cr_cases()
   expect_gte(length(ids), 8L)
   checked <- character()
@@ -79,7 +79,7 @@ test_that("trk_covarep_creak equals MATLAB COVAREP on the < 10000-sample cases (
 })
 
 test_that("segmentation: pieces tile the signal, are < 10000 samples and each equals a direct call (D7)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   for (spec in list(c("vowel_16k", NA), c("a32b_win_44k_32", NA))) {
     id <- spec[1]
     s <- vq_case_source(id)
@@ -122,7 +122,7 @@ test_that("segmentation: pieces tile the signal, are < 10000 samples and each eq
 })
 
 test_that("trk_covarep_creak segments by default and equals the segmented direct calls (D7, a, c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   w <- cr_quiet(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
   r <- .cvp_creak_segmented(w$x, w$fs, function(x, fs) cr_quiet(covarepr::cvp_detect_creaky_voice(x, fs)))
@@ -136,7 +136,7 @@ test_that("trk_covarep_creak segments by default and equals the segmented direct
 })
 
 test_that("segment = FALSE == one direct call plus one filtfilt-parity warning (D7)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   w <- cr_quiet(.cvp_load_wave(s$file, s$begin, s$end, fn = "t"))
   e <- cr_expected_obj(cr_direct(w), w$fs)
@@ -158,7 +158,7 @@ test_that("segment = FALSE == one direct call plus one filtfilt-parity warning (
 })
 
 test_that("segmentation handles a signal that is not a whole number of hops and odd rates", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   fake <- function(x, fs) {            # one frame per whole 10 ms, like covarepr
     m <- floor(length(x) / (fs / 100))
     s <- round(seq_len(m) * 0.01 * fs)
@@ -177,7 +177,7 @@ test_that("segmentation handles a signal that is not a whole number of hops and 
 })
 
 test_that("windowing follows the loader window (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("creak_8k")
   w <- cr_quiet(.cvp_load_wave(s$file, 0.1, 0.6, fn = "t"))
   expect_equal(length(w$x), 4000)
@@ -191,7 +191,7 @@ test_that("windowing follows the loader window (d)", {
 })
 
 test_that("rates of 22.05 kHz and above warn once per file; untabulated rates warn once (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("stereo_22k")
   f <- tempfile(fileext = ".wav"); on.exit(unlink(f), add = TRUE)
   file.copy(s$file, f)
@@ -213,7 +213,7 @@ test_that("rates of 22.05 kHz and above warn once per file; untabulated rates wa
 })
 
 test_that("silent, too-short and unreadable inputs warn and the batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   good <- vq_case_source("creak_8k")$file
   silent <- cr_wav(rep(0, 16000), 8000)
   tiny <- cr_wav(rep(0.1, 100), 8000)
@@ -231,13 +231,13 @@ test_that("silent, too-short and unreadable inputs warn and the batch continues 
 })
 
 test_that("arguments are validated before any file is processed", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_error(trk_covarep_creak(character()), "No input files")
   expect_error(trk_covarep_creak(tempfile(fileext = ".wav")), "do not exist")
 })
 
 test_that("trk_covarep_creak writes SSFF and reports the count (f)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   out <- withr::local_tempdir()
   f <- file.path(out, "c8.wav")
   file.copy(vq_case_source("creak_8k")$file, f)
@@ -263,7 +263,7 @@ test_that("trk_covarep_creak function attributes are set (g)", {
 
 
 test_that("a digitally silent piece of a long signal gives zeros and one warning (D7 fix)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- vq_case_source("vowel_16k")
   w <- cr_quiet(.cvp_load_wave(s$file, fn = "t"))
   x <- c(w$x, w$x, w$x)                               # 48000 samples, 5 pieces
@@ -299,7 +299,7 @@ test_that("a digitally silent piece of a long signal gives zeros and one warning
 })
 
 test_that("a fully silent long file gives warning + NULL; other errors still propagate (D7 fix)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- cr_wav(rep(0, 30000), 16000)
   expect_warning(r <- trk_covarep_creak(f, verbose = FALSE), "skipped")
   expect_null(r)
@@ -313,7 +313,7 @@ test_that("a fully silent long file gives warning + NULL; other errors still pro
 })
 
 test_that("rates above 22.05 kHz (32 kHz) warn about the unstable band-pass (covarepr call mocked)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   # The real call errors at 32 kHz on noise ("power contour is all zero or infinite": the unstable
   # band-pass), so the detector is replaced by a stand-in that returns a valid result.
   testthat::local_mocked_bindings(

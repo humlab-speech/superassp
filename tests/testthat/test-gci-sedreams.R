@@ -35,7 +35,7 @@ gci_a1 <- function() system.file("samples", "sustained", "a1.wav", package = "su
 
 # Note: (a) re-derives the pipeline from covarepr calls; (b), the MATLAB golden, is the real guard.
 test_that("wrapper == direct covarepr pipeline on the loader output (a)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_gte(length(gci_cases()), 8L)
   for (id in gci_cases()) {
     s <- gci_case_source(id)
@@ -58,7 +58,7 @@ test_that("wrapper == direct covarepr pipeline on the loader output (a)", {
 })
 
 test_that("GCIs match MATLAB COVAREP (b)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   expect_gte(length(gci_cases()), 8L)
   for (id in gci_cases()) {
     s <- gci_case_source(id)
@@ -72,7 +72,7 @@ test_that("GCIs match MATLAB COVAREP (b)", {
 })
 
 test_that("pipeline returns 1-based ascending unique sample indices (c)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   s <- gci_case_source("vowel_16k")
   expect_true(file.exists(s$file))
   w <- .cvp_load_wave(s$file, fn = "t")
@@ -93,7 +93,7 @@ test_that("pipeline returns 1-based ascending unique sample indices (c)", {
 })
 
 test_that("windowing: times are relative to the window (d)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- gci_a1(); skip_if(f == "", "Test file not found")
   r <- gci_quiet(lst_covarep_gci_sedreams(f, beginTime = 1.5, endTime = 1.75, verbose = FALSE))
   expect_gt(r$n_gcis, 0L)
@@ -103,7 +103,7 @@ test_that("windowing: times are relative to the window (d)", {
 })
 
 test_that("out-of-order covarepr output is sorted with a warning", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   x <- sin(2 * pi * 120 * (0:15999) / 16000)
   local_mocked_bindings(
     cvp_gci_sedreams = function(...) list(gci = c(0.5, 0.1, 0.3, -1 / 16000, 0.1)),
@@ -117,14 +117,14 @@ test_that("out-of-order covarepr output is sorted with a warning", {
 })
 
 test_that("real input with out-of-order covarepr GCIs is sorted with a warning", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- gci_a1(); skip_if(f == "", "Test file not found")
   expect_warning(r <- lst_covarep_gci_sedreams(f, verbose = FALSE), "out of time order")
   expect_false(is.unsorted(r$gci_times[[1]], strictly = TRUE))
 })
 
 test_that("unvoiced / silent input: n_gcis == 0 with warning; batch continues (e)", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   good <- gci_a1(); skip_if(good == "", "Test file not found")
   silent <- tempfile(fileext = ".wav"); on.exit(unlink(silent), add = TRUE)
   gci_write_wav32(silent, rep(0, 16000), 16000)
@@ -148,14 +148,14 @@ test_that("unvoiced / silent input: n_gcis == 0 with warning; batch continues (e
 })
 
 test_that("return_jstf gives a JsonTrackObj", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- gci_a1(); skip_if(f == "", "Test file not found")
   r <- gci_quiet(lst_covarep_gci_sedreams(f, return_jstf = TRUE, verbose = FALSE))
   expect_s3_class(r, "JsonTrackObj")
 })
 
 test_that("bad arguments abort up front, not per file", {
-  skip_if_not_installed("covarepr")
+  skip_if_not_installed("covarepr", "0.3.0")
   f <- gci_a1(); skip_if(f == "", "Test file not found")
   expect_error(lst_covarep_gci_sedreams(f, polarity = 2, verbose = FALSE), "polarity")
   expect_error(lst_covarep_gci_sedreams(f, f0mean = -5, verbose = FALSE), "f0mean")
