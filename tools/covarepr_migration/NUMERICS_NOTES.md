@@ -16,7 +16,7 @@ Deviations from the brief:
 
 ## `covarepr:::cvp_numerics_info()`
 
-* 0.2.1 (be906d5, and the default-library copy): `$fft "pocketfft"`, `$libm "fdlibm-5.3"` (the function exists in 0.2.1 builds of this vintage; it would be absent only in older ones).
+* 0.2.1 (be906d5, and the default-library copy): `$fft "pocketfft"`, `$libm "fdlibm-5.3"` (`git grep cvp_numerics_info be906d5` finds it in R/RcppExports.R and src/RcppExports.cpp, and it is already present in be906d5^).
 * 0.3.0 (d7f3888): `$fft "fftw-3.3.8"`, `$libm "fdlibm-5.3"`.
 
 ## `cvp_exact_platform()` and CVP_EXACT (for Task A2)
@@ -70,11 +70,11 @@ Current exceptions in superassp (all keyed on version-agnostic code):
 On 0.3.0 (exact platform, this machine): no exception is hit. H1H2 and all VAD outputs are within the default tolerance (rel 1e-10, abs 1e-12), so the known-miss branch, `vq_skip_pending` and the VAD skip never fire (0 skips). The exceptions are dead code here.
 
 On 0.2.1 (pocketfft): they DO fire, and the ceilings are too tight:
-* `test-vad-drugman.R`: `a1_8k vad_final` and `a1_8k vad_sadjadi` max |diff| about 4e-9 > the 3e-9 ceiling (2 failed expectations) plus the pending skip. The 3e-9 ceiling (comment: measured 2.4e-9) therefore does not hold on this 0.2.1 build.
-* `test-vq-gci.R`: `a1_win_44k_16 H1H2` max |diff| > 2.5e-11 ceiling (2 failed expectations, in the two tests that call `vq_parity`) plus 2 pending skips ("matches the MATLAB COVAREP pipeline (b)", "instant-level values match MATLAB get_vq_params (b, c)"). Printed diff only shows "3e-11 > 3e-11", so the exceedance is small (about 2.5-3e-11).
+* `test-vad-drugman.R`: `a1_8k vad_final` max |diff| 3.945e-9 and `a1_8k vad_sadjadi` 4.180e-9 (`vad_new` 1.396e-9 is under) > the 3e-9 ceiling (2 failed expectations) plus the pending skip. The 3e-9 ceiling (comment: measured 2.4e-9) therefore does not hold on this 0.2.1 build.
+* `test-vq-gci.R`: `a1_win_44k_16 H1H2` max |diff| > 2.5e-11 ceiling (2 failed expectations, in the two tests that call `vq_parity`) plus 2 pending skips ("matches the MATLAB COVAREP pipeline (b)", "instant-level values match MATLAB get_vq_params (b, c)"). Measured max |diff| 2.588e-11 and 2.781e-11 (one per test that calls `vq_parity`) vs the 2.5e-11 ceiling.
 * `test-covarep-vq.R` passes on both (no pending case triggered there).
 
-Implication for Task A2's "0.2.1 old exceptions still pass" check: with be906d5 the existing ceilings (3e-9, 2.5e-11) fail. The exceptions were evidently measured against 0.3.0-era or a different intermediate numerics. Either relax the non-exact-platform ceilings (e.g. 5e-9, 3.5e-11, to be measured) or accept that pocketfft 0.2.1 builds are unsupported for these two cases.
+Implication for Task A2's "0.2.1 old exceptions still pass" check: with be906d5 the existing ceilings (3e-9, 2.5e-11) fail. This conclusion is measured on be906d5 (pocketfft) only, not on 0.2.1 in general (default-library 0.2.1 was not run against these tests). The exceptions were evidently measured against 0.3.0-era or a different intermediate numerics. Either relax the non-exact-platform ceilings (e.g. 5e-9 and 3e-11; measured values above) or accept that pocketfft 0.2.1 builds are unsupported for these two cases.
 
 ## Reproduce
 
