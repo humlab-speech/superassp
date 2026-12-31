@@ -52,7 +52,7 @@ Suggests:
     pbapply,
     pbmcapply,
     pladdrr (>= 4.8.34),
-    covarepr (>= 0.1.0),
+    covarepr (>= 0.3.0),
     geometry,
     ggplot2,
     units,

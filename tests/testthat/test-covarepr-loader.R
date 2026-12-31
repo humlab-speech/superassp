@@ -84,6 +84,14 @@ test_that(".require_covarepr names covarepr when absent", {
   expect_true(superassp:::.require_covarepr("x"))
 })
 
+test_that(".require_covarepr aborts below the minimum version", {
+  testthat::local_mocked_bindings(covarepr_available = function() TRUE, .package = "superassp")
+  testthat::local_mocked_bindings(.covarepr_version = function() package_version("0.2.1"), .package = "superassp")
+  expect_error(superassp:::.require_covarepr("x"), "0.3.0")
+  testthat::local_mocked_bindings(.covarepr_version = function() package_version("0.3.0"), .package = "superassp")
+  expect_true(superassp:::.require_covarepr("x"))
+})
+
 write_float_wav <- function(path, x, fs) {
   con <- file(path, "wb"); on.exit(close(con))
   w32 <- function(i) writeBin(as.integer(i), con, size = 4L, endian = "little")

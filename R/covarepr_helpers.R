@@ -25,7 +25,22 @@ covarepr_available <- function() {
       "i" = "Install it with {.code remotes::install_github(\"humlab-speech/covarepr\")}."
     ))
   }
+  v <- .covarepr_version()
+  if (!is.null(v) && v < .covarepr_min_version) {
+    cli::cli_abort(c(
+      "{.fn {fn}} needs {.pkg covarepr} >= {.val {as.character(.covarepr_min_version)}}, found {.val {as.character(v)}}.",
+      "i" = "Update it with {.code remotes::install_github(\"humlab-speech/covarepr\")}."
+    ))
+  }
   invisible(TRUE)
+}
+
+# Keep in step with `covarepr (>= ...)` in DESCRIPTION Suggests.
+.covarepr_min_version <- package_version("0.3.0")
+
+# Installed covarepr version, or NULL when it cannot be determined.
+.covarepr_version <- function() {
+  tryCatch(utils::packageVersion("covarepr"), error = function(e) NULL)
 }
 
 #' How to decode a file at full resolution.

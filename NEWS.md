@@ -2,8 +2,15 @@
 
 COVAREP-derived functions now call the `covarepr` package, a port of COVAREP
 that is checked against MATLAB reference output, instead of superassp's
-own re-implementations. `covarepr` is a Suggests dependency: the affected
-functions abort with an install hint when it is missing. Install it with
+own re-implementations. `covarepr (>= 0.3.0)` is a Suggests dependency
+(with `Remotes: humlab-speech/covarepr`): the affected functions abort with an
+install hint when it is missing or older than 0.3.0 (0.3.0 is the first release
+with exact numerics on Apple arm64 and the `mcep_te` chain behind
+`trk_covarep_env_te()`). Twelve wrappers are migrated: `trk_covarep_iaif()`,
+`trk_covarep_creak()`, `trk_peakslope()`, `trk_covarep_vad_drugman()`,
+`trk_covarep_env_te()`, `trk_formant_cgdzp()`, `trk_hmpd()`,
+`trk_covarep_vq_gci()`, `trk_pitch_srh()`, `lst_polarity()`,
+`lst_covarep_gci_sedreams()` and `lst_covarep_vq()`. Install covarepr with
 `remotes::install_github("humlab-speech/covarepr")`. The package licence
 (GPL >= 2) will change to GPL (>= 3) when covarepr moves from Suggests to
 Imports; that has not happened yet.
@@ -33,6 +40,15 @@ about 0.7 s, `trk_covarep_mdq()` about 0.5 s and `trk_covarep_gci_se_vq()` about
   (two runs, 337 s and 342 s) against 0.87 s (3.3.1, v1 measurement). This is a known
   cost of covarepr's MATLAB-faithful HMPD; the wrapper cannot fix it. Measured on one
   machine, covarepr 0.3.0, 2 threads.
+
+Tests compare against MATLAB COVAREP golden fixtures in
+`tests/testthat/golden/covarep/` (provenance in its `PROVENANCE.md`). Tight bounds
+apply only on macOS arm64 with a covarepr built on FFTW; elsewhere the default
+tolerances apply.
+
+Known limitation: `trk_covarep_mdq()` differs from MATLAB on 3 of 29 GCIs of the
+44.1 kHz excerpt `a1_win_44k_16`, because covarepr's `cvp_lpcresidual()` order-46 LPC
+differs from MATLAB's on that ill-conditioned recording (upstream, not fixable here).
 
 ## Breaking changes
 

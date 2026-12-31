@@ -221,13 +221,14 @@ check flags their raw bytes as executables.
 
 **Test gating.** Tests that call covarepr use `skip_if_not_installed("covarepr")`. Tight MATLAB bounds apply only where
 `.cvp_exact_platform()` (`tests/testthat/helper-covarepr-exact.R`) is TRUE: macOS arm64, a covarepr whose FFT backend is
-FFTW, and `interactive()` or `NOT_CRAN=true`. `CVP_EXACT=0` forces the loose bounds; `CVP_EXACT=1` cannot force
-exactness where the platform or backend conditions fail. Elsewhere (Linux/Windows, pocketfft builds such as covarepr
+FFTW, and the `CVP_EXACT` setting: when `CVP_EXACT` is unset the result is `interactive() || NOT_CRAN=true`;
+`CVP_EXACT=1` alone gives TRUE once platform and backend hold; `CVP_EXACT=0` (or any other value) forces FALSE.
+`CVP_EXACT=1` cannot force exactness where the platform or backend conditions fail. Elsewhere (Linux/Windows, pocketfft builds such as covarepr
 0.2.x) the default tolerances and the documented known misses apply (for example H1H2 on `a1_win_44k_16`).
 
 **CI.** `.github/workflows/R-CMD-check.yaml`, `test-coverage.yaml` and `pkgdown.yaml` install
 `github::humlab-speech/covarepr`, so CI runs the covarepr-backed tests on the non-exact path. Without covarepr
-installed only the missing-covarepr tests and structural tests run. `DESCRIPTION` stays `covarepr (>= 0.1.0)` and
+installed only the missing-covarepr tests and structural tests run. `DESCRIPTION` has `covarepr (>= 0.3.0)` and
 `Remotes: humlab-speech/covarepr`; the package relicenses to GPL (>= 3) when covarepr moves to Imports.
 
 ## Plotting (ggplot2)
@@ -287,7 +288,7 @@ These changes align superassp's pladdrr backends with fixed behavior in plabench
 - SPTK (`src/SPTK/`, vendored)
 - ESTk (`src/ESTK/`, vendored)
 - OpenSMILE C++ (`src/opensmile/`, editable)
-- COVAREP: no longer bundled C++. Provided by the `covarepr` package (Suggests, `>= 0.1.0`; install from `github::humlab-speech/covarepr`). The `trk_covarep_*`/`lst_covarep_*`/`trk_peakslope`/`trk_formant_cgdzp`/`trk_hmpd`/`lst_polarity`/`trk_pitch_srh` wrappers call `.require_covarepr()`. The package relicenses to GPL (>= 3) when covarepr moves to Imports (not yet).
+- COVAREP: no longer bundled C++. Provided by the `covarepr` package (Suggests, `>= 0.3.0`, enforced by `.require_covarepr()`; 0.3.0 is the first release with FFTW-exact numerics on Apple arm64, the `mcep_te` chain used by `trk_covarep_env_te()` and the SE-VQ/MDQ functions behind `trk_covarep_mdq()`/`trk_covarep_gci_se_vq()`; install from `github::humlab-speech/covarepr`). The `trk_covarep_*`/`lst_covarep_*`/`trk_peakslope`/`trk_formant_cgdzp`/`trk_hmpd`/`lst_polarity`/`trk_pitch_srh` wrappers call `.require_covarepr()`. The package relicenses to GPL (>= 3) when covarepr moves to Imports (not yet).
 
 ## Testing Patterns
 
