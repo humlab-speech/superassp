@@ -26,9 +26,13 @@ COVAREP's own MCEP chain and matches the MATLAB golden to 3.6e-15 (covarepr
 -O2 install; the old-code times are the v1 measurements (not re-run), so ratios are
 indicative only. IAIF (about 2.7x), `lst_covarep_vq` (about 4.5x) and creak
 (about 1.2x) are slower than the old code; VAD is about equal; polarity, GCI, peak
-slope, CGDZP, SRH and VQ-GCI are faster (0.04-0.8x). `trk_hmpd()` takes about
-340 s on 4 s of audio (two runs, 337 s and 342 s; old code 0.87 s), `trk_covarep_env_te()`
+slope, CGDZP, SRH and VQ-GCI are faster (0.04-0.8x). `trk_covarep_env_te()` takes
 about 0.7 s, `trk_covarep_mdq()` about 0.5 s and `trk_covarep_gci_se_vq()` about 0.3 s.
+
+* `trk_hmpd()` is about 390x slower than in 3.3.1: about 340 s on the 4 s test file
+  (two runs, 337 s and 342 s) against 0.87 s (3.3.1, v1 measurement). This is a known
+  cost of covarepr's MATLAB-faithful HMPD; the wrapper cannot fix it. Measured on one
+  machine, covarepr 0.3.0, 2 threads.
 
 ## Breaking changes
 
@@ -114,8 +118,11 @@ about 0.7 s, `trk_covarep_mdq()` about 0.5 s and `trk_covarep_gci_se_vq()` about
   frame rate is `1000 / windowShift` Hz and `startTime` is the first SRH time.
   Output equals MATLAB COVAREP in the golden fixtures (max difference 3.6e-15
   with covarepr 0.3.0 / FFTW, 9.7e-14 with pocketfft builds) and it runs in
-  about 0.7 s on 4 s of audio (the substitute took 19 s; measured on one
-  machine, covarepr 0.3.0, 2 threads).
+  about 0.7 s on 4 s of audio (measured on one machine, covarepr 0.3.0, 2 threads).
+  This is not the same computation as 3.3.1's `trk_covarep_env_te()`, and not a
+  speed-up: like for like, the new MCEP chain is about 6x slower than 3.3.1's
+  (0.111 s per the v1 measurement). The 19 s figure belonged to the intermediate
+  branch-only substitute, never released.
 
 * `trk_formant_cgdzp()`: tracks are `INT16`, `sampleRate` is the frame rate
   and `startTime` includes the first frame centre.

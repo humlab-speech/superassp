@@ -18,7 +18,7 @@ Re-measurement of `planning/2026-12-13-covarepr-delta.md` (v1) on the final bran
 - Creak (segmented default): decisions 100 % identical on every case; posterior MAE 0.0104 on a1_win (v1 0.002-0.010), 0.003 on a32b/a64b, 0.0023 on vowel_16k; `segment = FALSE` 1e-16 on the a1 windows and 5.1e-4 (max 2.2e-3) on vowel_16k, as in v1.
 - HMPD: unchanged. Seed 1: PDM 0.0122 rad off, PDD 7.1e-4; with MATLAB draws replayed AE 1.3e-14, PDM 3.3e-14, PDD 9e-11.
 - New wrappers vs MATLAB goldens: env_te (MCEP chain) max |diff| 3.55e-15 on all nine cases; gci_se_vq GCI sample indices identical on all six cases; mdq max |diff| 0 on five cases and 0.0126 on a1_win_44k_16 (known upstream `cvp_lpcresidual` deviation, pinned in `test-covarep-mdq-gci.R`).
-- Timing (below): HMPD about 340 s (v1 501 s), env_te 0.69 s (v1 19 s with the substitute implementation, which was replaced by the MCEP chain in A3, so not like-for-like), mdq 0.48 s, gci_se_vq 0.34 s.
+- Timing (below): HMPD about 340 s (v1 501 s; this comparison is confounded: v1 was one run, 1 thread, on a loaded machine, v2 has 2 threads, so do not read it as a speed-up), env_te 0.69 s (v1 19 s with the substitute implementation, which was replaced by the MCEP chain in A3, so not like-for-like), mdq 0.48 s, gci_se_vq 0.34 s.
 
 ## Timing (4 s a1.wav, covarepr 0.3.0, covarepr.threads default 2, superassp -O2)
 
@@ -189,7 +189,6 @@ v1 columns are quoted from the v1 report (single thread, loaded machine, differe
 | stereo_22k | (not run) | 27 |  | 27 |  | 7.65e-16 |  | 7.97e-16 |  | 3.1e-15 |  | 4.02e-17 |
 | creak_8k | (not run) | 67 |  | 67 |  | 2.46e-17 |  | 5.74e-16 |  | 1.02e-17 |  | 1.46e-17 |
 
-### VAD on a 4 s file: old vs new (new == MATLAB on the short cases; proxy, no long MATLAB VAD golden)
 
 
 ### formant CGDZP (abs Hz error vs MATLAB over matched frames x 5 formants)
