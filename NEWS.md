@@ -119,6 +119,28 @@ code 0.87 s).
   correction, and F0 from SRH (the old code used a constant 100 Hz). It
   is much slower (see above).
 
+* `trk_covarep_mdq()` and `trk_covarep_gci_se_vq()` (new, through covarepr)
+  replace `trk_mdq_vat()` and `trk_gci_vat()`, which are still present and will
+  be removed separately. Both use COVAREP's own SE-VQ (`se_vq`), with F0mean from
+  SRH (median of the voiced values), as MATLAB Voice Analysis Toolkit does. On the
+  Toolkit's test recording they return its 430 GCIs and its per-GCI MDQ exactly;
+  the old port returned 467 GCIs (89 % within 0.5 ms of the Toolkit's) and its MDQ
+  track correlates 0.51 with the new one. Against MATLAB COVAREP the golden fixtures
+  agree to the sample on every case, and on every MDQ value except 3 of 29 GCIs of one
+  44.1 kHz excerpt (one-sample shift of the wavelet maximum, up to 0.016). Old to new:
+  `trk_mdq_vat(f)` becomes `trk_covarep_mdq(f)` (same 100 Hz `mdq` track and 10 ms grid;
+  frame count 403 on the test recording in both); `trk_gci_vat(f)` becomes
+  `trk_covarep_gci_se_vq(f)`, which returns one track `gci` (one INT16 value per sample,
+  1 at a GCI) with the 1-based GCI samples in the attribute `gci_sample`, instead of the
+  `gci_sample` and `residual` tracks. Not offered: `var_f0`, `f0_min`, `f0_max` (fixed
+  20-500 Hz in covarepr), the `residual` track (use `covarepr::cvp_lpcresidual()`), the
+  mean-based signal, and a creak option on `trk_covarep_mdq()`. `trk_covarep_gci_se_vq()` has
+  `use_creak` (covarepr's creak detector in pieces below 10000 samples; checked against
+  MATLAB on one 8 kHz signal only). New arguments `minF`, `maxF` and `f0mean` set
+  the F0 mean. Unlike `trk_gci_vat()` these functions do not rescale the audio and
+  read channel 1 at full bit depth. Files without voiced frames (and no `f0mean`) or
+  that are digitally silent give a warning and `NULL`.
+
 ## Removed
 
 * The superseded R/C++ COVAREP code: the legacy `.vad_*` helpers and their

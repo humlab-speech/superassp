@@ -89,6 +89,8 @@ reference:
   - lst_avqi
   - trk_covarep_creak
   - trk_covarep_env_te
+  - trk_covarep_gci_se_vq
+  - trk_covarep_mdq
   - trk_covarep_vad_drugman
   - trk_covarep_vq_gci
   - trk_creak_vat
