@@ -127,7 +127,7 @@ code 0.87 s).
   the old port returned 467 GCIs (89 % within 0.5 ms of the Toolkit's) and its MDQ
   track correlates 0.51 with the new one. Against MATLAB COVAREP the golden fixtures
   agree to the sample on every case, and on every MDQ value except 3 of 29 GCIs of one
-  44.1 kHz excerpt (one-sample shift of the wavelet maximum, up to 0.016). Old to new:
+  44.1 kHz excerpt (one-sample shift of the wavelet maximum, up to 0.016; traced to `cvp_lpcresidual`, whose order-46 LPC differs from MATLAB's on that ill-conditioned recording, while `cvp_mdq` itself is exact). Old to new:
   `trk_mdq_vat(f)` becomes `trk_covarep_mdq(f)` (same 100 Hz `mdq` track and 10 ms grid;
   frame count 403 on the test recording in both); `trk_gci_vat(f)` becomes
   `trk_covarep_gci_se_vq(f)`, which returns one track `gci` (one INT16 value per sample,
@@ -139,7 +139,11 @@ code 0.87 s).
   MATLAB on one 8 kHz signal only). New arguments `minF`, `maxF` and `f0mean` set
   the F0 mean. Unlike `trk_gci_vat()` these functions do not rescale the audio and
   read channel 1 at full bit depth. Files without voiced frames (and no `f0mean`) or
-  that are digitally silent give a warning and `NULL`.
+  that are digitally silent give a warning and `NULL`. The MDQ track is computed at every
+  GCI SE-VQ returns (voiced or not), interpolated linearly across unvoiced gaps, 0 at the first
+  and last GCI, and not meaningful outside voiced regions. The `gci` track is one INT16 value
+  per sample (about 88 KB per second at 44.1 kHz, mostly zeros); the `gci_sample` attribute
+  holds just the positions.
 
 ## Removed
 

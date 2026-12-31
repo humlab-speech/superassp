@@ -27,8 +27,11 @@
 #' There is no variable-F0 or creak option and the MDQ is not computed for GCIs supplied by the user.
 #' The per-GCI MDQ equals MATLAB COVAREP in the committed golden fixtures, except at
 #' 3 of 29 GCIs of the 44.1 kHz excerpt, where the wavelet maximum falls one sample
-#' away (MDQ differs by up to 0.016); see \code{tests/testthat/golden/covarep}. MDQ is
-#' computed at every GCI that SE-VQ returns, voiced or not.
+#' away (MDQ differs by up to 0.016; the cause is covarepr's LP residual at order 46, not the
+#' MDQ code); see \code{tests/testthat/golden/covarep}. MDQ is
+#' computed at every GCI that SE-VQ returns, voiced or not: the track is
+#' linearly interpolated across unvoiced gaps, is ramped to 0 at the track ends (the first and last
+#' GCI get 0) and is not meaningful outside voiced regions.
 #'
 #' @inheritParams trk_covarep_gci_se_vq
 #' @param explicitExt Character. Output file extension. Default \code{"mdq"}.

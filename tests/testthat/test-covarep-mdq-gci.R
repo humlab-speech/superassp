@@ -56,8 +56,15 @@ test_that("arguments are validated up front", {
 })
 
 # MEASURED (max over the six cases, MATLAB R2025b): GCI times and sample indices identical (0) and MDQ difference 0
-# on every case except a1_win_44k_16, where 3 of 29 GCIs (21, 27, 28) have the wavelet maximum one sample away:
+# on every case except a1_win_44k_16, where 3 of 29 GCIs (21, 27, 28) have a different MDQ:
 # |diff| 5.3e-4, 1.63e-2, 5.4e-4. Identical on covarepr 0.3.0 (fftw-3.3.8) and 0.2.1 (pocketfft), so no backend gate.
+# KNOWN, NOT FIXED HERE (covarepr, upstream): the deviation is in cvp_lpcresidual, not cvp_mdq. Isolated with
+# MATLAB R2025b on this case's window (scratch run, not committed): MATLAB mdq() on covarepr's residual equals
+# cvp_mdq exactly (0 difference, same GCIs); MATLAB mdq() on MATLAB's own lpcresidual() reproduces the three golden
+# deviations. MATLAB lpcresidual vs cvp_lpcresidual (order 46, 1103-sample Hann frames at 44.1 kHz): residual max
+# |diff| 0.197 of peak (median 1.2e-4); LPC coefficients differ in 46 of 50 frames (median 7.7e-3, max 2.7). The
+# frame autocorrelation matrix is ill-conditioned (cond ~4e8), which amplifies rounding differences between
+# Levinson implementations; at 16 kHz a1.rds the residual is exact. The pins below describe this deviation only.
 test_that("GCIs and per-GCI MDQ equal the MATLAB COVAREP golden (b)", {
   skip_if_not_installed("covarepr")
   for (id in sq_cases) {

@@ -82,8 +82,13 @@ This is the output grid of the removed \code{trk_mdq_vat()}, whose values this w
 reproduces closely. That function was a port with its own SE-VQ
 (467 GCIs against the Toolkit's 430 on its test recording); here the GCIs are the Toolkit's.
 There is no variable-F0 or creak option and the MDQ is not computed for GCIs supplied by the user.
-The result matches MATLAB COVAREP in the committed golden fixtures; see
-\code{tests/testthat/golden/covarep}.
+The per-GCI MDQ equals MATLAB COVAREP in the committed golden fixtures, except at
+3 of 29 GCIs of the 44.1 kHz excerpt, where the wavelet maximum falls one sample
+away (MDQ differs by up to 0.016; the cause is covarepr's LP residual at order 46, not the
+MDQ code); see \code{tests/testthat/golden/covarep}. MDQ is
+computed at every GCI that SE-VQ returns, voiced or not: the track is
+linearly interpolated across unvoiced gaps, is ramped to 0 at the track ends (the first and last
+GCI get 0) and is not meaningful outside voiced regions.
 }
 \examples{
 \dontrun{

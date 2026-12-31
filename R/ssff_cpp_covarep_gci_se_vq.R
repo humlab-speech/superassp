@@ -58,7 +58,9 @@
 #'     \item{\code{gci}}{INT16, one value per audio sample: 1 at each detected GCI,
 #'       0 elsewhere (n_samples x 1).}
 #'   }
-#'   Frame rate: the sample rate of the audio. The object carries the 1-based sample indices of the
+#'   Frame rate: the sample rate of the audio. The track holds one INT16 value per sample and is
+#'   mostly zeros (about 88 KB per second of audio at 44.1 kHz in a file); use the
+#'   \code{gci_sample} attribute when only the GCI positions are needed. The object carries the 1-based sample indices of the
 #'   GCIs as the attribute \code{gci_sample} (they are the positions of the 1s in the track),
 #'   the number of GCIs as \code{n_gci} and the mean F0 used as \code{F0mean}; these
 #'   attributes are not written to a file, the track is.
