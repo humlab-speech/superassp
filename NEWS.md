@@ -120,8 +120,7 @@ code 0.87 s).
   is much slower (see above).
 
 * `trk_covarep_mdq()` and `trk_covarep_gci_se_vq()` (new, through covarepr)
-  replace `trk_mdq_vat()` and `trk_gci_vat()`, which are still present and will
-  be removed separately. Both use COVAREP's own SE-VQ (`se_vq`), with F0mean from
+  replace `trk_mdq_vat()` and `trk_gci_vat()`, which are removed (see Removed). Both use COVAREP's own SE-VQ (`se_vq`), with F0mean from
   SRH (median of the voiced values), as MATLAB Voice Analysis Toolkit does. On the
   Toolkit's test recording they return its 430 GCIs and its per-GCI MDQ exactly;
   the old port returned 467 GCIs (89 % within 0.5 ms of the Toolkit's) and its MDQ
@@ -152,6 +151,21 @@ code 0.87 s).
   bindings, and the bundled VAD, creak-ANN and SRH filter data under
   `inst/extdata/`. The SIMD test bindings (`simd_*_cpp()`) moved to
   `src/simd_exports.cpp`.
+
+* `trk_peakslope_vat()`, `trk_gci_vat()` and `trk_mdq_vat()`, with the code only they used
+  (`.vat_peak_slope()`, `.vat_mdq()`, the Daless wavelet bank and the `vat_peakslope_cpp()`,
+  `vat_mdq_cpp()` and `vat_daless_decomp_cpp()` bindings). covarepr reproduces the MATLAB Voice
+  Analysis Toolkit at least as closely, on the Toolkit's test recording (one file, 16 kHz):
+
+  | Removed | Use | Notes |
+  |---|---|---|
+  | `trk_peakslope_vat()` | `trk_peakslope()` | Median error against MATLAB 1.7e-16 (was 1.7e-11). Track `peak_slope` is now `peakslope`; `startTime` is `beginTime` plus the first frame time (0.02 s). Same 400 frames; `explicitExt` default is `psl`. |
+  | `trk_gci_vat()` | `trk_covarep_gci_se_vq()` | 430 of 430 GCIs match MATLAB (port: 467, 89 % within 0.5 ms). Not offered: `var_f0`, `f0_min`/`f0_max` (fixed 20-500 Hz), the `residual` track (`covarepr::cvp_lpcresidual()`), the mean-based signal. Creak: `use_creak` runs covarepr's detector, not the port's. |
+  | `trk_mdq_vat()` | `trk_covarep_mdq()` | Exact (0 error) against MATLAB MDQ. |
+
+  The other VAT functions stay: `trk_creak_vat()`, `trk_pitch_vat()`, `trk_iaif_vat()`, `lst_vq_vat()`
+  and `lst_lf_vat_synthesis()`, because the covarepr route is further from the Toolkit's output
+  or is not yet equivalent (`planning/2026-12-30-vat-equivalence.md`).
 
 # superassp 3.3.0
 

@@ -59,7 +59,7 @@ head(as.data.frame(creak))
 ```
 
 Glottal closure instants (GCIs) — the time points used to anchor many
-voice-quality measures — are available separately via `trk_gci_vat()`.
+voice-quality measures — are available separately via `trk_covarep_gci_se_vq()` (requires `covarepr`).
 
 ## Whole-recording voice quality summaries
 
@@ -87,5 +87,5 @@ lst_vq("child.wav", minPitchInitial = 150, maxPitchInitial = 600)
 | Glottal flow / MFDR at sample rate      | `trk_covarep_iaif()`  | `covarepr` |
 | Creak probability, MATLAB-VAT parity    | `trk_creak_vat()`     | —          |
 | Creak probability, COVAREP port         | `trk_covarep_creak()` | `covarepr` |
-| Glottal closure instants                | `trk_gci_vat()`       | —          |
+| Glottal closure instants                | `trk_covarep_gci_se_vq()` | `covarepr` |
 | 36-parameter voice-quality summary      | `lst_vq()`            | `pladdrr`  |
