@@ -1,10 +1,12 @@
 # VAT port vs covarepr equivalence study (Task B1)
 
+**Summary:** pitch KEEP, creak KEEP, gci DELETE-after-B2, iaif KEEP, vq KEEP, peakslope DELETE, mdq DELETE-after-B2.
+
 Gate for B3 (deleting VAT code). Nothing is removed in this task.
 
 - Script: `tools/covarepr_migration/vat_equivalence.R` (re-runnable; loads superassp once with `devtools::load_all()`).
 - Raw numbers: `tools/covarepr_migration/vat_equivalence_out_{vec,gci,Bagg}.csv` and `vat_equivalence_out.log` (covarepr 0.3.0). `vat_equivalence_out_lib021_vec.csv` is the same run on covarepr 0.2.1.
-- superassp `7c0bf00e` (branch covarepr-leverage). covarepr 0.3.0, scratch lib `lib030`, built from `d7f3888` (as stated in the brief; the read-only covarepr checkout is now at `e5c3a615`, not used). `cvp_numerics_info()`: `fft = fftw-3.3.8`, `libm = fdlibm-5.3` (macOS arm64). Cross-check lib021 (0.2.1, `pocketfft`): all 363 vector rows and 38 GCI rows agree with 0.3.0 to better than 1e-6, so no verdict depends on the FFT backend.
+- superassp `7c0bf00e` (branch covarepr-leverage). covarepr build used: 0.3.0 at `d7f3888` (installed in scratch lib `lib030`, -O2; build identity as stated in the brief; the read-only covarepr checkout is now at `e5c3a615`, not used). `cvp_numerics_info()`: `fft = fftw-3.3.8`, `libm = fdlibm-5.3` (macOS arm64). Cross-check lib021 (0.2.1, `pocketfft`): all 363 vector rows and 38 GCI rows agree with 0.3.0 to better than 1e-6, so no verdict depends on the FFT backend.
 - Signals: (A) `tests/testthat/golden/voiceanalysis/a1.rds`, MATLAB Voice Analysis Toolkit (Kane), 16 kHz, 64566 samples. (B) the 9 MATLAB-COVAREP goldens at their native rates (8, 12, 16, 22.05, 44.1 kHz; one stereo, three windowed, one noise, one creaky). (C) the `trk_*_vat` / `lst_vq_vat` exports run on a1.rds written as a 16 kHz wav.
 - "port" = the `.vat_*` internals that the exports call, run on the exact golden signal. Exports peak-normalise the audio and read it through `av`; run on a1.rds they equal the internals to 1e-8 or better (section C), so the table uses the internals.
 
@@ -13,14 +15,16 @@ Gate for B3 (deleting VAT code). Nothing is removed in this task.
 | VAT export | covarepr route | Verdict | Reason |
 |---|---|---|---|
 | `trk_pitch_vat` | `cvp_pitch_srh` | KEEP (near miss) | covarepr closer on f0 and SRHVal, but VUV agrees on 98.5% of frames vs 100% for the port (6 of 404 frames); no quirk explains it. |
-| `trk_creak_vat` | `cvp_detect_creaky_voice` | DELETE (quirk clause, weak) | Whole-signal covarepr is closer on the posterior (cor 0.96 vs 0.55); the wrapper's segmented path is not (cor 0.17, 40 false creaky frames), and that gap is the documented MATLAB `filtfilt` 10000-sample change (QUIRKS "filtfilt is a different algorithm from 10000 samples"). |
-| `trk_gci_vat` | `cvp_se_vq` (+ `cvp_lpcresidual`) | DELETE for fixed F0; loses `var_f0` and `use_creak` | covarepr reproduces MATLAB-VAT GCI exactly (430/430 after a 1-sample index shift); the port has 467 GCIs, 89% hit. covarepr fixed is also closer to `GCI_varF0` than the port's var-F0. |
+| `trk_creak_vat` | `cvp_detect_creaky_voice` | KEEP | The replacement that exists (`trk_covarep_creak`, segmented to 9999 samples) is worse than the port on the only golden quantity (creak_post cor 0.17 vs 0.55; 40 false creaky frames, 9.9%, where golden has 0). The `filtfilt` quirk explains the gap but does not make a worse replacement acceptable. `creak_dec` is all zero in the golden, so decisions are unvalidated. Would flip to DELETE if the segmentation/`filtfilt` limit is fixed upstream, or the owner accepts the degradation. |
+| `trk_gci_vat` | `cvp_se_vq` (+ `cvp_lpcresidual`) | DELETE-after-B2 (needs `trk_covarep_gci_se_vq`) | covarepr reproduces MATLAB-VAT GCI exactly (430/430 after a 1-sample index shift); the port has 467 GCIs, 89% hit. Loses `var_f0`, `use_creak`, the `residual` track (recoverable via `cvp_lpcresidual`), MBS and `F0max`. Covarepr fixed-F0 is closer to `GCI_varF0` than the port's var-F0 (95.1% vs 78.6% hit within 0.5 ms). The exactness rests on one file and one F0mean (121 Hz). |
 | `trk_iaif_vat` | `cvp_iaif_gci` | KEEP | Port cor 0.994 to MATLAB-VAT g_iaif, covarepr 0.83-0.86; different algorithm (COVAREP windowed overlap-add vs VAT GCI-synchronous LPC), not a covarepr quirk. |
 | `lst_vq_vat` | `cvp_get_vq_params` after `cvp_iaif_gci` | KEEP | End-to-end NAQ/QOQ/H1H2 are further from MATLAB-VAT (cor 0.90/0.84/0.91 vs 0.996/0.971/0.991); the gap is the IAIF, not the VQ formulas. |
-| `trk_peakslope_vat` | `cvp_peakslope` | DELETE | covarepr 1.7e-16 median error vs 1.7e-11 for the port; both cor 1.0. |
-| `trk_mdq_vat` | `cvp_mdq` (+ composition below) | DELETE (needs the B2 wrapper) | covarepr is exact (0 error) on MATLAB-VAT mdq when given zero-based GCI times; port cor 0.991. Fully composed from the signal alone: also 0 error. |
+| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 median error vs 1.7e-11 for the port; both cor 1.0. See parity note below. |
+| `trk_mdq_vat` | `cvp_mdq` (+ composition below) | DELETE-after-B2 (needs `trk_covarep_mdq`) | covarepr is exact (0 error) on MATLAB-VAT mdq with zero-based GCI times; composed from the signal alone also 0 error. |
 
-Rule used: covarepr at least as close to MATLAB-VAT as the port on every quantity (GCI by count and timing), or the gap is explained by a documented covarepr quirk.
+Evidence limits: the MATLAB-VAT evidence is a single file (a1), a single rate (16 kHz); `creak_dec` is all zero, HRF is identically 1 and there is no PSP in the golden. Deleting a VAT function drops VAT behaviour that was never validated beyond these.
+
+Rule used (applied strictly: a documented quirk explains a gap but does not make a worse replacement acceptable): covarepr at least as close to MATLAB-VAT as the port on every quantity (GCI by count and timing), or the gap is explained by a documented covarepr quirk.
 
 ## Time convention (needed by B2)
 
@@ -135,12 +139,21 @@ Caveats for B: the port's IAIF is called with the golden `p_vt`, but its glottal
 | VAT export | no counterpart for |
 |---|---|
 | `trk_pitch_vat` | `target_sr` resampling inside the export (covarepr works at the file rate); 10 ms grid starts at 0 with 5 padding frames in MATLAB-VAT, covarepr starts at 0.05 s and has none (offset/padding is a wrapper job). |
-| `trk_creak_vat` | `threshold` argument (covarepr returns its own `creak_bin`); `cvp_detect_creaky_voice` fails at 22.05 kHz and above ("frame and window lengths differ", the documented unstable band-pass) and is exact only below 10000 samples. |
-| `trk_gci_vat` | `var_f0` (SE_VQ_varF0) and a validated `use_creak` path (`cvp_se_vq` has a `creak` argument, but the a1 golden has no creaky frames to test it); the `residual` track (use `cvp_lpcresidual`, exact); MBS and `F0max` internals. B2 wrapper needed: `trk_covarep_gci_se_vq`. |
+| `trk_creak_vat` | `cvp_detect_creaky_voice` | KEEP | The replacement that exists (`trk_covarep_creak`, segmented to 9999 samples) is worse than the port on the only golden quantity (creak_post cor 0.17 vs 0.55; 40 false creaky frames, 9.9%, where golden has 0). The `filtfilt` quirk explains the gap but does not make a worse replacement acceptable. `creak_dec` is all zero in the golden, so decisions are unvalidated. Would flip to DELETE if the segmentation/`filtfilt` limit is fixed upstream, or the owner accepts the degradation. |
+| `trk_gci_vat` | `cvp_se_vq` (+ `cvp_lpcresidual`) | DELETE-after-B2 (needs `trk_covarep_gci_se_vq`) | covarepr reproduces MATLAB-VAT GCI exactly (430/430 after a 1-sample index shift); the port has 467 GCIs, 89% hit. Loses `var_f0`, `use_creak`, the `residual` track (recoverable via `cvp_lpcresidual`), MBS and `F0max`. Covarepr fixed-F0 is closer to `GCI_varF0` than the port's var-F0 (95.1% vs 78.6% hit within 0.5 ms). The exactness rests on one file and one F0mean (121 Hz). |
 | `trk_iaif_vat` | the VAT IAIF itself (704-tap FIR high-pass, GCI-synchronous LPC at orders p, 1, 4). `cvp_iaif_gci` is a different method. No `p` equivalence beyond `p_vt`. |
 | `lst_vq_vat` | the VAT IAIF as above; HRF has a different definition (VAT golden HRF is degenerate); covarepr also gives PSP. |
-| `trk_peakslope_vat` | nothing; `trk_peakslope` already exists. |
-| `trk_mdq_vat` | needs `trk_covarep_mdq` (B2): composition `cvp_se_vq` -> `cvp_lpcresidual` -> `cvp_mdq` plus the 10 ms resampling. |
+| `trk_peakslope_vat` | `cvp_peakslope` (existing `trk_peakslope`) | DELETE | covarepr 1.7e-16 median error vs 1.7e-11 for the port; both cor 1.0. See parity note below. |
+| `trk_mdq_vat` | `cvp_mdq` (+ composition below) | DELETE-after-B2 (needs `trk_covarep_mdq`) | covarepr is exact (0 error) on MATLAB-VAT mdq with zero-based GCI times; composed from the signal alone also 0 error. |
+
+## Peakslope wrapper parity (for the NEWS old-to-new row)
+
+Checked from code (`R/ssff_voiceanalysis_peakslope.R` vs `R/ssff_cpp_covarep_peakslope.R`), numerics measured above:
+- Numerics: equal (cor 1.0, port-vs-covarepr max 3.1e-9 on a1; 9 COVAREP cases max 4.1e-11).
+- Track name: `peak_slope` (VAT) becomes `peakslope` (`trk_peakslope`); both REAL32, one track, 100 Hz (covarepr derives the rate from frame times, 100 Hz unless 10 ms is not a whole number of samples).
+- Start time: VAT sets `startTime = beginTime`; `trk_peakslope` sets `beginTime + first frame time` (frames start at 0.02 s). Same 400 frames on a1.
+- Parameters: neither function exposes any beyond the file/window arguments; `explicitExt` default changes from the VAT extension to `psl`.
+- NEWS row: `trk_peakslope_vat()` removed, use `trk_peakslope()` (track `peakslope`, first-frame start time).
 
 ## Exact compositions for B2
 
@@ -155,8 +168,14 @@ F0m   <- median(srh$F0s[v])                                  # 121.00 on a1
 gci   <- round(as.numeric(covarepr::cvp_se_vq(x, fs, F0m)) * fs) + 1      # 1-based samples
 # residual (exact)
 res   <- covarepr::cvp_lpcresidual(x, round(0.025 * fs), round(0.005 * fs), round(fs / 1000) + 2)$res
-# MDQ (exact; zero-based times)
+# MDQ (exact; zero-based times). B2 must use cvp_se_vq as above, NOT .cvp_gci_pipeline() (it calls cvp_gci_sedreams,
+# a different algorithm); this overrides the conflicting B2 text in the leverage plan.
 mdq   <- covarepr::cvp_mdq(res, fs, (gci - 1) / fs)[, "mdq"]               # per GCI
+# trk_mdq_vat 10 ms grid, to reproduce exactly:
+#   n_frames <- max(1L, floor(length(x) / round(0.010 * fs)))
+#   target_t <- seq(0, by = 0.010, length.out = n_frames)
+#   mdq_t    <- stats::approx((gci - 1) / fs, mdq, xout = target_t, rule = 2)$y; mdq_t[is.na(mdq_t)] <- 0
+#   100 Hz REAL32 track "mdq", startTime = beginTime. B2 must test against trk_mdq_vat's 403-frame output on a1.
 # peakslope
 ps    <- covarepr::cvp_peakslope(x, fs)[, "slope"]
 # creak: pieces of at most 9999 samples, as .cvp_creak_segmented(); whole-signal covarepr is closer to MATLAB-VAT on long files but deviates from MATLAB-COVAREP above 10000 samples
