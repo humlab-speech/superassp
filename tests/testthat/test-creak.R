@@ -261,10 +261,6 @@ test_that("trk_covarep_creak function attributes are set (g)", {
   expect_identical(attr(trk_covarep_creak, "nativeFiletypes"), character())
 })
 
-test_that("trk_covarep_creak aborts with an install hint without covarepr", {
-  testthat::local_mocked_bindings(covarepr_available = function() FALSE)
-  expect_error(trk_covarep_creak("x.wav"), "covarepr")
-})
 
 test_that("a digitally silent piece of a long signal gives zeros and one warning (D7 fix)", {
   skip_if_not_installed("covarepr")

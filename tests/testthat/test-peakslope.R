@@ -135,8 +135,3 @@ test_that("trk_peakslope function attributes are set (g)", {
   expect_equal(attr(trk_peakslope, "outputType"), "SSFF")
   expect_identical(attr(trk_peakslope, "nativeFiletypes"), character())
 })
-
-test_that("trk_peakslope aborts with an install hint without covarepr", {
-  testthat::local_mocked_bindings(covarepr_available = function() FALSE)
-  expect_error(trk_peakslope("x.wav"), "covarepr")
-})

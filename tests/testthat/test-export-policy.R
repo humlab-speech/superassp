@@ -6,14 +6,7 @@
 
 test_that("only allowed function families are exported", {
   exported <- getNamespaceExports("superassp")
-  allowed_re <- paste0(
-    "^(trk_|lst_|ucnv_|read_|write_|geom_",
-    "|sample_rate$|n_records$|signal_duration$|start_time$|track_names$",
-    "|file_path$|track_formats$",
-    "|dur$|numRecs$|rate$|startTime$|tracks$",
-    "|ggtrack$|get_track_label$|get_track_label_expr$",
-    ")"
-  )
+  allowed_re <- export_policy_regex()
   bad <- exported[!grepl(allowed_re, exported)]
   expect_equal(
     bad, character(0),

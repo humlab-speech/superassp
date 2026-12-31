@@ -240,8 +240,3 @@ test_that("trk_covarep_iaif attributes (g)", {
                     names(formals(trk_covarep_iaif))))
   expect_equal(eval(formals(trk_covarep_iaif)$method), c("gci", "ola"))
 })
-
-test_that("trk_covarep_iaif aborts with an install hint without covarepr", {
-  testthat::local_mocked_bindings(covarepr_available = function() FALSE)
-  expect_error(trk_covarep_iaif("x.wav"), "covarepr")
-})

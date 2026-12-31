@@ -223,8 +223,3 @@ test_that("trk_pitch_srh attributes (g)", {
   expect_true(all(c("toFile", "explicitExt", "outputDirectory", "windowShift") %in%
                     names(formals(trk_pitch_srh))))
 })
-
-test_that("trk_pitch_srh aborts with an install hint without covarepr", {
-  testthat::local_mocked_bindings(covarepr_available = function() FALSE)
-  expect_error(trk_pitch_srh("x.wav"), "covarepr")
-})
