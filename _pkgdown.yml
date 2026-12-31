@@ -26,7 +26,6 @@ reference:
   - trk_pitch_harvest
   - trk_pitch_reaper
   - trk_pitch_yin
-  - trk_pitch_pyin
   - trk_pitch_pda
   - trk_tandem
   - trk_pitch_swiftf0
@@ -167,7 +166,6 @@ reference:
   - merge_json_tracks
   - subset_json_track
   - validate_json_track
-  - store_slice
   - json_track_core
   - json_track_methods
   - read_jstf
