@@ -33,12 +33,7 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   result
 }
 
-#' Decode a file with av and cut a sample-exact time window
-#'
-#' The whole file is decoded and then sliced, because the \code{start_time} and
-#' \code{end_time} of \code{av::read_audio_bin()} are not sample exact. The
-#' window rule is libassp's: first sample \code{ceiling(beginTime * sr)}, last
-#' \code{floor(endTime * sr)}, 0-based and inclusive.
+#' Audio for emobase: the window at the file's own rate and channel count
 #'
 #' @return List with \code{samples} (interleaved s32), \code{channels} and
 #'   \code{sample_rate}.
@@ -46,22 +41,15 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
 #' @noRd
 .emobase_window <- function(file, beginTime = 0, endTime = 0) {
   .check_window(beginTime, endTime)
-  # ponytail: whole-file decode and one openSMILE buffer for the whole signal;
-  # memory grows with file length (about 4.5x SMILExtract's). Chunked feeding
-  # would need smile_run() on a worker thread.
-  invisible(utils::capture.output(x <- av::read_audio_bin(file), type = "message"))
-  channels <- attr(x, "channels")
-  sample_rate <- attr(x, "sample_rate")
-  n <- length(x) %/% channels
-
-  first <- ceiling(beginTime * sample_rate)
-  last <- if (endTime > 0) min(floor(endTime * sample_rate), n - 1) else n - 1
-  if (last < first) {
+  # memory grows with the signal (about 4.5x SMILExtract's): openSMILE takes it
+  # as one buffer, and chunked feeding would need smile_run() on a worker thread
+  invisible(utils::capture.output(
+    x <- .av_read_window(file, beginTime, endTime), type = "message"))
+  if (length(x) == 0) {
     cli::cli_abort("Empty time window ({beginTime} to {endTime} s) in {.file {basename(file)}}.")
   }
-  if (first > 0 || last < n - 1) {
-    x <- x[(first * channels + 1):((last + 1) * channels)]
-  }
+  channels <- attr(x, "channels")
+  sample_rate <- attr(x, "sample_rate")
   attributes(x) <- NULL  # in place of a copy through as.integer()
   list(samples = x, channels = as.integer(channels),
        sample_rate = as.integer(sample_rate))

@@ -154,10 +154,7 @@ trk_gfmiaif <- function(listOfFiles,
     }
 
     # Load audio via av
-    audio_data <- av::read_audio_bin(
-      audio = origSoundFile,
-      start_time = if (bt > 0) bt else NULL,
-      end_time = if (et > 0) et else NULL,
+    audio_data <- .av_read_window(origSoundFile, bt, et,
       channels = 1
     )
     sample_rate <- attr(audio_data, "sample_rate")
