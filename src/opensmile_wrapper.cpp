@@ -8,6 +8,7 @@
 #include <memory>
 #include <cstring>
 #include <cstdlib>
+#include <clocale>
 #include <fstream>
 #include <thread>
 
@@ -114,6 +115,87 @@ extern "C" {
   }
 }
 
+// smile_error_msg() is often empty; the reason is only in openSMILE's log.
+extern "C" {
+  static void error_log_callback(smileobj_t *, smilelogmsg_t message, void *param) {
+    if (message.type != SMILE_LOG_ERROR || message.text == NULL) return;
+    std::string *log = static_cast<std::string*>(param);
+    if (log->size() < 2000) *log += std::string("\n") + message.text;
+  }
+}
+
+// Runs one configuration over an in-memory signal. `data` is in the format the
+// config's externalAudio component declares. The config reads
+// \cm[nsamples] as that component's buffer size: a write larger than the
+// buffer is rejected whole, so it has to hold the entire signal.
+// Returns an empty list when openSMILE emits no features (signal too short).
+static Rcpp::List run_smile(const void *data, int n_bytes, long n_samples,
+                            const std::string &config_file,
+                            const std::string &label, bool verbose,
+                            const std::string &sample_rate = "") {
+  superassp_install_smile_console();
+
+  std::string log;
+  std::unique_ptr<smileobj_t, void (*)(smileobj_t *)> smile(smile_new(), smile_free);
+  if (!smile) Rcpp::stop("Failed to create OpenSMILE instance");
+  auto check = [&](smileres_t res, const char *what) {
+    if (res == SMILE_SUCCESS) return;
+    const char *error = smile_error_msg(smile.get());
+    Rcpp::stop(std::string(what) + ": " + (error ? error : "") + log);
+  };
+  smile_set_log_callback(smile.get(), error_log_callback, &log);
+
+  const std::string nsamples = std::to_string(n_samples > 0 ? n_samples : 1);
+  std::vector<smileopt_t> options = {{"nsamples", nsamples.c_str()}};
+  if (!sample_rate.empty()) options.push_back({"samplerate", sample_rate.c_str()});
+
+  // openSMILE sets LC_NUMERIC to en_US and leaves it there; R requires "C".
+  const std::string numeric_locale = std::setlocale(LC_NUMERIC, NULL);
+  OPENSMILE_TRACE("smile_initialize() with config=" << config_file);
+  const smileres_t init = smile_initialize(smile.get(), config_file.c_str(),
+                                           static_cast<int>(options.size()), options.data(),
+                                           1,      // Log level 1 = warnings only
+                                           0,      // Debug off
+                                           0,      // Console output off
+                                           NULL);  // No log file
+  std::setlocale(LC_NUMERIC, numeric_locale.c_str());
+  check(init, "Failed to initialize OpenSMILE");
+
+  FeatureCollector collector(verbose);
+  check(smile_extsink_set_data_callback(smile.get(), "functionals",
+                                        feature_callback, &collector),
+        "Failed to set data callback");
+  OPENSMILE_TRACE("writing " << n_bytes << " bytes");
+  check(smile_extaudiosource_write_data(smile.get(), "externalAudio", data, n_bytes),
+        "Failed to write audio to OpenSMILE");
+  check(smile_extaudiosource_set_external_eoi(smile.get(), "externalAudio"),
+        "Failed to set end of input");
+  OPENSMILE_TRACE("calling smile_run()");
+  check(smile_run(smile.get()), "OpenSMILE processing failed");
+  OPENSMILE_TRACE("smile_run() done, collected=" << collector.collected);
+
+  Rcpp::List result = Rcpp::List::create();
+  if (!collector.collected) return result;
+
+  long n_names = 0;
+  check(smile_extsink_get_num_elements(smile.get(), "functionals", &n_names),
+        "Failed to get number of features");
+  if (static_cast<size_t>(n_names) != collector.features.size()) {
+    Rcpp::stop("OpenSMILE returned " + std::to_string(collector.features.size()) +
+               " values but " + std::to_string(n_names) + " names");
+  }
+  for (long i = 0; i < n_names; i++) {
+    const char *name = NULL;
+    check(smile_extsink_get_element_name(smile.get(), "functionals", i, &name),
+          "Failed to get feature name");
+    result[std::string(name)] = collector.features[i];
+  }
+  if (verbose) {
+    Rcpp::Rcout << label << ": " << result.size() << " features\n";
+  }
+  return result;
+}
+
 //' Generic OpenSMILE Feature Extraction (C++ Implementation)
 //'
 //' Extracts acoustic features using any OpenSMILE configuration file
@@ -131,205 +213,37 @@ List opensmile_extract_cpp(SEXP audio_obj,
                             std::string config_file,
                             std::string feature_set_name = "features",
                             bool verbose = false) {
-  superassp_install_smile_console();
   OPENSMILE_TRACE("opensmile_extract_cpp() entered, feature_set_name=" << feature_set_name);
 
   // Validate input
   if (!Rf_inherits(audio_obj, "AsspDataObj")) {
     stop("Input must be an AsspDataObj");
   }
-  
   List audio_list(audio_obj);
   if (!audio_list.containsElementNamed("audio")) {
     stop("AsspDataObj must contain 'audio' track");
   }
 
-  // Extract audio data
   IntegerMatrix audio_matrix = audio_list["audio"];
-  int sample_rate = as<int>(audio_list.attr("sampleRate"));
-  int n_samples = audio_matrix.nrow();
-  int n_channels = audio_matrix.ncol();
-  OPENSMILE_TRACE("audio extracted: n_samples=" << n_samples
-                   << " n_channels=" << n_channels
-                   << " sample_rate=" << sample_rate);
-
+  const int n_samples = audio_matrix.nrow();
   if (verbose) {
     Rcout << "OpenSMILE " << feature_set_name << " extraction\n";
-    Rcout << "Audio: " << n_samples << " samples at " << sample_rate << " Hz\n";
-    Rcout << "Channels: " << n_channels << "\n";
+    Rcout << "Audio: " << n_samples << " samples at "
+          << as<int>(audio_list.attr("sampleRate")) << " Hz\n";
     Rcout << "Config: " << config_file << "\n";
   }
-  
-  // Convert INT16 audio to 16-bit PCM bytes (little-endian)
-  // OpenSMILE ExternalAudioSource expects raw PCM data
+
+  // 16-bit PCM, first channel only
   std::vector<int16_t> pcm_data(n_samples);
   for (int i = 0; i < n_samples; i++) {
-    // Mix channels if stereo (take first channel for now)
     pcm_data[i] = static_cast<int16_t>(audio_matrix(i, 0));
   }
-  
-  // Initialize OpenSMILE
-  OPENSMILE_TRACE("calling smile_new()");
-  smileobj_t *smile = smile_new();
-  if (smile == NULL) {
-    stop("Failed to create OpenSMILE instance");
-  }
-  OPENSMILE_TRACE("smile_new() returned, calling smile_initialize() with config=" << config_file);
 
-  // Initialize with config file
-  smileres_t res = smile_initialize(smile, config_file.c_str(),
-                                     0, NULL,  // No command-line options
-                                     1,        // Log level 1 = warnings only
-                                     0,        // Debug off
-                                     0,        // Console output off
-                                     NULL);    // No log file
-  
-  if (res != SMILE_SUCCESS) {
-    const char *error = smile_error_msg(smile);
-    std::string error_str = error ? error : "Unknown error";
-    smile_free(smile);
-    stop("Failed to initialize OpenSMILE: " + error_str);
+  List result = run_smile(pcm_data.data(), n_samples * sizeof(int16_t), n_samples,
+                          config_file, feature_set_name, verbose);
+  if (result.size() == 0) {
+    stop("No features were extracted; the signal is too short");
   }
-  OPENSMILE_TRACE("smile_initialize() succeeded, setting data callback");
-
-  // Set up feature collector and callback
-  FeatureCollector collector(verbose);
-  res = smile_extsink_set_data_callback(smile, "functionals",
-                                         feature_callback, &collector);
-  
-  if (res != SMILE_SUCCESS) {
-    const char *error = smile_error_msg(smile);
-    std::string error_str = error ? error : "Component not found";
-    smile_free(smile);
-    stop("Failed to set data callback: " + error_str);
-  }
-  OPENSMILE_TRACE("data callback set, writing audio data");
-
-  if (verbose) {
-    Rcout << "Writing audio data...\n";
-  }
-
-  // Write ALL audio data before running
-  // The external audio source will buffer it and feed it to the processing chain
-  int data_size = n_samples * sizeof(int16_t);
-
-  // Write data in one go
-  res = smile_extaudiosource_write_data(smile, "externalAudio",
-                                         pcm_data.data(), data_size);
-  OPENSMILE_TRACE("smile_extaudiosource_write_data() returned res=" << res
-                   << " data_size=" << data_size);
-
-  if (verbose) {
-    if (res == SMILE_SUCCESS) {
-      Rcout << "Successfully wrote " << data_size << " bytes\n";
-    } else if (res == SMILE_NOT_WRITTEN) {
-      Rcout << "Data buffered (NOT_WRITTEN - this is normal)\n";
-    } else {
-      Rcout << "Warning: write returned code " << res << "\n";
-    }
-  }
-  
-  // Signal end of input
-  res = smile_extaudiosource_set_external_eoi(smile, "externalAudio");
-  if (res != SMILE_SUCCESS) {
-    const char *error = smile_error_msg(smile);
-    std::string error_str = error ? error : "Failed to set EOI";
-    smile_free(smile);
-    stop("Failed to set end of input: " + error_str);
-  }
-  OPENSMILE_TRACE("EOI set, calling smile_run()");
-
-  if (verbose) {
-    Rcout << "Running OpenSMILE...\n";
-  }
-
-  // Run OpenSMILE processing
-  res = smile_run(smile);
-  OPENSMILE_TRACE("smile_run() returned res=" << res);
-  if (res != SMILE_SUCCESS) {
-    const char *error = smile_error_msg(smile);
-    std::string error_str = error ? error : "Processing failed";
-    smile_free(smile);
-    stop("OpenSMILE processing failed: " + error_str);
-  }
-  
-  if (verbose) {
-    Rcout << "OpenSMILE processing completed, requesting abort to trigger functionals...\n";
-  }
-  
-  // Request abort to trigger final functional processing
-  // This is needed for frameMode=full configs that compute functionals at EOI
-  res = smile_abort(smile);
-  OPENSMILE_TRACE("smile_abort() returned res=" << res
-                   << " collector.collected=" << collector.collected);
-  if (res != SMILE_SUCCESS && verbose) {
-    Rcout << "Warning: smile_abort returned " << res << "\n";
-  }
-
-  // Give it a moment to finish processing
-  if (verbose) {
-    Rcout << "Checking if callback was triggered...\n";
-    Rcout << "Collector.collected = " << collector.collected << "\n";
-  }
-
-  // Check if features were collected
-  if (!collector.collected) {
-    smile_free(smile);
-    stop("No features were extracted (callback not triggered)");
-  }
-
-  // Get feature names from sink
-  long numElements = 0;
-  res = smile_extsink_get_num_elements(smile, "functionals", &numElements);
-  OPENSMILE_TRACE("smile_extsink_get_num_elements() returned res=" << res
-                   << " numElements=" << numElements);
-  if (res != SMILE_SUCCESS || numElements <= 0) {
-    smile_free(smile);
-    stop("Failed to get number of features");
-  }
-  
-  collector.feature_names.reserve(numElements);
-  for (long i = 0; i < numElements; i++) {
-    const char *name = NULL;
-    res = smile_extsink_get_element_name(smile, "functionals", i, &name);
-    if (res == SMILE_SUCCESS && name != NULL) {
-      collector.feature_names.push_back(name);
-    } else {
-      // Fallback to generic name
-      collector.feature_names.push_back("feature_" + std::to_string(i));
-    }
-  }
-  
-  if (verbose) {
-    Rcout << "Extracted " << collector.features.size() << " features\n";
-    Rcout << "Feature names: " << collector.feature_names.size() << "\n";
-  }
-  
-  // Clean up OpenSMILE
-  smile_free(smile);
-  OPENSMILE_TRACE("smile_free() done, building result list");
-
-  // Build result list with named features
-  List result = List::create();
-  
-  if (collector.features.size() != collector.feature_names.size()) {
-    warning("Feature count mismatch: " + 
-            std::to_string(collector.features.size()) + " values, " +
-            std::to_string(collector.feature_names.size()) + " names");
-  }
-  
-  size_t n_features = std::min(collector.features.size(), 
-                                collector.feature_names.size());
-  
-  for (size_t i = 0; i < n_features; i++) {
-    result[collector.feature_names[i]] = collector.features[i];
-  }
-  
-  if (verbose) {
-    Rcout << feature_set_name << " extraction complete\n";
-  }
-  OPENSMILE_TRACE("returning result with " << n_features << " features");
-
   return result;
 }
 
