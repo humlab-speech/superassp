@@ -20,8 +20,6 @@ DEFAULT_CHANNELS <- 1L  # Mono audio
 
 #' @rdname constants
 #' @keywords internal
-SACC_SAMPLE_RATE <- 16000L  # SAcC pitch tracker requires 16 kHz
-
 #' @rdname constants
 #' @keywords internal
 BROUHAHA_SAMPLE_RATE <- 16000L  # Brouhaha-VAD requires 16 kHz

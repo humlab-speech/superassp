@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_world_cheap_trick.R
 \name{trk_cheap_trick}
 \alias{trk_cheap_trick}
-\title{CheapTrick Spectral Envelope Estimation (WORLD vocoder, C++ implementation)}
+\title{CheapTrick Spectral Envelope Estimation (WORLD, via worldr)}
 \usage{
 trk_cheap_trick(
   listOfFiles,
@@ -11,13 +11,14 @@ trk_cheap_trick(
   windowShift = 5,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
   q1 = -0.15,
   f0_floor = 71,
   toFile = FALSE,
   explicitExt = "sp",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  parallel = NULL,
+  n_cores = NULL
 )
 }
 \arguments{
@@ -25,65 +26,40 @@ trk_cheap_trick(
 
 \item{beginTime}{Numeric. Start of analysis window in seconds. Default 0.}
 
-\item{endTime}{Numeric. End of analysis window in seconds. Default 0 (file end).}
+\item{endTime}{Numeric. End of analysis window in seconds. Default 0 (end of file).}
 
-\item{windowShift}{Numeric. Frame shift in milliseconds. Default 5.0 ms.}
+\item{windowShift}{Numeric. Frame shift in milliseconds. Default 5.}
 
-\item{minF}{Numeric. Minimum F0 in Hz for the Harvest pitch extractor.
-Default 60.0 Hz.}
+\item{minF}{Numeric. Lowest F0 for the internal Harvest pass. Default 60.}
 
-\item{maxF}{Numeric. Maximum F0 in Hz for the Harvest pitch extractor.
-Default 400.0 Hz.}
+\item{maxF}{Numeric. Highest F0 for the internal Harvest pass. Default 400.}
 
-\item{voicing_threshold}{Numeric. Voicing threshold for Harvest (default 0.1).}
+\item{q1}{Numeric. Spectral recovery parameter. Default -0.15.}
 
-\item{q1}{Numeric. CheapTrick spectral regularization parameter (default -0.15).}
+\item{f0_floor}{Numeric. Lower F0 bound used to choose the FFT size. Default 71; \code{NULL} uses worldr's default. For example, 16 kHz audio with 71 Hz gives \code{fft_size = 1024} and 513 spectral coefficients.}
 
-\item{f0_floor}{Numeric. Lower F0 bound used to determine FFT size (default 71.0).
-For 16 kHz audio, 71 Hz gives fft_size = 2048 (sp_length = 1025).}
+\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written invisibly. If \code{FALSE}, return an \code{AsspDataObj}. Default \code{FALSE}.}
 
-\item{toFile}{Logical. If \code{TRUE}, write SSFF output and return count
-invisibly. If \code{FALSE}, return \code{AsspDataObj}. Default \code{FALSE}.}
+\item{explicitExt}{Character. Output extension. Default \code{"sp"}.}
 
-\item{explicitExt}{Character. Output file extension. Default \code{"sp"}.}
+\item{outputDirectory}{Character. Output directory; \code{NULL} writes beside the input.}
 
-\item{outputDirectory}{Character. Output directory. \code{NULL} (default)
-writes alongside the input file.}
+\item{verbose}{Logical. Show progress. Default \code{TRUE}.}
 
-\item{verbose}{Logical. Print per-file progress. Default \code{TRUE}.}
+\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
+
+\item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
 }
 \value{
-If \code{toFile = FALSE}: an \code{AsspDataObj} with track:
-\describe{
-\item{\code{sp}}{REAL32, power spectral envelope, n_frames x (fft_size/2+1).}
-}
-Frame rate: \code{1000 / windowShift} Hz.
-If \code{toFile = TRUE}: integer count of files written, returned invisibly.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{sp} track (frames by \code{fft_size / 2 + 1}), or a list for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
-Estimate the spectral envelope using the CheapTrick algorithm
-from the WORLD vocoder (Morise 2015). CheapTrick uses a Hanning-windowed,
-F0-adaptive spectral analysis to produce a smooth, high-quality power
-spectral envelope per frame.
-
-Internally: F0 is extracted via Harvest (WORLD), then fed to CheapTrick.
-The output is a multi-column SSFF track (\code{sp}) with
-\code{fft_size/2 + 1} spectral coefficients per frame, where
-\code{fft_size} is determined by \code{fs} and \code{f0_floor} following
-the WORLD formula.
-
-All input media formats supported by \pkg{av} are accepted.
+Estimates the spectral envelope with CheapTrick from the WORLD vocoder through \code{\link[worldr]{harvest}} and \code{\link[worldr]{cheaptrick}}. The output is an \code{AsspDataObj} with a multi-column \code{sp} track (power, \code{n_frames} by \code{fft_size / 2 + 1}). The FFT size follows WORLD's formula from \code{fs} and \code{f0_floor}; the default \code{f0_floor = 71} matches worldr's default. All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.
 }
 \examples{
-\dontrun{
-# Estimate spectral envelope
-trk_cheap_trick("recording.wav")
-
-# Return data without writing file
-sp <- trk_cheap_trick("recording.wav", toFile = FALSE)
-dim(sp$sp)  # n_frames x 1025 for 16 kHz audio
-
-# Process multiple files
-trk_cheap_trick(c("file1.wav", "file2.wav"))
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+\donttest{
+sp <- trk_cheap_trick(wav, toFile = FALSE, verbose = FALSE)
+dim(sp$sp)
 }
 }

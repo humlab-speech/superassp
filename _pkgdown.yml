@@ -24,6 +24,7 @@ reference:
   - trk_pitch_swipe
   - trk_pitch_dio
   - trk_pitch_harvest
+  - trk_pitch_sacc
   - trk_pitch_reaper
   - trk_pitch_yin
   - trk_pitch_pda
@@ -110,8 +111,6 @@ reference:
   - momel
   - intsint
   - prosody_measures
-  - voxit-analysis-stats
-  - voxit-dsp-utils
 
 - title: "Source-Filter Decomposition"
   desc: "Glottal source and vocal tract separation."

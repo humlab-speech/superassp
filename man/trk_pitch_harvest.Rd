@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_sptk_harvest.R
 \name{trk_pitch_harvest}
 \alias{trk_pitch_harvest}
-\title{Harvest Pitch Tracking (C++ implementation)}
+\title{Harvest Pitch Tracking (WORLD, via worldr)}
 \usage{
 trk_pitch_harvest(
   listOfFiles,
@@ -11,7 +11,6 @@ trk_pitch_harvest(
   windowShift = 10,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
   toFile = FALSE,
   explicitExt = "f0",
   outputDirectory = NULL,
@@ -21,59 +20,41 @@ trk_pitch_harvest(
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths. Any format supported by
-\pkg{av} is accepted; non-native inputs are transcoded automatically.}
+\item{listOfFiles}{Character vector of audio file paths.}
 
-\item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
+\item{beginTime}{Numeric. Start of analysis window in seconds. Default 0.}
 
-\item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
+\item{endTime}{Numeric. End of analysis window in seconds. Default 0 (end of file).}
 
-\item{windowShift}{Frame shift in milliseconds (default: 10.0)}
+\item{windowShift}{Numeric. Frame shift in milliseconds (default 10).}
 
-\item{minF}{Minimum F0 in Hz (default: 60.0)}
+\item{minF}{Numeric. Lowest F0 to look for in Hz (default 60).}
 
-\item{maxF}{Maximum F0 in Hz (default: 400.0)}
+\item{maxF}{Numeric. Highest F0 to look for in Hz (default 400).}
 
-\item{voicing_threshold}{Voicing threshold (default: 0.1, valid range: 0.02-0.2 for WORLD/Harvest)}
+\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written invisibly. If \code{FALSE}, return an \code{AsspDataObj} (or a list for several files). Default \code{FALSE}.}
 
-\item{toFile}{Write results to file (default: TRUE)}
+\item{explicitExt}{Character. Output extension. Default \code{"f0"}.}
 
-\item{explicitExt}{Output file extension (default: "f0")}
+\item{outputDirectory}{Character. Output directory; \code{NULL} writes beside the input.}
 
-\item{outputDirectory}{The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.}
+\item{verbose}{Logical. Show progress. Default \code{TRUE}.}
 
-\item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
+\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
 
-\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL}
-(default) enables automatically for 2+ files.}
-
-\item{n_cores}{Integer. Number of cores for parallel processing. \code{NULL}
-(default) uses \code{detectCores() - 1}.}
+\item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
 }
 \value{
-If toFile=TRUE, returns the number of successfully processed files.
-If toFile=FALSE, returns AsspDataObj or list of AsspDataObj objects.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames), or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
-Extract F0 (fundamental frequency) using the Harvest algorithm
-from WORLD vocoder (via SPTK). This is a high-performance C++
-implementation that is 2-3x faster than the Python version and requires
-no Python dependencies.
-
-Harvest is designed to be robust and accurate for speech analysis, with
-good performance even on noisy signals.
-
-All input media formats are supported via the av package, including video
-files from which audio will be automatically extracted.
+Extracts F0 using the Harvest algorithm from the WORLD vocoder through \code{\link[worldr]{harvest}}. Harvest is robust and accurate for speech analysis and is the usual F0 front end for CheapTrick and D4C. All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.
 }
 \examples{
 wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
 \donttest{
 f0 <- trk_pitch_harvest(wav, toFile = FALSE, verbose = FALSE)
 head(as.data.frame(f0))
-
-# Custom F0 range
 trk_pitch_harvest(wav, minF = 75, maxF = 300, toFile = FALSE, verbose = FALSE)
 }
 }

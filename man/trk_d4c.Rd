@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_sptk_d4c.R
 \name{trk_d4c}
 \alias{trk_d4c}
-\title{Estimate band aperiodicity using the D4C algorithm (WORLD vocoder)}
+\title{D4C Aperiodicity Estimation (WORLD, via worldr)}
 \usage{
 trk_d4c(
   listOfFiles,
@@ -11,73 +11,52 @@ trk_d4c(
   windowShift = 5,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
   threshold = 0.85,
   toFile = FALSE,
   explicitExt = "ap",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  parallel = NULL,
+  n_cores = NULL
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths. Any format supported by
-\pkg{av} is accepted; non-native inputs are transcoded automatically.}
+\item{listOfFiles}{Character vector of audio file paths.}
 
-\item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
+\item{beginTime}{Numeric. Start of analysis window in seconds. Default 0.}
 
-\item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
+\item{endTime}{Numeric. End of analysis window in seconds. Default 0 (end of file).}
 
-\item{windowShift}{Numeric. Frame shift in milliseconds; sets output frame rate
-(1000 / windowShift Hz). Default 5.0 ms.}
+\item{windowShift}{Numeric. Frame shift in milliseconds. Default 5.}
 
-\item{minF}{Numeric. Minimum F0 in Hz used for the internal pitch estimator.
-Default 60.0 Hz.}
+\item{minF}{Numeric. Lowest F0 for the internal Harvest pass. Default 60.}
 
-\item{maxF}{Numeric. Maximum F0 in Hz used for the internal pitch estimator.
-Default 400.0 Hz.}
+\item{maxF}{Numeric. Highest F0 for the internal Harvest pass. Default 400.}
 
-\item{voicing_threshold}{Numeric. Voicing threshold for the internal F0 detector
-(0–1; higher = more conservative). Default 0.85.}
+\item{threshold}{Numeric. D4C voicing/aperiodicity clipping threshold, 0-1. Default 0.85.}
 
-\item{threshold}{Numeric. D4C aperiodicity clipping threshold (0–1). Default 0.85.}
+\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written invisibly. If \code{FALSE}, return an \code{AsspDataObj}. Default \code{FALSE}.}
 
-\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the
-count written invisibly. If \code{FALSE}, return an \code{AsspDataObj}.
-Default \code{FALSE}.}
+\item{explicitExt}{Character. Output extension. Default \code{"ap"}.}
 
-\item{explicitExt}{Character. Output file extension. Default \code{"ap"}.}
+\item{outputDirectory}{Character. Output directory; \code{NULL} writes beside the input.}
 
-\item{outputDirectory}{The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.}
+\item{verbose}{Logical. Show progress. Default \code{TRUE}.}
 
-\item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
+\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
+
+\item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
 }
 \value{
-If \code{toFile = FALSE}: an \code{AsspDataObj} with track:
-\describe{
-\item{\code{aperiodicity}}{REAL32, band aperiodicity, 0–1 (0 = fully periodic,
-1 = fully aperiodic), n_frames × n_bands where n_bands =
-floor(fs/2 / 3000) + 1.}
-}
-Frame rate: \code{1000 / windowShift} Hz (default 200 Hz).
-If \code{toFile = TRUE}: integer count of files written, returned invisibly.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{aperiodicity} track (0-1), or a list for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
-Computes per-frame, per-band aperiodicity using the D4C (Death, Destruction,
-Diversion and Disgrace) estimator from the WORLD vocoder via SPTK. Aperiodicity
-quantifies noise-to-harmonic energy ratio across frequency bands and is the
-primary input to WORLD's noise excitation model. Use alongside
-\code{trk_pitch_rapt()} or \code{trk_pitch_swipe()} for full WORLD vocoder
-analysis/resynthesis.
+Estimates per-frame, per-frequency aperiodicity using D4C from the WORLD vocoder through \code{\link[worldr]{harvest}} and \code{\link[worldr]{d4c}}. Aperiodicity is 0 for a purely periodic voice and 1 for a fully aperiodic/noisy signal. The output is an \code{AsspDataObj} with an \code{aperiodicity} track (\code{n_frames} by \code{fft_size / 2 + 1}). All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.
 }
 \examples{
-\dontrun{
-# Estimate aperiodicity
-trk_d4c("recording.wav")
-
-# Process with custom parameters
-trk_d4c("speech.wav", minF = 80, maxF = 350, windowShift = 10)
-
-# Process multiple files
-trk_d4c(c("file1.wav", "file2.wav"))
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+\donttest{
+ap <- trk_d4c(wav, toFile = FALSE, verbose = FALSE)
+dim(ap$aperiodicity)
 }
 }

@@ -80,3 +80,23 @@ shared code in `R/covarepr_helpers.R`) that abort with an install hint when cova
 revision to pin in this repository: tested covarepr versions are recorded per fixture in
 `tests/testthat/golden/covarep/*/manifest.json` (`covarepr` commit) and `PROVENANCE.md`. The in-tree Voice Analysis
 Toolkit code (`R/vat_internal_*.R`, `src/vat_*.cpp`) is superassp's own, not vendored.
+
+## Not vendored: WORLD and SAcC (worldr, rsacc, voxitr)
+
+WORLD and SAcC are **not** bundled or vendored. Earlier versions carried partial WORLD
+implementations in `src/world/`, SPTK's WORLD DIO/Harvest adapters, and a Voxit pipeline
+(including SAcC constants and C++ helpers); these were removed in 3.4.0. The algorithms
+now come from the separate packages:
+
+* `worldr` (https://github.com/humlab-speech/worldr) — Harvest, DIO, StoneMask,
+  CheapTrick, D4C, `envelope_power()` and synthesis.
+* `rsacc` (https://github.com/humlab-speech/rsacc) — SAcC pitch and voicing.
+* `voxitr` (https://github.com/humlab-speech/voxitr) — Voxit measures over `rsacc` and
+  `worldr`.
+
+All three are in `Suggests` and `Remotes`; superassp ships thin wrappers
+(`R/ssff_cpp_sptk_harvest.R`, `R/ssff_cpp_sptk_dio.R`, `R/ssff_cpp_world_cheap_trick.R`,
+`R/ssff_cpp_sptk_d4c.R`, `R/ssff_cpp_sacc.R`, `R/list_r_voxit.R`, and shared guards/loader
+in `R/sister_helpers.R`) that abort with an install hint when a package is missing.
+`src/Makevars.in` no longer compiles SPTK's WORLD sources or `pitch_extraction.cc`;
+RAPT, SWIPE and REAPER remain in SPTK.

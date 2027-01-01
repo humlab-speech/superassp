@@ -53,6 +53,9 @@ Suggests:
     pbmcapply,
     pladdrr (>= 4.8.34),
     covarepr (>= 0.3.0),
+    voxitr (>= 0.1.0),
+    rsacc (>= 0.1.0),
+    worldr (>= 0.1.0),
     geometry,
     ggplot2,
     units,
@@ -71,7 +74,7 @@ RdMacros: Rdpack
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 URL: https://humlab-speech.github.io/superassp/
-Remotes: humlab-speech/covarepr
+Remotes: humlab-speech/covarepr, humlab-speech/voxitr, humlab-speech/rsacc, humlab-speech/worldr
 LinkingTo: Rcpp, RcppXsimd, RcppArmadillo
 SystemRequirements: C++17, CMake (>= 3.15)
 Config/roxygen2/version: 8.1.0

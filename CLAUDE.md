@@ -116,7 +116,7 @@ Examples:
 - `R/ssff_pladdrr_pitch.R` — pladdrr (Praat) pitch
 - `R/list_pladdrr_avqi.R` — pladdrr AVQI summary
 - `R/list_cpp_opensmile_eGeMAPS.R` — openSMILE C++ feature set
-- `R/list_r_polarity.R`, `R/list_r_voxit.R`, `R/list_r_vowel_space.R` — pure R summaries
+- `R/list_r_polarity.R`, `R/list_r_voxit.R`, `R/list_r_vowel_space.R` — summary measures (`lst_voxit` via `voxitr`; the others pure R)
 - `R/helpers_dysprosody_*.R` — internal helpers for the dysprosody pipeline
 
 Class / format infrastructure:
@@ -130,7 +130,8 @@ Class / format infrastructure:
 - `R/assp_types.R`, `R/assp_checks.R`, `R/assp_library_vars.R`, `R/constants.R`, `R/validation_helpers.R` — type/validation/config internals
 - `R/track_helpers.R`, `R/track_attribute_helpers.R`, `R/track_labels_plotmath.R`, `R/trackdata_extensions.R`, `R/ggtrack.R`, `R/ggtrack_geoms.R` — track data-layer helpers + emuR/plotting glue
 - `R/vat_internal_*.R` — internal Voice Analysis Toolkit (Kane's MATLAB VAT) pipeline. Kept: creak, dsp, iaif, lf, lpc, pitch, se_vq, voice_quality (behind `trk_creak_vat`, `trk_iaif_vat`, `trk_pitch_vat`, `lst_vq_vat`, `lst_lf_vat_synthesis`). Removed in 3.4.0 (replaced by covarepr wrappers): `trk_gci_vat`, `trk_mdq_vat`, `trk_peakslope_vat` and their internals; see NEWS for the old-to-new table and `planning/2026-12-30-vat-equivalence.md` for the measurements
-- `R/voxit_*.R` — internal Voxit pipeline (analysis/dsp/lz exports, pipeline helpers)
+- `R/sister_helpers.R` — guards and exact audio loader for `voxitr`, `rsacc` and `worldr`
+- `R/ssff_cpp_sacc.R` — SAcC pitch wrapper via `rsacc`
 - `R/onnxruntime.R` — ONNX runtime integration
 - `src/simd_utils.hpp` — reusable double-precision SIMD primitives (see Implementation Focus → SIMD)
 

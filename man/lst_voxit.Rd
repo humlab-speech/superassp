@@ -2,15 +2,16 @@
 % Please edit documentation in R/list_r_voxit.R
 \name{lst_voxit}
 \alias{lst_voxit}
-\title{Extract Voxit prosodic complexity features from audio files}
+\title{Extract Voxit prosodic complexity measures (via voxitr)}
 \usage{
 lst_voxit(
   listOfFiles,
   alignmentFiles = NULL,
+  driftFiles = NULL,
   beginTime = 0,
   endTime = 0,
-  minF = 60,
-  maxF = 600,
+  lenient = FALSE,
+  full = FALSE,
   verbose = TRUE,
   parallel = TRUE,
   n_cores = NULL,
@@ -21,94 +22,57 @@ lst_voxit(
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths}
+\item{listOfFiles}{Character vector of audio file paths.}
 
-\item{alignmentFiles}{Character vector of alignment CSV paths (optional).
-CSV must have columns: \code{word}, \code{start}, \code{end} (in seconds).
-If NULL, word-based metrics (WPM, pause stats, rhythmic complexity)
-are set to NA; signal-based metrics are always computed.}
+\item{alignmentFiles}{Optional character vector of Gentle alignment CSV files, one per audio file. Two formats are accepted: the legacy \code{word,start,end} table with a header, and Gentle's headerless \code{word,aligned,start,end} table. Word-based Voxit measures (WPM and pause statistics) and the \code{Complexity*} measures that use Gentle data are added when this is supplied.}
 
-\item{beginTime}{Numeric. Start of analysis window in seconds (default: 0)}
+\item{driftFiles}{Optional character vector of Drift CSV files, one per audio file, with a header and the columns \code{time} and \code{F0} as written by the Drift pitch tracker.}
 
-\item{endTime}{Numeric. End of analysis window in seconds (default: 0)}
+\item{beginTime}{Numeric. Start of analysis window in seconds (default 0).}
 
-\item{minF}{Numeric. Minimum F0 in Hz for Harvest (default: 60)}
+\item{endTime}{Numeric. End of analysis window in seconds (default 0 = end of file).}
 
-\item{maxF}{Numeric. Maximum F0 in Hz for Harvest (default: 600)}
+\item{lenient}{Logical. Passed to \code{\link[voxitr]{voxit_analysis}}. The original Voxit cannot analyse recordings with a single voiced stretch (such as a sustained vowel) or no quiet pause; with \code{lenient = TRUE} the measures that can be computed are returned instead of an error. Default \code{FALSE}.}
 
-\item{verbose}{Logical. Show progress (default: TRUE)}
+\item{full}{Logical. Return all scalar measures from \code{\link[voxitr]{voxit_analysis}} (including \code{f0Range}, \code{IntensityMean}, \code{Corrf0Intensity}, Drift and Gentle measures) instead of the 16 Voxit CSV measures plus Gentle/Drift measures. Default \code{FALSE}.}
 
-\item{parallel}{Logical. Use parallel processing (default: TRUE)}
+\item{verbose}{Logical. Show progress and warnings. Default \code{TRUE}.}
 
-\item{n_cores}{Integer. Number of cores (default: auto-detect)}
+\item{parallel}{Logical. Use parallel processing for multiple files. Default \code{TRUE}.}
 
-\item{toFile}{Logical. Write JSTF files (default: FALSE)}
+\item{n_cores}{Integer. Number of cores (default: auto-detect).}
 
-\item{return_jstf}{Logical. Return JsonTrackObj instead of data.frame? Default FALSE. When both toFile and return_jstf are TRUE, the file is written AND the object returned.}
+\item{toFile}{Logical. Write JSTF files (default: \code{FALSE}).}
 
-\item{explicitExt}{Character. Output extension (default: "vxt")}
+\item{return_jstf}{Logical. Return a \code{JsonTrackObj} instead of a named list. When both \code{toFile} and \code{return_jstf} are \code{TRUE}, the file is written and the object is returned.}
 
-\item{outputDirectory}{Character. Output directory (default: NULL = input dir)}
+\item{explicitExt}{Character. Output extension (default \code{"vxt"}).}
+
+\item{outputDirectory}{Character. Output directory (default: \code{NULL}, beside the input file).}
 }
 \value{
-If \code{toFile=FALSE} (default): for single file, a named list with up to 20 prosodic features.
-For multiple files, a list where each element is a file's feature list.
-If \code{toFile=TRUE}, invisibly returns the output file path(s).
+If \code{toFile = FALSE} and \code{return_jstf = FALSE}: for one file, a named list of measures; for several files, a named list with one such list per file. If \code{toFile = TRUE}, invisibly the output path (or vector of paths) unless \code{return_jstf = TRUE}. If \code{return_jstf = TRUE}, a \code{JsonTrackObj} (or a list of them). A file that cannot be analysed gives a warning and a list of \code{NA} measures (or an all-\code{NA} JSTF slice).
 }
 \description{
-Computes voice and articulation complexity measures from audio files using
-word-level alignments (optional) and WORLD-based pitch/spectral analysis.
-Features include speaking rate (WPM), pause statistics, F0 dynamics,
-pitch complexity, and intensity.
-
-Uses superassp's C++ implementations of WORLD vocoder analysis
-(Harvest F0, intensity, LZ complexity, SG smoothing) — no external
-dependencies beyond those already in superassp.
+Computes the Voxit prosodic measures from audio files through \code{\link[voxitr]{voxit_prep}} and \code{\link[voxitr]{voxit_analysis}}. SAcC supplies pitch and voicing and WORLD supplies the spectral envelope/intensity contour, as in the MATLAB Voxit toolbox. The default result contains the 16 measures written by Voxit; Gentle and Drift measures are added when those files are supplied, and \code{full = TRUE} returns every scalar measure that \code{voxitr::voxit_analysis()} produces.
 }
-\section{Features}{
+\section{Breaking change from earlier versions}{
 
-
-\strong{Word-level (requires alignment):}
-\itemize{
-\item \code{WPM}: Words per minute (speaking rate)
-\item \code{pause_count}: Number of pauses (100–3000 ms)
-\item \code{long_pause_count}: Pauses > 3 s
-\item \code{average_pause_length}: Mean pause duration (s)
-\item \code{average_pause_rate}: Pauses per second
-\item \code{rhythmic_complexity_of_pauses}: LZ complexity of pause/speech sequence
-}
-
-\strong{Signal-level (WORLD-based):}
-\itemize{
-\item \code{average_pitch}: Mean F0 (Hz) — arithmetic mean of geometric mean per voiced segment
-\item \code{pitch_range}: F0 range in octaves
-\item \code{pitch_speed}: F0 velocity (octaves/s)
-\item \code{pitch_acceleration}: F0 acceleration (octaves/s\eqn{^2})
-\item \code{pitch_entropy}: Shannon entropy of F0 histogram (bits)
-\item \code{f0_geometric_mean_hz}: Geometric mean F0 (Hz)
-\item \code{voicing_percent}: Percentage of voiced frames
-\item \code{intensity_mean_db}: Mean intensity (dB)
-\item \code{lz_complexity_voiced}: LZ complexity of VUV sequence
-\item \code{complexity_syllables}: Voxit \code{ComplexitySyllables} (LZ complexity of syllabic voicing)
-\item \code{complexity_phrases}: Voxit \code{ComplexityPhrases} (LZ complexity of phrasal voicing)
-\item \code{f0_velocity_mean_abs}: Mean absolute F0 velocity (octaves/s)
-\item \code{f0_accel_mean_abs}: Mean absolute F0 acceleration (octaves/s\eqn{^2})
-\item \code{dynamism}: Voxit \code{Dynamism}: |f0MeanAbsVel| * f0Entropy +
-(complexity_syllables + complexity_phrases) / 2 * 0.439
-}
+Earlier versions of \code{lst_voxit()} computed a separate 20-field feature set using a bundled approximation of Harvest/WORLD and did not use SAcC. This version follows Voxit: field names, values, and the handling of sustained vowels change. \code{minF} and \code{maxF} are no longer arguments; Voxit's reference settings (SAcC pitch and WORLD defaults) are used. See \code{NEWS.md} for the old-to-new field map.
 }
 
 \examples{
 \dontrun{
-# With alignment (all metrics)
-features <- lst_voxit("speech.wav", alignmentFiles = "speech_align.csv")
-print(features$WPM)
-print(features$f0_geometric_mean_hz)
+# Signal-based Voxit measures
+measures <- lst_voxit("speech.wav")
+measures[c("f0Mean", "f0Range95percent", "PauseCount", "Dynamism")]
 
-# Without alignment (signal metrics only)
-features <- lst_voxit("speech.wav")
-print(features$f0_geometric_mean_hz)  # OK
-print(features$WPM)  # NA
+# Add Gentle word-level measures
+measures <- lst_voxit("speech.wav", alignmentFiles = "speech.gentle.csv")
+measures$wpm
+
+# Sustained vowel: use lenient = TRUE
+f <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+lst_voxit(f, lenient = TRUE, verbose = FALSE)
 }
-
 }

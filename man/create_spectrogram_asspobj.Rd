@@ -2,12 +2,13 @@
 % Please edit documentation in R/sptk_helpers.R
 \name{create_spectrogram_asspobj}
 \alias{create_spectrogram_asspobj}
-\title{Convert CheapTrick C++ result to AsspDataObj}
+\title{Convert CheapTrick result to AsspDataObj}
 \usage{
 create_spectrogram_asspobj(ct_result, windowShift)
 }
 \arguments{
-\item{ct_result}{List returned from cheap_trick_cpp}
+\item{ct_result}{List with \code{spectrogram}, \code{sample_rate},
+\code{n_frames}, and \code{fft_size} fields.}
 
 \item{windowShift}{Frame shift in milliseconds}
 }
@@ -15,6 +16,6 @@ create_spectrogram_asspobj(ct_result, windowShift)
 AsspDataObj with 'sp' track (n_frames x fft_size/2+1 matrix)
 }
 \description{
-Convert CheapTrick C++ result to AsspDataObj
+Convert CheapTrick result to AsspDataObj
 }
 \keyword{internal}

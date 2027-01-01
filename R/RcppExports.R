@@ -255,57 +255,6 @@ snackp_cpp <- function(audio_obj, minF = 50.0, maxF = 550.0, windowShift = 10.0,
     .Call(`_superassp_snackp_cpp`, audio_obj, minF, maxF, windowShift, voiceBias, verbose)
 }
 
-#' D4C Aperiodicity Estimation (C++ Implementation)
-#'
-#' @description Estimate band aperiodicity for each frame using the D4C
-#' algorithm from the WORLD vocoder (Morise 2016). Takes a pre-computed
-#' F0 contour and returns an aperiodicity matrix.
-#'
-#' The output FFT size matches GetFFTSizeForCheapTrick() so that D4C and
-#' CheapTrick outputs are directly compatible for WORLD resynthesis.
-#'
-#' @param audio_obj An AsspDataObj containing audio data
-#' @param f0 Numeric vector of F0 values in Hz (0 for unvoiced frames)
-#' @param temporal_positions Numeric vector of frame times in seconds
-#'   (same length as f0)
-#' @param threshold D4C threshold for VUV detection (default 0.85)
-#' @param q1 q1 parameter used only to determine FFT size via CheapTrick
-#'   formula (default -0.15)
-#' @param f0_floor Lower F0 bound for FFT size calculation (default 71.0)
-#' @param verbose Print processing information (default FALSE)
-#' @return List with elements: aperiodicity (matrix n_frames x fft_size/2+1,
-#'   values in the range 0 to 1), temporal_positions (numeric vector), sample_rate (int),
-#'   n_frames (int), fft_size (int)
-#'
-#' @keywords internal
-#' @noRd
-d4c_cpp <- function(audio_obj, f0, temporal_positions, threshold = 0.85, q1 = -0.15, f0_floor = 71.0, verbose = FALSE) {
-    .Call(`_superassp_d4c_cpp`, audio_obj, f0, temporal_positions, threshold, q1, f0_floor, verbose)
-}
-
-#' CheapTrick Spectral Envelope Estimation (C++ Implementation)
-#'
-#' @description Estimate the spectral envelope for each frame using the
-#' CheapTrick algorithm from the WORLD vocoder (Morise 2015). Takes a
-#' pre-computed F0 contour and returns a power spectral envelope matrix.
-#'
-#' @param audio_obj An AsspDataObj containing audio data
-#' @param f0 Numeric vector of F0 values in Hz (0 for unvoiced frames)
-#' @param temporal_positions Numeric vector of frame times in seconds
-#'   (same length as f0)
-#' @param q1 CheapTrick regularization parameter (default -0.15)
-#' @param f0_floor Lower F0 bound used for FFT size calculation (default 71.0)
-#' @param verbose Print processing information (default FALSE)
-#' @return List with elements: spectrogram (matrix n_frames x fft_size/2+1),
-#'   temporal_positions (numeric vector), sample_rate (int), n_frames (int),
-#'   fft_size (int)
-#'
-#' @keywords internal
-#' @noRd
-cheap_trick_cpp <- function(audio_obj, f0, temporal_positions, q1 = -0.15, f0_floor = 71.0, verbose = FALSE) {
-    .Call(`_superassp_cheap_trick_cpp`, audio_obj, f0, temporal_positions, q1, f0_floor, verbose)
-}
-
 #' SPTK MFCC Extraction (C++ Implementation)
 #'
 #' Extract Mel-Frequency Cepstral Coefficients using SPTK library.
@@ -337,7 +286,7 @@ sptk_mfcc_cpp <- function(audio_obj, n_mfcc = 13L, n_mels = 40L, windowShift = 1
 #' This function works correctly for single calls but may segfault when called
 #' repeatedly in a tight loop (e.g., in benchmarks). This is due to static
 #' variables in the underlying SPTK/Snack RAPT implementation. For repeated
-#' pitch extraction, consider using `swipe_cpp()`, `reaper_cpp()`, or `dio_cpp()`
+#' pitch extraction, consider using `swipe_cpp()`, `reaper_cpp()`, or `trk_pitch_dio()`
 #' instead.
 #'
 #' @param audio_obj An AsspDataObj containing audio data
@@ -385,41 +334,6 @@ swipe_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, 
 #' @noRd
 reaper_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, voicing_threshold = 0.9, verbose = FALSE) {
     .Call(`_superassp_reaper_cpp`, audio_obj, minF, maxF, windowShift, voicing_threshold, verbose)
-}
-
-#' DIO (WORLD) Pitch Extraction (C++ Implementation)
-#'
-#' DIO pitch extraction algorithm from WORLD vocoder using SPTK library.
-#'
-#' @param audio_obj An AsspDataObj containing audio data
-#' @param minF Minimum F0 in Hz (default: 60)
-#' @param maxF Maximum F0 in Hz (default: 400)
-#' @param windowShift Frame shift in milliseconds (default: 10)
-#' @param voicing_threshold Voicing threshold (default: 0.1, DIO requires 0.02 < vt < 0.2)
-#' @param verbose Print processing information (default: FALSE)
-#' @return List with f0 (matrix), times (vector), sample_rate, n_frames
-#' @keywords internal
-#' @noRd
-dio_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, voicing_threshold = 0.1, verbose = FALSE) {
-    .Call(`_superassp_dio_cpp`, audio_obj, minF, maxF, windowShift, voicing_threshold, verbose)
-}
-
-#' Harvest (WORLD) Pitch Extraction (C++ Implementation)
-#'
-#' Harvest pitch extraction algorithm from WORLD vocoder using SPTK library.
-#' Harvest is designed to be robust and accurate for speech analysis.
-#'
-#' @param audio_obj An AsspDataObj containing audio data
-#' @param minF Minimum F0 in Hz (default: 60)
-#' @param maxF Maximum F0 in Hz (default: 400)
-#' @param windowShift Frame shift in milliseconds (default: 10)
-#' @param voicing_threshold Voicing threshold (default: 0.1, valid range: 0.02-0.2 for WORLD)
-#' @param verbose Print processing information (default: FALSE)
-#' @return List with f0 (matrix), times (vector), sample_rate, n_frames
-#' @keywords internal
-#' @noRd
-harvest_cpp <- function(audio_obj, minF = 60.0, maxF = 400.0, windowShift = 10.0, voicing_threshold = 0.1, verbose = FALSE) {
-    .Call(`_superassp_harvest_cpp`, audio_obj, minF, maxF, windowShift, voicing_threshold, verbose)
 }
 
 #' TANDEM Pitch Tracking (C++ Interface)
@@ -666,60 +580,6 @@ vat_srh_pitch_cpp <- function(wave_r, Fs, F0min, F0max) {
 #' @noRd
 vat_naq_qoq_h1h2_cpp <- function(glot_r, fs, gci_r) {
     .Call(`_superassp_vat_naq_qoq_h1h2_cpp`, glot_r, fs, gci_r)
-}
-
-#' @keywords internal
-#' @noRd
-compute_f0_stats_simple_cpp <- function(f0, vuv) {
-    .Call(`_superassp_compute_f0_stats_simple_cpp`, f0, vuv)
-}
-
-#' @keywords internal
-#' @noRd
-compute_pause_count_cpp <- function(lin_power, vuv, thresh_db = 10.0) {
-    .Call(`_superassp_compute_pause_count_cpp`, lin_power, vuv, thresh_db)
-}
-
-#' @keywords internal
-#' @noRd
-compute_intensity_mean_cpp <- function(lin_power) {
-    .Call(`_superassp_compute_intensity_mean_cpp`, lin_power)
-}
-
-#' @keywords internal
-#' @noRd
-sgolay_filter_cpp <- function(x, order = 2L, window = 7L) {
-    .Call(`_superassp_sgolay_filter_cpp`, x, order, window)
-}
-
-#' @keywords internal
-#' @noRd
-contiguous_runs_cpp <- function(x, target_value = 1L) {
-    .Call(`_superassp_contiguous_runs_cpp`, x, target_value)
-}
-
-#' @keywords internal
-#' @noRd
-quantile_cpp <- function(x, p) {
-    .Call(`_superassp_quantile_cpp`, x, p)
-}
-
-#' @keywords internal
-#' @noRd
-histcounts_cpp <- function(x, nbins, lo, hi) {
-    .Call(`_superassp_histcounts_cpp`, x, nbins, lo, hi)
-}
-
-#' @keywords internal
-#' @noRd
-interp1_linear_cpp <- function(xp, fp, xi) {
-    .Call(`_superassp_interp1_linear_cpp`, xp, fp, xi)
-}
-
-#' @keywords internal
-#' @noRd
-lz_complexity_cpp <- function(S, type = "exhaustive", normalize = TRUE) {
-    .Call(`_superassp_lz_complexity_cpp`, S, type, normalize)
 }
 
 #' YIN Pitch Extraction (C++ Implementation)

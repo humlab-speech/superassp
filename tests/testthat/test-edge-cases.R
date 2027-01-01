@@ -16,9 +16,10 @@ test_that("trk_pitch_rapt errors on nonexistent file", {
 })
 
 test_that("trk_d4c errors on nonexistent file", {
+  skip_if_not_installed("worldr")
   expect_error(
     trk_d4c("/no/such/file.wav", toFile = FALSE, verbose = FALSE),
-    regexp = "do not exist"
+    regexp = "unable to find|do not exist"
   )
 })
 
@@ -96,6 +97,7 @@ test_that("trk_pitch_rapt errors cleanly on empty listOfFiles", {
 })
 
 test_that("trk_d4c errors cleanly on empty listOfFiles", {
+  skip_if_not_installed("worldr")
   expect_error(
     trk_d4c(character(0), toFile = FALSE, verbose = FALSE),
     regexp = "No input files|length"

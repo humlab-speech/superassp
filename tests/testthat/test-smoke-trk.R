@@ -76,6 +76,7 @@ test_that("trk_cepstrum returns AsspDataObj with cepstrum track", {
 # ---- SPTK pitch trackers ----
 
 test_that("trk_pitch_dio returns AsspDataObj with f0 track", {
+  skip_if_not_installed("worldr")
   result <- trk_pitch_dio(wav_file(), toFile = FALSE, verbose = FALSE)
   expect_s3_class(result, "AsspDataObj")
   expect_true("f0" %in% names(result))
@@ -83,6 +84,7 @@ test_that("trk_pitch_dio returns AsspDataObj with f0 track", {
 })
 
 test_that("trk_pitch_harvest returns AsspDataObj with f0 track", {
+  skip_if_not_installed("worldr")
   result <- trk_pitch_harvest(wav_file(), toFile = FALSE, verbose = FALSE)
   expect_s3_class(result, "AsspDataObj")
   expect_true("f0" %in% names(result))
@@ -107,12 +109,14 @@ test_that("trk_mfcc returns AsspDataObj with MFCC track", {
 # ---- WORLD vocoder ----
 
 test_that("trk_d4c returns AsspDataObj with aperiodicity track", {
+  skip_if_not_installed("worldr")
   result <- trk_d4c(wav_file(), toFile = FALSE, verbose = FALSE)
   expect_s3_class(result, "AsspDataObj")
   expect_gt(nrow(result[[1]]), 0)
 })
 
 test_that("trk_cheap_trick returns AsspDataObj with spectrogram track", {
+  skip_if_not_installed("worldr")
   result <- trk_cheap_trick(wav_file(), toFile = FALSE, verbose = FALSE)
   expect_s3_class(result, "AsspDataObj")
   expect_gt(nrow(result[[1]]), 0)

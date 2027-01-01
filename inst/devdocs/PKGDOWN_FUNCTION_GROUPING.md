@@ -11,8 +11,9 @@
 |----------|--------|-------|-------------|
 | `trk_pitch_rapt()` | C++ SPTK | Fastest | RAPT dynamic-programming pitch tracker |
 | `trk_pitch_swipe()` | C++ SPTK | Fastest | SWIPE sawtooth-inspired estimator (noise-robust) |
-| `trk_pitch_dio()` | C++ WORLD | Fastest | DIO synthesis-quality F0 |
-| `trk_pitch_harvest()` | C++ WORLD | Fastest | Harvest high-accuracy F0 |
+| `trk_pitch_dio()` | worldr (WORLD) | Fast | DIO low-cost F0 (+ optional StoneMask) |
+| `trk_pitch_harvest()` | worldr (WORLD) | Moderate | Harvest high-accuracy F0 |
+| `trk_pitch_sacc()` | rsacc (SAcC) | Fast | Noise-robust subband autocorrelation F0 |
 | `trk_pitch_reaper()` | C++ SPTK | Fastest | REAPER F0 + epoch detection |
 | `trk_pitch_yin()` | Python | Moderate | Classic YIN autocorrelation |
 | `trk_yaapt()` | Python | Moderate | NCC + dynamic programming |
@@ -80,7 +81,7 @@
 
 | Function | Engine | Description |
 |----------|--------|-------------|
-| `trk_d4c()` | C++ WORLD | Band aperiodicity (high-quality) |
+| `trk_d4c()` | worldr (WORLD) | Band aperiodicity (high-quality) |
 | `trk_brouhaha()` | Python DL | VAD + SNR + C50 (50-100x optimized) |
 | `trk_creak_union()` | Python DL | Creaky voice detection (AM + CD NN) |
 | `trk_cpps()` | pladdrr | Cepstral Peak Prominence Smoothed |
@@ -108,7 +109,7 @@
 | Function | Engine | Measures | Description |
 |----------|--------|----------|-------------|
 | `lst_dysprosody()` | Python | 193 | MOMEL-INTSINT, spectral tilt, statistics |
-| `lst_voxit()` | Python | 11 | Speaking rate, pauses, rhythmic complexity, pitch dynamics |
+| `lst_voxit()` | voxitr | Moderate | Voxit speaking rate, pauses, rhythm, pitch and intensity dynamics |
 
 ---
 
@@ -215,7 +216,7 @@ All prefixed `ucnv_*`. Psychoacoustic scale conversions:
 
 | Tier | Engine | Speed | Examples |
 |------|--------|-------|---------|
-| 1 | C++ (SPTK/WORLD/ESTK) | Fastest | `trk_pitch_rapt`, `trk_pitch_dio`, `trk_mfcc`, `trk_d4c` |
+| 1 | C++ (SPTK/ESTK) or sister R packages | Fastest | `trk_pitch_rapt`, `trk_pitch_dio`, `trk_mfcc`, `trk_d4c` |
 | 2 | C (ASSP) | Fast | `trk_formant_forest`, `trk_dft_spectrum`, `trk_rms` |
 | 3 | pladdrr (R/C++) | Fast | `trk_pitch_cc`, `trk_formant_burg`, `trk_cpps`, `lst_vq` |
 | 4 | Python DL | Moderate | `trk_swiftf0`, `trk_pitch_crepe`, `trk_brouhaha` |

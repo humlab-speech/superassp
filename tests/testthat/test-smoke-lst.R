@@ -114,7 +114,8 @@ test_that("lst_pharyngeal return_jstf=TRUE returns JsonTrackObj", {
 })
 
 test_that("lst_voxit return_jstf=TRUE returns JsonTrackObj", {
-  result <- lst_voxit(wav_file(), return_jstf = TRUE, verbose = FALSE)
+  skip_if_not_installed("voxitr")
+  result <- lst_voxit(wav_file(), lenient = TRUE, return_jstf = TRUE, verbose = FALSE)
   expect_s3_class(result, "JsonTrackObj")
 })
 

@@ -1,5 +1,5 @@
 // SPTK Pitch Extraction Wrappers for R
-// Provides C++ implementations of RAPT, SWIPE, REAPER, WORLD (DIO), and WORLD (Harvest) algorithms
+// Provides C++ implementations of RAPT, SWIPE, and REAPER algorithms
 
 #include <Rcpp.h>
 #include "audio_input.hpp"
@@ -10,7 +10,6 @@
 #include "SPTK/analysis/pitch_extraction_by_rapt.h"
 #include "SPTK/analysis/pitch_extraction_by_swipe.h"
 #include "SPTK/analysis/pitch_extraction_by_reaper.h"
-#include "SPTK/analysis/pitch_extraction_by_world.h"
 
 using namespace Rcpp;
 
@@ -22,7 +21,7 @@ using namespace Rcpp;
 //' This function works correctly for single calls but may segfault when called
 //' repeatedly in a tight loop (e.g., in benchmarks). This is due to static
 //' variables in the underlying SPTK/Snack RAPT implementation. For repeated
-//' pitch extraction, consider using `swipe_cpp()`, `reaper_cpp()`, or `dio_cpp()`
+//' pitch extraction, consider using `swipe_cpp()`, `reaper_cpp()`, or `trk_pitch_dio()`
 //' instead.
 //'
 //' @param audio_obj An AsspDataObj containing audio data
@@ -340,214 +339,5 @@ List reaper_cpp(SEXP audio_obj,
     Named("epochs") = epoch_times,
     Named("n_epochs") = n_epochs,
     Named("polarity") = polarity_str
-  );
-}
-
-//' DIO (WORLD) Pitch Extraction (C++ Implementation)
-//'
-//' DIO pitch extraction algorithm from WORLD vocoder using SPTK library.
-//'
-//' @param audio_obj An AsspDataObj containing audio data
-//' @param minF Minimum F0 in Hz (default: 60)
-//' @param maxF Maximum F0 in Hz (default: 400)
-//' @param windowShift Frame shift in milliseconds (default: 10)
-//' @param voicing_threshold Voicing threshold (default: 0.1, DIO requires 0.02 < vt < 0.2)
-//' @param verbose Print processing information (default: FALSE)
-//' @return List with f0 (matrix), times (vector), sample_rate, n_frames
-//' @keywords internal
-//' @noRd
-// [[Rcpp::export]]
-List dio_cpp(SEXP audio_obj,
-             double minF = 60.0,
-             double maxF = 400.0,
-             double windowShift = 10.0,
-
-             double voicing_threshold = 0.1,  // DIO requires 0.02 < vt < 0.2
-
-             bool verbose = false) {
-  
-  // Extract audio data from AsspDataObj
-  if (!Rf_inherits(audio_obj, "AsspDataObj")) {
-    stop("Input must be an AsspDataObj");
-  }
-  
-  List audio_list(audio_obj);
-  if (!audio_list.containsElementNamed("audio")) {
-    stop("AsspDataObj must contain 'audio' track");
-  }
-  
-  SEXP audio_sexp = audio_list["audio"];
-  int sample_rate = as<int>(audio_list.attr("sampleRate"));
-  int n_samples = sasp::audio_nrow(audio_sexp);
-  
-  if (verbose) {
-    Rcout << "Processing audio: " << n_samples << " samples at " << sample_rate << " Hz\n";
-    Rcout << "F0 range: " << minF << " - " << maxF << " Hz\n";
-    Rcout << "Window shift: " << windowShift << " ms\n";
-  }
-  
-  // Convert audio to std::vector<double>
-  std::vector<double> waveform = sasp::audio_channel_double(audio_sexp, 0);
-  
-  // Calculate frame shift in samples
-  int frame_shift_samples = static_cast<int>(windowShift * sample_rate / 1000.0);
-
-
-  if (verbose) {
-    Rcout << "DIO parameters:" << std::endl;
-    Rcout << "  frame_shift_samples: " << frame_shift_samples << std::endl;
-    Rcout << "  sampling_rate: " << sample_rate << std::endl;
-    Rcout << "  minF: " << minF << std::endl;
-    Rcout << "  maxF: " << maxF << std::endl;
-    Rcout << "  voicing_threshold: " << voicing_threshold << std::endl;
-  }
-
-
-  // Create WORLD (DIO) extractor
-  sptk::PitchExtractionByWorld dio(
-    frame_shift_samples,
-    static_cast<double>(sample_rate),
-    minF,
-    maxF,
-    voicing_threshold
-  );
-
-
-  if (!dio.IsValid()) {
-    // Provide detailed error message about validation failure
-    std::ostringstream oss;
-    oss << "Failed to initialize DIO pitch extractor. ";
-    oss << "Parameters: frame_shift=" << frame_shift_samples << " samples, ";
-    oss << "sr=" << sample_rate << " Hz, ";
-    oss << "F0 range=" << minF << "-" << maxF << " Hz, ";
-    oss << "voicing_threshold=" << voicing_threshold;
-    stop(oss.str());
-  }
-
-
-
-  // Extract pitch
-  std::vector<double> f0;
-  std::vector<double> epochs;
-  sptk::PitchExtractionInterface::Polarity polarity;
-  
-  if (!dio.Get(waveform, &f0, &epochs, &polarity)) {
-    stop("DIO pitch extraction failed");
-  }
-  
-  int n_frames = f0.size();
-  
-  if (verbose) {
-    Rcout << "Extracted " << n_frames << " F0 frames\n";
-  }
-  
-  // Create output matrix
-  NumericMatrix f0_matrix(n_frames, 1);
-  NumericVector times(n_frames);
-  
-  for (int i = 0; i < n_frames; i++) {
-    f0_matrix(i, 0) = f0[i];
-    times[i] = i * windowShift / 1000.0;
-  }
-  
-  return List::create(
-    Named("f0") = f0_matrix,
-    Named("times") = times,
-    Named("sample_rate") = sample_rate,
-    Named("n_frames") = n_frames
-  );
-}
-
-
-//' Harvest (WORLD) Pitch Extraction (C++ Implementation)
-//'
-//' Harvest pitch extraction algorithm from WORLD vocoder using SPTK library.
-//' Harvest is designed to be robust and accurate for speech analysis.
-//'
-//' @param audio_obj An AsspDataObj containing audio data
-//' @param minF Minimum F0 in Hz (default: 60)
-//' @param maxF Maximum F0 in Hz (default: 400)
-//' @param windowShift Frame shift in milliseconds (default: 10)
-//' @param voicing_threshold Voicing threshold (default: 0.1, valid range: 0.02-0.2 for WORLD)
-//' @param verbose Print processing information (default: FALSE)
-//' @return List with f0 (matrix), times (vector), sample_rate, n_frames
-//' @keywords internal
-//' @noRd
-// [[Rcpp::export]]
-List harvest_cpp(SEXP audio_obj,
-                 double minF = 60.0,
-                 double maxF = 400.0,
-                 double windowShift = 10.0,
-                 double voicing_threshold = 0.1,
-                 bool verbose = false) {
-  
-  // Extract audio data from AsspDataObj
-  if (!Rf_inherits(audio_obj, "AsspDataObj")) {
-    stop("Input must be an AsspDataObj");
-  }
-  
-  List audio_list(audio_obj);
-  if (!audio_list.containsElementNamed("audio")) {
-    stop("AsspDataObj must contain 'audio' track");
-  }
-  
-  SEXP audio_sexp = audio_list["audio"];
-  int sample_rate = as<int>(audio_list.attr("sampleRate"));
-  int n_samples = sasp::audio_nrow(audio_sexp);
-  
-  if (verbose) {
-    Rcout << "Processing audio: " << n_samples << " samples at " << sample_rate << " Hz\n";
-    Rcout << "F0 range: " << minF << " - " << maxF << " Hz\n";
-    Rcout << "Window shift: " << windowShift << " ms\n";
-  }
-  
-  // Convert audio to std::vector<double>
-  std::vector<double> waveform = sasp::audio_channel_double(audio_sexp, 0);
-  
-  // Calculate frame shift in samples
-  int frame_shift_samples = static_cast<int>(windowShift * sample_rate / 1000.0);
-  
-  // Create WORLD (Harvest) extractor
-  sptk::PitchExtractionByWorld harvest(
-    frame_shift_samples,
-    static_cast<double>(sample_rate),
-    minF,
-    maxF,
-    voicing_threshold
-  );
-  
-  if (!harvest.IsValid()) {
-    stop("Failed to initialize Harvest pitch extractor");
-  }
-  
-  // Extract pitch
-  std::vector<double> f0;
-  std::vector<double> epochs;
-  sptk::PitchExtractionInterface::Polarity polarity;
-  
-  if (!harvest.Get(waveform, &f0, &epochs, &polarity)) {
-    stop("Harvest pitch extraction failed");
-  }
-  
-  int n_frames = f0.size();
-  
-  if (verbose) {
-    Rcout << "Extracted " << n_frames << " F0 frames\n";
-  }
-  
-  // Create output matrix
-  NumericMatrix f0_matrix(n_frames, 1);
-  NumericVector times(n_frames);
-  
-  for (int i = 0; i < n_frames; i++) {
-    f0_matrix(i, 0) = f0[i];
-    times[i] = i * windowShift / 1000.0;
-  }
-  
-  return List::create(
-    Named("f0") = f0_matrix,
-    Named("times") = times,
-    Named("sample_rate") = sample_rate,
-    Named("n_frames") = n_frames
   );
 }

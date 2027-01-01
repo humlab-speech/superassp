@@ -76,6 +76,9 @@ jobs:
           extra-packages: |
             github::humlab-speech/pladdrr
             github::humlab-speech/covarepr
+            github::humlab-speech/voxitr
+            github::humlab-speech/rsacc
+            github::humlab-speech/worldr
             any::rcmdcheck
             any::Rcpp
             any::RcppXsimd

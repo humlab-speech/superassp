@@ -109,12 +109,13 @@ is the `tidy` version note, which does not arise on win-builder.
 * The `trk_*` `@param toFile` documentation said "Default `TRUE`" and the
   `@usage` blocks showed `toFile = TRUE`; both now match the new default.
 
-## Optional dependency: pladdrr
+## Optional dependencies: pladdrr, covarepr, voxitr, rsacc, worldr
 
 `pladdrr` (Praat bindings, <https://github.com/humlab-speech/pladdrr>) is in
 `Suggests` and is strictly optional. It is not on CRAN, so it cannot be
 installed with `install.packages()`; users who want the Praat-backed functions
-install it from GitHub:
+install it from GitHub (as do the optional `covarepr`, `voxitr`, `rsacc` and
+`worldr` packages for the COVAREP, Voxit, SAcC and WORLD wrappers):
 
 ```r
 remotes::install_github("humlab-speech/pladdrr")

@@ -57,7 +57,7 @@ devtools::install_github("humlab-speech/superassp",dependencies = "Imports")
 
 ## Quick Start: Pitch Tracking Examples
 
-The SPTK C++ wrapper functions (`trk_pitch_rapt`, `trk_pitch_swipe`, `trk_pitch_reaper`, `trk_pitch_dio`, `trk_pitch_harvest`) provide the easiest way to extract F0 from any media file:
+The pitch trackers (`trk_pitch_rapt`, `trk_pitch_swipe`, `trk_pitch_reaper`, `trk_pitch_sacc`, and the WORLD wrappers `trk_pitch_dio`, `trk_pitch_harvest`) provide the easiest way to extract F0 from any media file. The WORLD and SAcC wrappers use the optional `worldr` and `rsacc` packages (`remotes::install_github("humlab-speech/worldr")`, `remotes::install_github("humlab-speech/rsacc")`).
 
 ```r
 library(superassp)

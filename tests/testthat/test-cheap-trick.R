@@ -1,105 +1,104 @@
-# Tests for WORLD CheapTrick Spectral Envelope and D4C Aperiodicity
+# Tests for the worldr/rsacc-backed WORLD and SAcC wrappers
 
-test_that("cheap_trick_cpp returns valid spectral envelope", {
-  skip_if_not_installed("superassp")
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+test_that("trk_pitch_harvest and trk_pitch_dio match worldr", {
+  skip_if_not_installed("worldr")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
 
-  audio_obj <- read_audio(test_wav)
-  h <- superassp:::harvest_cpp(audio_obj, minF = 60.0, maxF = 400.0,
-                                windowShift = 5.0)
-  result <- superassp:::cheap_trick_cpp(audio_obj,
-                                        f0 = as.numeric(h$f0),
-                                        temporal_positions = as.numeric(h$times))
+  w <- superassp:::.load_wave_exact(wav, fn = "test")
+  h <- worldr::harvest(w$x, w$fs, f0_floor = 60, f0_ceil = 400, frame_period = 10)
+  out_h <- trk_pitch_harvest(wav, toFile = FALSE, verbose = FALSE)
+  expect_s3_class(out_h, "AsspDataObj")
+  expect_equal(as.numeric(out_h$f0), as.numeric(h$f0))
+  expect_equal(attr(out_h, "sampleRate"), 100)
 
-  expect_type(result, "list")
-  expect_named(result, c("spectrogram", "temporal_positions",
-                         "sample_rate", "n_frames", "fft_size"))
-  expect_true(is.matrix(result$spectrogram))
-  expect_gt(ncol(result$spectrogram), 1)
-  expect_equal(ncol(result$spectrogram), result$fft_size / 2L + 1L)
-  expect_equal(nrow(result$spectrogram), result$n_frames)
-  expect_true(all(result$spectrogram >= 0))
+  d <- worldr::dio(w$x, w$fs, f0_floor = 60, f0_ceil = 400, frame_period = 10)
+  out_d <- trk_pitch_dio(wav, toFile = FALSE, verbose = FALSE)
+  expect_equal(as.numeric(out_d$f0), as.numeric(d$f0))
+  expect_false(identical(as.numeric(out_h$f0), as.numeric(out_d$f0)))
+
+  d2 <- worldr::dio(w$x, w$fs, f0_floor = 60, f0_ceil = 400, frame_period = 10)
+  d2$f0 <- worldr::stonemask(w$x, w$fs, d2)
+  out_d2 <- trk_pitch_dio(wav, stonemask = TRUE, toFile = FALSE, verbose = FALSE)
+  expect_equal(as.numeric(out_d2$f0), as.numeric(d2$f0))
 })
 
-test_that("trk_cheap_trick returns valid AsspDataObj", {
-  skip_if_not_installed("superassp")
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+test_that("trk_cheap_trick matches worldr cheaptrick and keeps dimensions", {
+  skip_if_not_installed("worldr")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
 
-  result <- trk_cheap_trick(test_wav, toFile = FALSE, verbose = FALSE)
+  w <- superassp:::.load_wave_exact(wav, fn = "test")
+  source <- worldr::harvest(w$x, w$fs, f0_floor = 60, f0_ceil = 400, frame_period = 5)
+  ct <- worldr::cheaptrick(w$x, w$fs, source, q1 = -0.15)
+  out <- trk_cheap_trick(wav, toFile = FALSE, verbose = FALSE)
 
-  expect_s3_class(result, "AsspDataObj")
-  expect_true("sp" %in% names(result))
-  expect_true(is.matrix(result$sp))
-  expect_gt(ncol(result$sp), 1)
-  expect_equal(ncol(result$sp), attr(result, "fft_size") / 2L + 1L)
+  expect_s3_class(out, "AsspDataObj")
+  expect_true("sp" %in% names(out))
+  expect_equal(dim(out$sp), c(length(source$f0), nrow(ct$spectrogram)))
+  expect_equal(unname(t(out$sp)), unname(ct$spectrogram))
+  expect_equal(attr(out, "fft_size"), 2L * (nrow(ct$spectrogram) - 1L))
+  expect_true(all(out$sp >= 0))
 })
 
-test_that("d4c_cpp returns valid aperiodicity", {
-  skip_if_not_installed("superassp")
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+test_that("trk_d4c matches worldr d4c and returns full bins", {
+  skip_if_not_installed("worldr")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
 
-  audio_obj <- read_audio(test_wav)
-  h <- superassp:::harvest_cpp(audio_obj, minF = 60.0, maxF = 400.0,
-                                windowShift = 5.0)
-  result <- superassp:::d4c_cpp(audio_obj,
-                                f0 = as.numeric(h$f0),
-                                temporal_positions = as.numeric(h$times))
+  w <- superassp:::.load_wave_exact(wav, fn = "test")
+  source <- worldr::harvest(w$x, w$fs, f0_floor = 60, f0_ceil = 400, frame_period = 5)
+  ap <- worldr::d4c(w$x, w$fs, source, threshold = 0.85)
+  out <- trk_d4c(wav, toFile = FALSE, verbose = FALSE)
 
-  expect_type(result, "list")
-  expect_named(result, c("aperiodicity", "temporal_positions",
-                         "sample_rate", "n_frames", "fft_size"))
-  expect_true(is.matrix(result$aperiodicity))
-  expect_equal(nrow(result$aperiodicity), result$n_frames)
-  expect_equal(ncol(result$aperiodicity), result$fft_size / 2L + 1L)
-  expect_true(all(result$aperiodicity >= 0 & result$aperiodicity <= 1))
+  expect_s3_class(out, "AsspDataObj")
+  expect_true("aperiodicity" %in% names(out))
+  expect_equal(dim(out$aperiodicity), c(length(source$f0), nrow(ap$aperiodicity)))
+  expect_equal(unname(t(out$aperiodicity)), unname(ap$aperiodicity))
+  expect_true(all(out$aperiodicity >= 0 & out$aperiodicity <= 1))
 })
 
-test_that("lst_voxit intensity_mean_db is not the -80 placeholder", {
-  skip_if_not_installed("superassp")
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+test_that("trk_pitch_sacc matches rsacc", {
+  skip_if_not_installed("rsacc")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
 
-  feat <- lst_voxit(test_wav)
+  w <- superassp:::.load_wave_exact(wav, fn = "test")
+  s <- rsacc::sacc(w$x, w$fs, hmm_vp = 0.1)
+  out <- trk_pitch_sacc(wav, toFile = FALSE, verbose = FALSE)
 
-  expect_false(is.nan(feat$intensity_mean_db))
-  expect_lt(feat$intensity_mean_db, 0)
-  expect_gt(feat$intensity_mean_db, -90)
+  expect_s3_class(out, "AsspDataObj")
+  expect_true(all(c("f0", "p_voiced") %in% names(out)))
+  expect_equal(as.numeric(out$f0), as.numeric(s$f0))
+  expect_equal(as.numeric(out$p_voiced), as.numeric(s$p_voiced))
+  expect_equal(attr(out, "sampleRate"), 100)
 })
 
-test_that("cheap_trick_cpp fft_size matches spec for 16kHz audio", {
-  skip_if_not_installed("superassp")
-  test_wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(test_wav == "", "Test file not found")
+test_that("trk_cheap_trick fft_size follows f0_floor at 16 kHz", {
+  skip_if_not_installed("worldr")
+  skip_if_not_installed("av")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
+  tmp <- tempfile(fileext = ".wav")
+  on.exit(unlink(tmp), add = TRUE)
+  av::av_audio_convert(wav, tmp, sample_rate = 16000, verbose = FALSE)
+  skip_if_not(file.exists(tmp), "Could not resample test file")
 
-  # No bundled fixture is natively 16kHz; resample on the fly instead of
-  # depending on one (this exercises the 16kHz fft_size branch, otherwise
-  # untested).
-  audio_obj <- superassp:::av_to_asspDataObj(test_wav, target_sample_rate = 16000)
-
-  h <- superassp:::harvest_cpp(audio_obj, minF = 60.0, maxF = 400.0)
-  result <- superassp:::cheap_trick_cpp(audio_obj, as.numeric(h$f0),
-                                        as.numeric(h$times))
-  # WORLD's GetFFTSizeForCheapTrick(fs=16000, f0_floor=71.0 default) -> 1024.
-  # (This test previously always skipped and carried a stale, never-verified
-  # expectation of 2048/1025; 1024/513 is the value the C++ actually produces.)
-  expect_equal(result$fft_size, 1024L)
-  expect_equal(ncol(result$spectrogram), 513L)
+  out <- trk_cheap_trick(tmp, toFile = FALSE, verbose = FALSE)
+  expect_equal(attr(out, "fft_size"), 1024L)
+  expect_equal(ncol(out$sp), 513L)
 })
 
-test_that("WORLD CheapTrick/D4C are reproducible within a session", {
-  # Both draw safeguard noise from a pseudorandom generator. It is reseeded
-  # per call (as in upstream WORLD), so neither the call history nor the
-  # OpenMP thread count may change the result.
-  a1 <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  a2 <- system.file("samples", "sustained", "a32b.wav", package = "superassp")
-  skip_if(a1 == "" || a2 == "", "Test files not found")
+test_that("trk_cheap_trick and trk_d4c toFile writes SSFF", {
+  skip_if_not_installed("worldr")
+  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+  skip_if(wav == "", "Test file not found")
+  d <- tempfile("worldr"); dir.create(d); on.exit(unlink(d, recursive = TRUE), add = TRUE)
 
-  for (fn in list(trk_cheap_trick, trk_d4c)) {
-    first <- fn(a1, toFile = FALSE, verbose = FALSE)
-    invisible(fn(a2, toFile = FALSE, verbose = FALSE))
-    expect_identical(fn(a1, toFile = FALSE, verbose = FALSE), first)
-  }
+  expect_equal(trk_cheap_trick(wav, toFile = TRUE, explicitExt = "sp",
+                               outputDirectory = d, verbose = FALSE), 1L)
+  expect_equal(trk_d4c(wav, toFile = TRUE, explicitExt = "ap",
+                       outputDirectory = d, verbose = FALSE), 1L)
+  expect_true(file.exists(file.path(d, "a1.sp")))
+  expect_true(file.exists(file.path(d, "a1.ap")))
 })

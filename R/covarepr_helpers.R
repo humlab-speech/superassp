@@ -73,49 +73,7 @@ covarepr_available <- function() {
 #' @keywords internal
 #' @noRd
 .cvp_load_wave <- function(file, begin = 0, end = 0, fn) {
-  .warn_if_lossy_input(file)
-  if (end > 0 && end <= begin) {
-    cli::cli_abort("{.fn {fn}}: empty window ({.arg beginTime} = {begin}, {.arg endTime} = {end}).")
-  }
-  r <- .cvp_route(file)
-  if (r$route == "av") {
-    raw <- av::read_audio_bin(file)
-    fs <- attr(raw, "sample_rate")
-    m <- matrix(as.numeric(raw), ncol = attr(raw, "channels"), byrow = TRUE)
-    i0 <- if (begin > 0) round(begin * fs) + 1L else 1L
-    i1 <- if (end > 0) min(round(end * fs), nrow(m)) else nrow(m)
-    m <- if (i0 > i1) m[0L, , drop = FALSE] else m[i0:i1, , drop = FALSE]
-    div <- 2^31
-  } else {
-    # Window past EOF is detected here so genuine read errors (missing or
-    # corrupt file, bad argument) from read_audio() propagate unchanged.
-    dur <- av::av_media_info(file)$duration
-    if (begin > 0 && begin >= dur) {
-      cli::cli_abort("{.fn {fn}}: window ({begin}, {end}) selects no samples of {.file {basename(file)}}.")
-    }
-    obj <- read_audio(fname = file, begin = begin, end = end)
-    m <- as.matrix(obj[[1L]])
-    fs <- sample_rate(obj)
-    # One window convention on both routes: samples round(begin*fs)+1 .. round(end*fs).
-    # read_audio() returns one sample more at the end; trim it.
-    if (end > 0) {
-      n_win <- round(end * fs) - round(begin * fs)
-      if (nrow(m) > n_win) m <- m[seq_len(n_win), , drop = FALSE]
-    }
-    div <- 2^(r$bits - 1L)
-  }
-  if (nrow(m) == 0L) {
-    cli::cli_abort("{.fn {fn}}: window ({begin}, {end}) selects no samples of {.file {basename(file)}}.")
-  }
-  if (ncol(m) > 1L) {
-    cli::cli_warn(
-      "{.file {basename(file)}} has {ncol(m)} channels; {.fn {fn}} uses channel 1 only.",
-      .frequency = "once",
-      .frequency_id = paste0("superassp_cvp_channels_", fn, "_",
-                             normalizePath(file, mustWork = FALSE))
-    )
-  }
-  list(x = as.numeric(m[, 1L]) / div, fs = fs)
+  .load_wave_exact(file, begin, end, fn)
 }
 
 #' Call a covarepr function with superassp's reporting conventions.

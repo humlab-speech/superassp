@@ -2,7 +2,7 @@
 % Please edit documentation in R/ssff_cpp_sptk_dio.R
 \name{trk_pitch_dio}
 \alias{trk_pitch_dio}
-\title{DIO Pitch Tracking (C++ implementation)}
+\title{DIO Pitch Tracking (WORLD, via worldr)}
 \usage{
 trk_pitch_dio(
   listOfFiles,
@@ -11,7 +11,8 @@ trk_pitch_dio(
   windowShift = 10,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
+  allowed_range = 0.1,
+  stonemask = FALSE,
   toFile = FALSE,
   explicitExt = "f0",
   outputDirectory = NULL,
@@ -21,51 +22,46 @@ trk_pitch_dio(
 )
 }
 \arguments{
-\item{listOfFiles}{Character vector of audio file paths. Any format supported by
-\pkg{av} is accepted; non-native inputs are transcoded automatically.}
+\item{listOfFiles}{Character vector of audio file paths.}
 
-\item{beginTime}{Start time for the extracted portion in seconds. Default: NULL (beginning of signal). Note: uses \code{beginTime}/\code{endTime} (seconds) matching DSP function conventions, unlike \code{\link[=read_audio]{read_audio()}} which uses \code{begin}/\code{end}.}
+\item{beginTime}{Numeric. Start of analysis window in seconds. Default 0.}
 
-\item{endTime}{The end time of the section of the sound files that should be analysed (in seconds). Use 0 for end of file.}
+\item{endTime}{Numeric. End of analysis window in seconds. Default 0 (end of file).}
 
-\item{windowShift}{Numeric. Frame shift in milliseconds; sets output frame rate (\code{1000 / windowShift} Hz). Default 5.0 ms (200 Hz). Must be strictly less than 32 ms (the 512-sample analysis window at 16 kHz). Values other than the training default (5 ms) may slightly reduce accuracy.}
+\item{windowShift}{Numeric. Frame shift in milliseconds (default 10).}
 
-\item{minF}{Numeric. Minimum F0 in Hz for the internal pitch estimator. Lower values allow lower-pitched voices but may increase false positives. Default 40.0 Hz.}
+\item{minF}{Numeric. Lowest F0 to look for in Hz (default 60).}
 
-\item{maxF}{Numeric. Maximum F0 in Hz to treat as voiced. Default 400 Hz (speech). Must be <= 2093.75 Hz (model maximum; C7). For music, use 2093.75.}
+\item{maxF}{Numeric. Highest F0 to look for in Hz (default 400).}
 
-\item{voicing_threshold}{Voicing threshold (default: 0.1, valid range: 0.02-0.2 for WORLD/DIO)}
+\item{allowed_range}{Numeric. Largest relative F0 change allowed between frames; 0.1 is 10 percent. Default 0.1.}
 
-\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written. If \code{FALSE}, return an \code{AsspDataObj} (single file only). Default \code{FALSE}.}
+\item{stonemask}{Logical. Refine F0 with \code{\link[worldr]{stonemask}}. Default \code{FALSE}.}
 
-\item{explicitExt}{By default, a character "d" will be prepended to the file name suffix when writing the output to file. The user can also specify an explicit extension which will be used instead.}
+\item{toFile}{Logical. If \code{TRUE}, write SSFF output files and return the count written invisibly. If \code{FALSE}, return an \code{AsspDataObj} (or a list for several files). Default \code{FALSE}.}
 
-\item{outputDirectory}{The directory where the slice file should be stored. If not defiled (NULL), the sparse slice file will placed in the same folder as the media file.}
+\item{explicitExt}{Character. Output extension. Default \code{"f0"}.}
 
-\item{verbose}{Logical. Show a progress bar (sequential path) or a progress-aware parallel apply (\code{pbapply}/\code{pbmcapply}, if installed).}
+\item{outputDirectory}{Character. Output directory; \code{NULL} writes beside the input.}
 
-\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL}
-(default) enables automatically for 2+ files.}
+\item{verbose}{Logical. Show progress. Default \code{TRUE}.}
 
-\item{n_cores}{Integer. Number of cores for parallel processing. \code{NULL}
-(default) uses \code{detectCores() - 1}.}
+\item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
+
+\item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
 }
 \value{
-If toFile=TRUE, returns the number of successfully processed files.
-If toFile=FALSE, returns AsspDataObj or list of AsspDataObj objects.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames), or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
-Extract F0 using the DIO algorithm from the WORLD vocoder (via SPTK).
-DIO is designed for high-quality pitch extraction for speech synthesis applications.
+Extracts F0 using the DIO algorithm from the WORLD vocoder through \code{\link[worldr]{dio}}. DIO is the low-cost WORLD F0 estimator. Set \code{stonemask = TRUE} to refine its contour with \code{\link[worldr]{stonemask}}. All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.
 }
 \examples{
 wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
 \donttest{
 f0 <- trk_pitch_dio(wav, toFile = FALSE, verbose = FALSE)
 head(as.data.frame(f0))
-
-# Custom F0 range
-trk_pitch_dio(wav, minF = 80, maxF = 350, toFile = FALSE, verbose = FALSE)
+trk_pitch_dio(wav, minF = 80, maxF = 350, stonemask = TRUE,
+              toFile = FALSE, verbose = FALSE)
 }
 }

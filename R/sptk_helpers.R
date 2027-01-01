@@ -35,9 +35,10 @@ format_apply_msg <- function(fun_name, n_files, beginTime = NULL, endTime = NULL
 }
 
 
-##' Convert SPTK C++ pitch result to AsspDataObj
+##' Convert pitch tracking result to AsspDataObj
 ##'
-##' @param pitch_result List returned from rapt_cpp, swipe_cpp, reaper_cpp, or dio_cpp
+##' @param pitch_result List with \code{f0}, \code{sample_rate}, and
+##'   \code{n_frames} fields.
 ##' @param windowShift Frame shift in milliseconds
 ##' @return AsspDataObj with f0 track
 ##' @keywords internal
@@ -126,9 +127,10 @@ create_formant_asspobj <- function(res, windowShift, numFormants) {
 }
 
 
-##' Convert CheapTrick C++ result to AsspDataObj
+##' Convert CheapTrick result to AsspDataObj
 ##'
-##' @param ct_result List returned from cheap_trick_cpp
+##' @param ct_result List with \code{spectrogram}, \code{sample_rate},
+##'   \code{n_frames}, and \code{fft_size} fields.
 ##' @param windowShift Frame shift in milliseconds
 ##' @return AsspDataObj with 'sp' track (n_frames x fft_size/2+1 matrix)
 ##' @keywords internal
@@ -149,9 +151,10 @@ create_spectrogram_asspobj <- function(ct_result, windowShift) {
 }
 
 
-##' Convert SPTK C++ aperiodicity result to AsspDataObj
+##' Convert D4C aperiodicity result to AsspDataObj
 ##'
-##' @param ap_result List returned from d4c_cpp
+##' @param ap_result List with \code{aperiodicity}, \code{sample_rate}, and
+##'   \code{n_frames} fields.
 ##' @param windowShift Frame shift in milliseconds
 ##' @return AsspDataObj with aperiodicity track
 ##' @keywords internal
