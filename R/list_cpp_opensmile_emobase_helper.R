@@ -39,13 +39,20 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
 #' @keywords internal
 #' @noRd
 .emobase_window <- function(file, beginTime = 0, endTime = 0) {
-  # ponytail: whole-file decode, memory grows with file length, not window length
+  ok <- function(t) is.numeric(t) && length(t) == 1 && is.finite(t) && t >= 0
+  if (!ok(beginTime) || !ok(endTime) || (endTime > 0 && endTime <= beginTime)) {
+    cli::cli_abort(c("Invalid time window ({beginTime} to {endTime} s).",
+                     "i" = "Give single non-negative times with {.arg endTime} after {.arg beginTime}, or 0 for the end of the file."))
+  }
+  # ponytail: whole-file decode and one openSMILE buffer for the whole signal;
+  # memory grows with file length (about 4.5x SMILExtract's). Chunked feeding
+  # would need smile_run() on a worker thread.
   invisible(utils::capture.output(x <- av::read_audio_bin(file), type = "message"))
   channels <- attr(x, "channels")
   sample_rate <- attr(x, "sample_rate")
   n <- length(x) %/% channels
 
-  first <- max(ceiling(beginTime * sample_rate), 0)
+  first <- ceiling(beginTime * sample_rate)
   last <- if (endTime > 0) min(floor(endTime * sample_rate), n - 1) else n - 1
   if (last < first) {
     cli::cli_abort("Empty time window ({beginTime} to {endTime} s) in {.file {basename(file)}}.")
@@ -53,6 +60,7 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   if (first > 0 || last < n - 1) {
     x <- x[(first * channels + 1):((last + 1) * channels)]
   }
-  list(samples = as.integer(x), channels = as.integer(channels),
+  attributes(x) <- NULL  # in place of a copy through as.integer()
+  list(samples = x, channels = as.integer(channels),
        sample_rate = as.integer(sample_rate))
 }

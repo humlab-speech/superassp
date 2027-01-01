@@ -51,3 +51,17 @@ test_that("the external config processes like emobase.conf", {
   }
   expect_identical(body("emobase_external.conf"), body("emobase.conf"))
 })
+
+test_that("bad time limits are reported as such", {
+  a1 <- sample_file("a1.wav")
+  expect_error(lst_emobase(a1, beginTime = 1, endTime = 1), "window")
+  expect_error(lst_emobase(a1, beginTime = -1), "window")
+  expect_error(lst_emobase(a1, endTime = -1), "window")
+  expect_error(lst_emobase(a1, beginTime = NA), "window")
+  expect_error(lst_emobase(a1, beginTime = c(0, 1)), "window")
+})
+
+test_that("the off-platform golden bound tolerates noise in near-zero features only", {
+  expect_true(golden_close(c(1.00001, -2.5e-11), c(1, -1.4e-11)))
+  expect_false(golden_close(c(1.001, -1.4e-11), c(1, -1.4e-11)))
+})

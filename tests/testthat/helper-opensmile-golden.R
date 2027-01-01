@@ -11,6 +11,10 @@ golden_long_wav <- function() {
   out
 }
 
+# Off the reference platform: relative bound plus a small absolute floor, since
+# several features are essentially zero.
+golden_close <- function(x, g) all(abs(unname(x) - g) <= 1e-4 * abs(g) + 1e-8)
+
 expect_golden <- function(result, case) {
   ref <- utils::read.csv(golden_file(paste0(case, ".csv")), colClasses = "character")
   x <- unlist(result)
@@ -21,6 +25,6 @@ expect_golden <- function(result, case) {
     # where the reference was made: equal in every digit the CLI printed
     testthat::expect_identical(sprintf("%e", unname(x)), sprintf("%e", g), info = case)
   } else {
-    testthat::expect_lt(max(abs(unname(x) - g) / pmax(abs(g), 1e-12)), 1e-4)
+    testthat::expect_true(golden_close(x, g), info = case)
   }
 }
