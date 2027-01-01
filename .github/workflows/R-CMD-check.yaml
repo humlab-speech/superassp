@@ -98,6 +98,15 @@ jobs:
           # only documented, justified WARNINGs can pass.
           error-on: '"error"'
 
+      # The openSMILE tests are skipped on Windows because a native crash there
+      # kills the whole test run. Call emobase in its own process instead, so a
+      # crash is reported without hiding the check results.
+      - name: openSMILE emobase smoke test (Windows)
+        if: runner.os == 'Windows' && !cancelled()
+        shell: bash
+        run: |
+          Rscript -e 'library(superassp, lib.loc = "check/superassp.Rcheck"); x <- lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp")); stopifnot(length(x) == 988); cat("emobase OK\n")'
+
       - name: Fail on unexpected R CMD check WARNINGs
         if: always()
         shell: bash
