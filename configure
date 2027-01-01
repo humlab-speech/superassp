@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build the bundled openSMILE static library and SMILExtract executable
+# Build the bundled openSMILE static library
 # before the package's own C++ sources are compiled. src/Makevars links
 # against src/opensmile/.build_r/libopensmile.a, which this script produces;
 # without it R CMD INSTALL fails at the link step.
@@ -36,15 +36,5 @@ if ! command -v cmake >/dev/null 2>&1; then
 fi
 
 bash "$PKG_ROOT/src/build_opensmile.sh"
-
-SMILEXTRACT_BUILT="$PKG_ROOT/src/opensmile/.build_r/progsrc/smilextract/SMILExtract"
-if [ ! -f "$SMILEXTRACT_BUILT" ]; then
-  echo "ERROR: openSMILE build did not produce $SMILEXTRACT_BUILT" >&2
-  exit 1
-fi
-
-mkdir -p "$PKG_ROOT/inst/opensmile/bin"
-cp "$SMILEXTRACT_BUILT" "$PKG_ROOT/inst/opensmile/bin/SMILExtract"
-chmod +x "$PKG_ROOT/inst/opensmile/bin/SMILExtract"
 
 exit 0
