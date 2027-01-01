@@ -76,16 +76,30 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   }
   
   # Run SMILExtract
-  exit_code <- system(cmd, ignore.stdout = !verbose, ignore.stderr = !verbose)
-  
-  # Cleanup temp input if created
+  # Capture output so a failure can report what SMILExtract said (CI diagnosis
+  # of the Windows exit code 65535); echoed only when verbose.
+  smile_log <- tempfile(fileext = ".log")
+  exit_code <- suppressWarnings(system2(
+    smile_bin,
+    args = c("-C", shQuote(config_file), "-I", shQuote(input_file),
+             "-O", shQuote(output_arff), "-instname", "off", "-l", "0"),
+    stdout = smile_log, stderr = smile_log))
+  smile_out <- if (file.exists(smile_log)) readLines(smile_log, warn = FALSE) else character()
+  unlink(smile_log)
+  if (verbose && length(smile_out)) cat(smile_out, sep = "\n")
+
+  in_size <- file.size(input_file)   # NA once unlinked, so read before cleanup
   if (cleanup_temp && file.exists(input_file)) {
     unlink(input_file)
   }
-  
+
   if (exit_code != 0) {
     if (file.exists(output_arff)) unlink(output_arff)
-    cli::cli_abort("SMILExtract failed with exit code {exit_code}.")
+    cli::cli_abort(c(
+      "SMILExtract failed with exit code {exit_code}.",
+      i = "binary: {.path {smile_bin}} (exists: {file.exists(smile_bin)})",
+      i = "input: {.path {input_file}} ({in_size} bytes); config: {.path {config_file}}",
+      i = "output: {.code {utils::tail(smile_out, 15)}}"))
   }
   
   if (!file.exists(output_arff)) {
