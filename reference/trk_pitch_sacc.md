@@ -25,7 +25,8 @@ trk_pitch_sacc(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL
+  n_cores = NULL,
+  include_posteriors = FALSE
 )
 ```
 
@@ -75,6 +76,13 @@ trk_pitch_sacc(
 
   Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
+- include_posteriors:
+
+  Logical. Add a `log_posteriors` track (one row per frame, 68 columns:
+  "no pitch" followed by the 67 pitch classes from low to high) from
+  [`rsacc::sacc()`](https://humlab-speech.github.io/rsacc/reference/sacc.html).
+  Default `FALSE`.
+
 ## Value
 
 If `toFile = FALSE`, an `AsspDataObj` with tracks:
@@ -86,6 +94,11 @@ If `toFile = FALSE`, an `AsspDataObj` with tracks:
 - `p_voiced`:
 
   REAL32, voicing probability before the contour search, 0-1.
+
+- `log_posteriors`:
+
+  REAL32, present only when `include_posteriors = TRUE`; one row per
+  frame, 68 columns.
 
 Frame rate is 100 Hz. If `toFile = TRUE`, the number of files written.
 

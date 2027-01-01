@@ -60,7 +60,10 @@
 <span>  outputDirectory <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_voicing <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  channels_in_octave <span class="op">=</span> <span class="fl">2</span>,</span>
+<span>  target_fs <span class="op">=</span> <span class="fl">4000</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -123,10 +126,22 @@
 <dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
 <dd><p>Integer. Number of cores; <code>NULL</code> uses <code>detectCores() - 1</code>.</p></dd>
 
+
+<dt id="arg-include-voicing">include_voicing<a class="anchor" aria-label="anchor" href="#arg-include-voicing"></a></dt>
+<dd><p>Logical. Add a <code>voicing</code> track (1 voiced, 0 unvoiced) from <code><a href="https://humlab-speech.github.io/worldr/reference/dio.html" class="external-link">worldr::dio()</a></code>'s <code>vuv</code>. Default <code>TRUE</code>; set <code>FALSE</code> for the single <code>f0</code> track.</p></dd>
+
+
+<dt id="arg-channels-in-octave">channels_in_octave<a class="anchor" aria-label="anchor" href="#arg-channels-in-octave"></a></dt>
+<dd><p>Numeric. Number of DIO low-pass filters per octave. Default 2.</p></dd>
+
+
+<dt id="arg-target-fs">target_fs<a class="anchor" aria-label="anchor" href="#arg-target-fs"></a></dt>
+<dd><p>Numeric. Sampling frequency in Hz DIO decimates to. Default 4000.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>If <code>toFile = FALSE</code>, an <code>AsspDataObj</code> with an <code>f0</code> track (Hz, 0 for unvoiced frames), or a list of them for multiple files. Frame rate is <code>1000 / windowShift</code> Hz. If <code>toFile = TRUE</code>, the number of files written.</p>
+    <p>If <code>toFile = FALSE</code>, an <code>AsspDataObj</code> with an <code>f0</code> track (Hz, 0 for unvoiced frames) and, when <code>include_voicing = TRUE</code>, a <code>voicing</code> track (1 voiced, 0 unvoiced); or a list of them for multiple files. Frame rate is <code>1000 / windowShift</code> Hz. If <code>toFile = TRUE</code>, the number of files written.</p>
     </div>
 
     <div class="section level2">
@@ -135,21 +150,22 @@
 <span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">f0</span> <span class="op">&lt;-</span> <span class="fu">trk_pitch_dio</span><span class="op">(</span><span class="va">wav</span>, toFile <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">f0</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   frame_time f0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.00  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.01  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.02  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4       0.03  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5       0.04  0</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6       0.05  0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   frame_time f0 voicing</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1       0.00  0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2       0.01  0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3       0.02  0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4       0.03  0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5       0.04  0       0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6       0.05  0       0</span>
 <span class="r-in"><span><span class="fu">trk_pitch_dio</span><span class="op">(</span><span class="va">wav</span>, minF <span class="op">=</span> <span class="fl">80</span>, maxF <span class="op">=</span> <span class="fl">350</span>, stonemask <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
 <span class="r-in"><span>              toFile <span class="op">=</span> <span class="cn">FALSE</span>, verbose <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> In-memory Assp Data Object</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Format: SSFF (binary)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 404 records at 100 Hz</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Duration: 4.040000 s</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Number of tracks: 1 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Number of tracks: 2 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 	 f0 (1 fields)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 	 voicing (1 fields)</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>
 </code></pre></div>
     </div>

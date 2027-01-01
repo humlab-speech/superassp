@@ -1,8 +1,7 @@
-# Compute emobase Features via SMILExtract (C++ Implementation)
+# Compute emobase Features (C++ Implementation)
 
-Extracts emobase features using the SMILExtract command-line tool. This
-approach is used because emobase's frameMode=full is incompatible with
-the external audio source architecture used by other feature sets.
+Runs the openSMILE emobase configuration through libopensmile on audio
+decoded with av, at the file's own sampling rate.
 
 ## Usage
 
