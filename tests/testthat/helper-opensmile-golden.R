@@ -25,6 +25,12 @@ expect_golden <- function(result, case) {
     # where the reference was made: equal in every digit the CLI printed
     testthat::expect_identical(sprintf("%e", unname(x)), sprintf("%e", g), info = case)
   } else {
-    testthat::expect_true(golden_close(x, g), info = case)
+    # say which features differ, and by how much: CI logs are all there is
+    off <- which(!(abs(unname(x) - g) <= 1e-4 * abs(g) + 1e-8))
+    worst <- off[order(-abs(unname(x) - g)[off] / (abs(g[off]) + 1e-8))]
+    testthat::expect(golden_close(x, g), sprintf(
+      "%s: %d of %d values outside the bound. Worst: %s", case, length(off), length(g),
+      paste(sprintf("%s got %.7g ref %.7g", ref$name[worst], unname(x)[worst], g[worst])[seq_len(min(15, length(worst)))],
+            collapse = "; ")))
   }
 }

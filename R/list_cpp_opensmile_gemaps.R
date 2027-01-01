@@ -131,7 +131,7 @@ lst_GeMAPS_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   }
   
   # Call C++ wrapper
-  result <- opensmile_gemaps_cpp(audio_obj, config_file, verbose)
+  result <- .smile_call(opensmile_gemaps_cpp(audio_obj, config_file, verbose), file)
   
   return(result)
 }

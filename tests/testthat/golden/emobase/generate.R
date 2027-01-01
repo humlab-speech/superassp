@@ -22,7 +22,10 @@ conf <- function(...) file.path(root, "inst", "opensmile", "config", ...)
 write_pcm <- function(path, x, rate, bits = 16L) {
   x <- as.matrix(x)
   v <- as.vector(t(x))
-  body <- if (bits == 16L) {
+  body <- if (is.double(x)) {          # IEEE float, full scale 1
+    bits <- 32L
+    writeBin(v, raw(), size = 4, endian = "little")
+  } else if (bits == 16L) {
     writeBin(as.integer(v), raw(), size = 2, endian = "little")
   } else {
     as.raw(as.vector(rbind(bitwAnd(v, 255L), bitwAnd(bitwShiftR(v, 8), 255L),
@@ -31,7 +34,7 @@ write_pcm <- function(path, x, rate, bits = 16L) {
   int <- function(n, size) writeBin(as.integer(n), raw(), size = size, endian = "little")
   block <- ncol(x) * bits %/% 8L
   writeBin(c(charToRaw("RIFF"), int(36L + length(body), 4), charToRaw("WAVEfmt "),
-             int(16, 4), int(1, 2), int(ncol(x), 2), int(rate, 4), int(rate * block, 4),
+             int(16, 4), int(if (is.double(x)) 3 else 1, 2), int(ncol(x), 2), int(rate, 4), int(rate * block, 4),
              int(block, 2), int(bits, 2), charToRaw("data"), int(length(body), 4), body), path)
   path
 }
@@ -62,7 +65,8 @@ fixtures <- c(
   write_pcm(file.path(work, "stereo16k.wav"), cbind(s[40001:56000], rev(s[40001:56000])), 16000),
   write_pcm(file.path(work, "pcm24.wav"),
             s[40001:84100] * 256L + as.integer((seq_len(44100) * 37) %% 256 - 128), 44100, 24L),
-  write_pcm(file.path(work, "mono16k_2s.wav"), mono16, 16000))
+  write_pcm(file.path(work, "mono16k_2s.wav"), mono16, 16000),
+  write_pcm(file.path(work, "float32.wav"), s[40001:84100] / 65536, 44100))
 window <- write_pcm(tempfile(fileext = ".wav"), s[44101:88201], 44100)
 long   <- write_pcm(tempfile(fileext = ".wav"), rep(mono16, 5), 16000)
 
@@ -72,6 +76,7 @@ cases <- list(
   a1_1to2      = smilextract(window, emobase),
   stereo16k    = smilextract(fixtures[1], emobase),
   pcm24        = smilextract(fixtures[2], emobase),
+  float32      = smilextract(fixtures[4], emobase),
   gemaps_long  = smilextract(long, conf("gemaps", "v01b", "GeMAPSv01b.conf")),
   egemaps_long = smilextract(long, conf("egemaps", "v02", "eGeMAPSv02.conf")),
   compare_long = smilextract(long, conf("compare16", "ComParE_2016.conf")))

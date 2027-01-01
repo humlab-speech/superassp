@@ -10,6 +10,8 @@ than the 7 digits of the ARFF file. Changes in behaviour:
 * `beginTime`/`endTime` windows are sample-exact for every format (they were not
   for flac, mp3, ogg, aiff and 24-bit WAV).
 * A signal shorter than 40 ms is an error instead of 988 `NA` values.
+* Float WAV input is scaled as openSMILE's own reader does it. Samples beyond
+  full scale are clipped by the decoder.
 
 Fixed: `lst_GeMAPS()`, `lst_eGeMAPS()` and `lst_ComParE_2016()` failed with
 "callback not triggered" on audio longer than 4.4 s, and changed the session's

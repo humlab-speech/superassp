@@ -301,17 +301,18 @@ BEGIN_RCPP
 END_RCPP
 }
 // opensmile_emobase_cpp
-List opensmile_emobase_cpp(IntegerVector samples, int channels, int sample_rate, std::string config_file, bool verbose);
-RcppExport SEXP _superassp_opensmile_emobase_cpp(SEXP samplesSEXP, SEXP channelsSEXP, SEXP sample_rateSEXP, SEXP config_fileSEXP, SEXP verboseSEXP) {
+List opensmile_emobase_cpp(IntegerVector samples, int channels, int sample_rate, bool float_input, std::string config_file, bool verbose);
+RcppExport SEXP _superassp_opensmile_emobase_cpp(SEXP samplesSEXP, SEXP channelsSEXP, SEXP sample_rateSEXP, SEXP float_inputSEXP, SEXP config_fileSEXP, SEXP verboseSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< IntegerVector >::type samples(samplesSEXP);
     Rcpp::traits::input_parameter< int >::type channels(channelsSEXP);
     Rcpp::traits::input_parameter< int >::type sample_rate(sample_rateSEXP);
+    Rcpp::traits::input_parameter< bool >::type float_input(float_inputSEXP);
     Rcpp::traits::input_parameter< std::string >::type config_file(config_fileSEXP);
     Rcpp::traits::input_parameter< bool >::type verbose(verboseSEXP);
-    rcpp_result_gen = Rcpp::wrap(opensmile_emobase_cpp(samples, channels, sample_rate, config_file, verbose));
+    rcpp_result_gen = Rcpp::wrap(opensmile_emobase_cpp(samples, channels, sample_rate, float_input, config_file, verbose));
     return rcpp_result_gen;
 END_RCPP
 }

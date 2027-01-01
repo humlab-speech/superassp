@@ -65,3 +65,30 @@ test_that("the off-platform golden bound tolerates noise in near-zero features o
   expect_true(golden_close(c(1.00001, -2.5e-11), c(1, -1.4e-11)))
   expect_false(golden_close(c(1.001, -1.4e-11), c(1, -1.4e-11)))
 })
+
+test_that("float WAV is scaled as SMILExtract scales it", {
+  skip_on_os("windows")
+  expect_golden(lst_emobase(golden_file("float32.wav")), "float32")
+})
+
+test_that("a window of a 24-bit file equals those samples on their own", {
+  skip_on_os("windows")
+  full <- golden_file("pcm24.wav")
+  cut <- tempfile(fileext = ".wav")
+  x <- av::read_audio_bin(full)[(0.2 * 44100 + 1):(0.6 * 44100 + 1)]
+  # 24-bit RIFF of exactly those samples
+  b <- writeBin(as.integer(x), raw(), size = 4, endian = "little")
+  b <- b[-seq(1, length(b), 4)]
+  head <- readBin(full, "raw", 44)
+  head[5:8] <- writeBin(36L + length(b), raw(), size = 4, endian = "little")
+  head[41:44] <- writeBin(length(b), raw(), size = 4, endian = "little")
+  writeBin(c(head, b), cut)
+  expect_equal(lst_emobase(full, beginTime = 0.2, endTime = 0.6), lst_emobase(cut))
+})
+
+test_that("lst_emobase leaves LC_NUMERIC alone", {
+  skip_on_os("windows")
+  Sys.setlocale("LC_NUMERIC", "C")
+  lst_emobase(sample_file("a1.wav"))
+  expect_identical(Sys.getlocale("LC_NUMERIC"), "C")
+})

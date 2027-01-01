@@ -22,3 +22,16 @@ test_that("openSMILE failures carry openSMILE's own message", {
   audio <- read_audio(golden_file("mono16k_2s.wav"))
   expect_error(superassp:::opensmile_extract_cpp(audio, conf), "cNoSuchComponent")
 })
+
+test_that("openSMILE and decoding errors name the file", {
+  skip_on_os("windows")
+  short <- tempfile("tooshort", fileext = ".wav")
+  x <- read_audio(golden_file("mono16k_2s.wav"), 0, 0.01)
+  attr(x, "fileInfo") <- c(21L, 2L)
+  write_ssff(x, short)
+  expect_error(lst_GeMAPS(short), basename(short), fixed = TRUE)
+  expect_error(lst_eGeMAPS(short), basename(short), fixed = TRUE)
+  junk <- tempfile("junk", fileext = ".wav")
+  writeLines("not audio", junk)
+  expect_error(lst_emobase(junk), basename(junk), fixed = TRUE)
+})

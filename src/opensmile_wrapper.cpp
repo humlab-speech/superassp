@@ -136,6 +136,9 @@ static Rcpp::List run_smile(const void *data, int n_bytes, long n_samples,
                             const std::string &sample_rate = "") {
   superassp_install_smile_console();
 
+  // Both are pointed at by openSMILE callbacks: declare them before `smile`
+  // so that they outlive it.
+  FeatureCollector collector(verbose);
   std::string log;
   std::unique_ptr<smileobj_t, void (*)(smileobj_t *)> smile(smile_new(), smile_free);
   if (!smile) Rcpp::stop("Failed to create OpenSMILE instance");
@@ -162,7 +165,6 @@ static Rcpp::List run_smile(const void *data, int n_bytes, long n_samples,
   std::setlocale(LC_NUMERIC, numeric_locale.c_str());
   check(init, "Failed to initialize OpenSMILE");
 
-  FeatureCollector collector(verbose);
   check(smile_extsink_set_data_callback(smile.get(), "functionals",
                                         feature_callback, &collector),
         "Failed to set data callback");
@@ -267,15 +269,19 @@ List opensmile_gemaps_cpp(SEXP audio_obj,
 
 // emobase on the file's own rate and channels. `samples` is interleaved s32 as
 // av::read_audio_bin() returns it. The float conversion and mono mixdown are
-// those of openSMILE's WAV reader (smilePcm_convertSamples), so 16- and 24-bit
-// input give exactly what SMILExtract computes from the file.
+// those of openSMILE's WAV reader (smilePcm_convertSamples and
+// smilePcm_convertFloatSamples), so 16-bit, 24-bit and float input give what
+// SMILExtract computes from the file. av delivers float files as s32 with full
+// scale 2^31 (and clips beyond it); integer files carry their value in the top
+// bits, and openSMILE divides those by 32767.
 // Returns an empty list if the signal is too short for one frame.
 //
 //' @keywords internal
 //' @noRd
 // [[Rcpp::export]]
 List opensmile_emobase_cpp(IntegerVector samples, int channels, int sample_rate,
-                           std::string config_file, bool verbose = false) {
+                           bool float_input, std::string config_file,
+                           bool verbose = false) {
   if (channels < 1 || sample_rate < 1) {
     stop("channels and sample_rate must be positive");
   }
@@ -284,13 +290,15 @@ List opensmile_emobase_cpp(IntegerVector samples, int channels, int sample_rate,
     stop("Signal too long for openSMILE");
   }
   const int *s32 = INTEGER(samples);  // INT_MIN is a sample here, not NA
+  const double unit = float_input ? 2147483648.0 : 65536.0;
+  const float peak = float_input ? 1.0f : 32767.0f;
   std::vector<float> pcm(n);
   for (R_xlen_t i = 0; i < n; i++) {
     float t = 0.0f;
     for (int c = 0; c < channels; c++) {
-      t += static_cast<float>(s32[i * channels + c] / 65536.0);
+      t += static_cast<float>(s32[i * channels + c] / unit);
     }
-    pcm[i] = (t / static_cast<float>(channels)) / 32767.0f;
+    pcm[i] = (t / static_cast<float>(channels)) / peak;
   }
   return run_smile(pcm.data(), static_cast<int>(n * sizeof(float)), static_cast<long>(n),
                    config_file, "emobase", verbose, std::to_string(sample_rate));

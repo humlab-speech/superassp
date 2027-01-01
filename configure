@@ -37,4 +37,8 @@ fi
 
 bash "$PKG_ROOT/src/build_opensmile.sh"
 
+# Earlier versions built the SMILExtract executable into inst/; do not let a
+# stale copy in this checkout be installed.
+rm -rf "$PKG_ROOT/inst/opensmile/bin"
+
 exit 0

@@ -81,11 +81,9 @@ is the `tidy` version note, which does not arise on win-builder.
   `printf`/`puts`/`putchar`, `stdout`/`stderr`, `std::cout`/`std::cerr`,
   `exit` or `rand`/`srand`:
   - diagnostics go through `Rprintf`/`REprintf`;
-  - openSMILE's library — whose static archive is also linked into the
-    `SMILExtract` executable shipped in `inst/opensmile/bin`, a standalone
-    process with no R runtime — formats messages itself and hands them to
-    writers that each host installs (R-backed writers in the package,
-    `stdout`/`stderr` writers in the executable);
+  - openSMILE's library formats messages itself and hands them to writers that
+    the host installs (R-backed writers in the package); no executable is
+    built or shipped;
   - newmat's `Terminate()` raises a C++ exception instead of calling `exit()`;
   - the Snack formant tracker's `rand()` calls use a self-contained MINSTD
     generator, which is the generator macOS's `rand()` implements, so formant

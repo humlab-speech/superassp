@@ -18,9 +18,15 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   }
 
   .warn_if_lossy_input(file)
-  audio <- .emobase_window(file, beginTime, endTime)
-  result <- opensmile_emobase_cpp(audio$samples, audio$channels,
-                                  audio$sample_rate, config_file, verbose)
+  # the window check keeps its own message; only decoding and openSMILE failures
+  # are re-raised
+  .check_window(beginTime, endTime)
+  result <- .smile_call({
+    audio <- .emobase_window(file, beginTime, endTime)
+    float_input <- startsWith(media_info(file)$audio$codec, "pcm_f")
+    opensmile_emobase_cpp(audio$samples, audio$channels, audio$sample_rate,
+                          float_input, config_file, verbose)
+  }, file)
   if (length(result) == 0) {
     cli::cli_abort("{.file {basename(file)}}: the signal is too short for emobase (at least 40 ms is needed).")
   }
@@ -39,11 +45,7 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
 #' @keywords internal
 #' @noRd
 .emobase_window <- function(file, beginTime = 0, endTime = 0) {
-  ok <- function(t) is.numeric(t) && length(t) == 1 && is.finite(t) && t >= 0
-  if (!ok(beginTime) || !ok(endTime) || (endTime > 0 && endTime <= beginTime)) {
-    cli::cli_abort(c("Invalid time window ({beginTime} to {endTime} s).",
-                     "i" = "Give single non-negative times with {.arg endTime} after {.arg beginTime}, or 0 for the end of the file."))
-  }
+  .check_window(beginTime, endTime)
   # ponytail: whole-file decode and one openSMILE buffer for the whole signal;
   # memory grows with file length (about 4.5x SMILExtract's). Chunked feeding
   # would need smile_run() on a worker thread.
@@ -63,4 +65,14 @@ lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
   attributes(x) <- NULL  # in place of a copy through as.integer()
   list(samples = x, channels = as.integer(channels),
        sample_rate = as.integer(sample_rate))
+}
+
+#' @keywords internal
+#' @noRd
+.check_window <- function(beginTime, endTime) {
+  ok <- function(t) is.numeric(t) && length(t) == 1 && is.finite(t) && t >= 0
+  if (!ok(beginTime) || !ok(endTime) || (endTime > 0 && endTime <= beginTime)) {
+    cli::cli_abort(c("Invalid time window ({beginTime} to {endTime} s).",
+                     "i" = "Give single non-negative times with {.arg endTime} after {.arg beginTime}, or 0 for the end of the file."))
+  }
 }
