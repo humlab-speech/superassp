@@ -89,6 +89,7 @@ superassp:::superassp_summary()
 #> trk_rfc                         rfc            RMS[dB],gain[dB],RFC
 #> trk_rms                         rms                         RMS[dB]
 #> trk_pitchmark_reaper            rpm                              pm
+#> trk_pitch_sacc                 sacc                     f0,p_voiced
 #> trk_pitch_swiftf0               sf0                   f0,confidence
 #> trk_formant_snack          snackfmt                           fm,bw
 #> trk_pitch_snack          snackpitch                      (4 tracks)

@@ -1,14 +1,14 @@
-# Estimate band aperiodicity using the D4C algorithm (WORLD vocoder)
+# D4C Aperiodicity Estimation (WORLD, via worldr)
 
-Computes per-frame, per-band aperiodicity using the D4C (Death,
-Destruction, Diversion and Disgrace) estimator from the WORLD vocoder
-via SPTK. Aperiodicity quantifies noise-to-harmonic energy ratio across
-frequency bands and is the primary input to WORLD's noise excitation
-model. Use alongside
-[`trk_pitch_rapt()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_rapt.md)
-or
-[`trk_pitch_swipe()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_swipe.md)
-for full WORLD vocoder analysis/resynthesis.
+Estimates per-frame, per-frequency aperiodicity using D4C from the WORLD
+vocoder through
+[`harvest`](https://humlab-speech.github.io/worldr/reference/harvest.html)
+and [`d4c`](https://humlab-speech.github.io/worldr/reference/d4c.html).
+Aperiodicity is 0 for a purely periodic voice and 1 for a fully
+aperiodic/noisy signal. The output is an `AsspDataObj` with an
+`aperiodicity` track (`n_frames` by `fft_size / 2 + 1`). All formats
+supported by av are accepted; audio is decoded at full resolution
+without int16 quantisation.
 
 ## Usage
 
@@ -20,12 +20,13 @@ trk_d4c(
   windowShift = 5,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
   threshold = 0.85,
   toFile = FALSE,
   explicitExt = "ap",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  parallel = NULL,
+  n_cores = NULL
 )
 ```
 
@@ -33,45 +34,32 @@ trk_d4c(
 
 - listOfFiles:
 
-  Character vector of audio file paths. Any format supported by av is
-  accepted; non-native inputs are transcoded automatically.
+  Character vector of audio file paths.
 
 - beginTime:
 
-  Start time for the extracted portion in seconds. Default: NULL
-  (beginning of signal). Note: uses `beginTime`/`endTime` (seconds)
-  matching DSP function conventions, unlike
-  [`read_audio()`](https://humlab-speech.github.io/superassp/reference/read_audio.md)
-  which uses `begin`/`end`.
+  Numeric. Start of analysis window in seconds. Default 0.
 
 - endTime:
 
-  The end time of the section of the sound files that should be analysed
-  (in seconds). Use 0 for end of file.
+  Numeric. End of analysis window in seconds. Default 0 (end of file).
 
 - windowShift:
 
-  Numeric. Frame shift in milliseconds; sets output frame rate (1000 /
-  windowShift Hz). Default 5.0 ms.
+  Numeric. Frame shift in milliseconds. Default 5.
 
 - minF:
 
-  Numeric. Minimum F0 in Hz used for the internal pitch estimator.
-  Default 60.0 Hz.
+  Numeric. Lowest F0 for the internal Harvest pass. Default 60.
 
 - maxF:
 
-  Numeric. Maximum F0 in Hz used for the internal pitch estimator.
-  Default 400.0 Hz.
-
-- voicing_threshold:
-
-  Numeric. Voicing threshold for the internal F0 detector (0–1; higher =
-  more conservative). Default 0.85.
+  Numeric. Highest F0 for the internal Harvest pass. Default 400.
 
 - threshold:
 
-  Numeric. D4C aperiodicity clipping threshold (0–1). Default 0.85.
+  Numeric. D4C voicing/aperiodicity clipping threshold, 0-1. Default
+  0.85.
 
 - toFile:
 
@@ -81,42 +69,38 @@ trk_d4c(
 
 - explicitExt:
 
-  Character. Output file extension. Default `"ap"`.
+  Character. Output extension. Default `"ap"`.
 
 - outputDirectory:
 
-  The directory where the slice file should be stored. If not defiled
-  (NULL), the sparse slice file will placed in the same folder as the
-  media file.
+  Character. Output directory; `NULL` writes beside the input.
 
 - verbose:
 
-  Logical. Show a progress bar (sequential path) or a progress-aware
-  parallel apply (`pbapply`/`pbmcapply`, if installed).
+  Logical. Show progress. Default `TRUE`.
+
+- parallel:
+
+  Logical. Use parallel processing for multiple files. `NULL` enables it
+  automatically for two or more files.
+
+- n_cores:
+
+  Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
 ## Value
 
-If `toFile = FALSE`: an `AsspDataObj` with track:
-
-- `aperiodicity`:
-
-  REAL32, band aperiodicity, 0–1 (0 = fully periodic, 1 = fully
-  aperiodic), n_frames × n_bands where n_bands = floor(fs/2 / 3000) + 1.
-
-Frame rate: `1000 / windowShift` Hz (default 200 Hz). If
-`toFile = TRUE`: integer count of files written, returned invisibly.
+If `toFile = FALSE`, an `AsspDataObj` with an `aperiodicity` track
+(0-1), or a list for multiple files. Frame rate is `1000 / windowShift`
+Hz. If `toFile = TRUE`, the number of files written.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Estimate aperiodicity
-trk_d4c("recording.wav")
-
-# Process with custom parameters
-trk_d4c("speech.wav", minF = 80, maxF = 350, windowShift = 10)
-
-# Process multiple files
-trk_d4c(c("file1.wav", "file2.wav"))
-} # }
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+# \donttest{
+ap <- trk_d4c(wav, toFile = FALSE, verbose = FALSE)
+dim(ap$aperiodicity)
+#> [1]  808 1025
+# }
 ```

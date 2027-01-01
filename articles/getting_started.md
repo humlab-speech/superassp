@@ -107,7 +107,8 @@ frames). They differ in method, speed, and robustness:
 | `trk_pitch_yin` | YIN | Classic difference-function tracker; +probability |
 | `trk_pitch_crepe` | CREPE deep neural net (ONNX) | Most accurate; heavier (downloads a model) |
 | `trk_pitch_srh` | Summation of Residual Harmonics | Strong under additive noise |
-| `trk_pitch_dio` / `trk_pitch_harvest` | DIO / Harvest (WORLD) | Fast (DIO) vs. accurate (Harvest) |
+| `trk_pitch_dio` / `trk_pitch_harvest` | DIO / Harvest (WORLD, via worldr) | Fast (DIO) vs. accurate (Harvest) |
+| `trk_pitch_sacc` | SAcC (via rsacc) | Noise-robust, 10 ms frames |
 | `trk_pitch_ac` / `trk_pitch_cc` / `trk_pitch_shs` / `trk_pitch_spinet` | Praat (autocorrelation / cross-correlation / subharmonic / SPINET) | Praat-faithful behaviour |
 | `trk_pitch_ksv` / `trk_pitch_mhs` | ASSP (K. Schäfer-Vincent / Michel) | Bundled C library, no external deps |
 

@@ -1,16 +1,15 @@
-# CheapTrick Spectral Envelope Estimation (WORLD vocoder, C++ implementation)
+# CheapTrick Spectral Envelope Estimation (WORLD, via worldr)
 
-Estimate the spectral envelope using the CheapTrick algorithm from the
-WORLD vocoder (Morise 2015). CheapTrick uses a Hanning-windowed,
-F0-adaptive spectral analysis to produce a smooth, high-quality power
-spectral envelope per frame.
-
-Internally: F0 is extracted via Harvest (WORLD), then fed to CheapTrick.
-The output is a multi-column SSFF track (`sp`) with `fft_size/2 + 1`
-spectral coefficients per frame, where `fft_size` is determined by `fs`
-and `f0_floor` following the WORLD formula.
-
-All input media formats supported by av are accepted.
+Estimates the spectral envelope with CheapTrick from the WORLD vocoder
+through
+[`harvest`](https://humlab-speech.github.io/worldr/reference/harvest.html)
+and
+[`cheaptrick`](https://humlab-speech.github.io/worldr/reference/cheaptrick.html).
+The output is an `AsspDataObj` with a multi-column `sp` track (power,
+`n_frames` by `fft_size / 2 + 1`). The FFT size follows WORLD's formula
+from `fs` and `f0_floor`; the default `f0_floor = 71` matches worldr's
+default. All formats supported by av are accepted; audio is decoded at
+full resolution without int16 quantisation.
 
 ## Usage
 
@@ -22,13 +21,14 @@ trk_cheap_trick(
   windowShift = 5,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
   q1 = -0.15,
   f0_floor = 71,
   toFile = FALSE,
   explicitExt = "sp",
   outputDirectory = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  parallel = NULL,
+  n_cores = NULL
 )
 ```
 
@@ -44,76 +44,71 @@ trk_cheap_trick(
 
 - endTime:
 
-  Numeric. End of analysis window in seconds. Default 0 (file end).
+  Numeric. End of analysis window in seconds. Default 0 (end of file).
 
 - windowShift:
 
-  Numeric. Frame shift in milliseconds. Default 5.0 ms.
+  Numeric. Frame shift in milliseconds. Default 5.
 
 - minF:
 
-  Numeric. Minimum F0 in Hz for the Harvest pitch extractor. Default
-  60.0 Hz.
+  Numeric. Lowest F0 for the internal Harvest pass. Default 60.
 
 - maxF:
 
-  Numeric. Maximum F0 in Hz for the Harvest pitch extractor. Default
-  400.0 Hz.
-
-- voicing_threshold:
-
-  Numeric. Voicing threshold for Harvest (default 0.1).
+  Numeric. Highest F0 for the internal Harvest pass. Default 400.
 
 - q1:
 
-  Numeric. CheapTrick spectral regularization parameter (default -0.15).
+  Numeric. Spectral recovery parameter. Default -0.15.
 
 - f0_floor:
 
-  Numeric. Lower F0 bound used to determine FFT size (default 71.0). For
-  16 kHz audio, 71 Hz gives fft_size = 2048 (sp_length = 1025).
+  Numeric. Lower F0 bound used to choose the FFT size. Default 71;
+  `NULL` uses worldr's default. For example, 16 kHz audio with 71 Hz
+  gives `fft_size = 1024` and 513 spectral coefficients.
 
 - toFile:
 
-  Logical. If `TRUE`, write SSFF output and return count invisibly. If
-  `FALSE`, return `AsspDataObj`. Default `FALSE`.
+  Logical. If `TRUE`, write SSFF output files and return the count
+  written invisibly. If `FALSE`, return an `AsspDataObj`. Default
+  `FALSE`.
 
 - explicitExt:
 
-  Character. Output file extension. Default `"sp"`.
+  Character. Output extension. Default `"sp"`.
 
 - outputDirectory:
 
-  Character. Output directory. `NULL` (default) writes alongside the
-  input file.
+  Character. Output directory; `NULL` writes beside the input.
 
 - verbose:
 
-  Logical. Print per-file progress. Default `TRUE`.
+  Logical. Show progress. Default `TRUE`.
+
+- parallel:
+
+  Logical. Use parallel processing for multiple files. `NULL` enables it
+  automatically for two or more files.
+
+- n_cores:
+
+  Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
 ## Value
 
-If `toFile = FALSE`: an `AsspDataObj` with track:
-
-- `sp`:
-
-  REAL32, power spectral envelope, n_frames x (fft_size/2+1).
-
-Frame rate: `1000 / windowShift` Hz. If `toFile = TRUE`: integer count
-of files written, returned invisibly.
+If `toFile = FALSE`, an `AsspDataObj` with an `sp` track (frames by
+`fft_size / 2 + 1`), or a list for multiple files. Frame rate is
+`1000 / windowShift` Hz. If `toFile = TRUE`, the number of files
+written.
 
 ## Examples
 
 ``` r
-if (FALSE) { # \dontrun{
-# Estimate spectral envelope
-trk_cheap_trick("recording.wav")
-
-# Return data without writing file
-sp <- trk_cheap_trick("recording.wav", toFile = FALSE)
-dim(sp$sp)  # n_frames x 1025 for 16 kHz audio
-
-# Process multiple files
-trk_cheap_trick(c("file1.wav", "file2.wav"))
-} # }
+wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
+# \donttest{
+sp <- trk_cheap_trick(wav, toFile = FALSE, verbose = FALSE)
+dim(sp$sp)
+#> [1]  808 1025
+# }
 ```

@@ -237,10 +237,15 @@ unvoiced frames). They differ in method, speed, and robustness:</p>
 <td>
 <code>trk_pitch_dio</code> / <code>trk_pitch_harvest</code>
 </td>
-<td>DIO / Harvest (WORLD)</td>
+<td>DIO / Harvest (WORLD, via worldr)</td>
 <td>Fast (DIO) vs. accurate (Harvest)</td>
 </tr>
 <tr class="even">
+<td><code>trk_pitch_sacc</code></td>
+<td>SAcC (via rsacc)</td>
+<td>Noise-robust, 10 ms frames</td>
+</tr>
+<tr class="odd">
 <td>
 <code>trk_pitch_ac</code> / <code>trk_pitch_cc</code> /
 <code>trk_pitch_shs</code> / <code>trk_pitch_spinet</code>
@@ -249,7 +254,7 @@ unvoiced frames). They differ in method, speed, and robustness:</p>
 SPINET)</td>
 <td>Praat-faithful behaviour</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code>trk_pitch_ksv</code> / <code>trk_pitch_mhs</code>
 </td>

@@ -75,7 +75,118 @@ differs from MATLAB on 3 of 29 GCIs of the 44.1 kHz excerpt
 differs from MATLAB’s on that ill-conditioned recording (upstream, not
 fixable here).
 
+### WORLD, SAcC and Voxit now come from the sister packages
+
+The in-tree approximations of WORLD and Voxit, and the SPTK DIO/Harvest
+adapters, have been removed.
+[`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md),
+[`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md),
+[`trk_cheap_trick()`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md)
+and
+[`trk_d4c()`](https://humlab-speech.github.io/superassp/reference/trk_d4c.md)
+now call `worldr`;
+[`trk_pitch_sacc()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_sacc.md)
+is new and calls `rsacc`;
+[`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+now calls `voxitr` (SAcC pitch + WORLD intensity, matching the MATLAB
+Voxit toolbox), with optional Gentle and Drift files.
+
+`voxitr (>= 0.1.0)`, `rsacc (>= 0.1.0)` and `worldr (>= 0.1.0)` are
+`Suggests` dependencies (with `Remotes:` entries). Install them with:
+
+``` r
+
+remotes::install_github("humlab-speech/voxitr")
+remotes::install_github("humlab-speech/rsacc")
+remotes::install_github("humlab-speech/worldr")
+```
+
+Each wrapper aborts with an install hint when its package is absent.
+Existing WORLD wrappers now abort when `worldr` is absent instead of
+using the bundled approximation;
+[`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+aborts when `voxitr` is absent.
+
+[`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md)
+is now the real Harvest algorithm (it was previously the SPTK DIO
+implementation, identical to
+[`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md)
+on the same input).
+[`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md)
+now matches
+[`worldr::dio()`](https://humlab-speech.github.io/worldr/reference/dio.html)
+and accepts `allowed_range` and optional `stonemask = TRUE`.
+[`trk_cheap_trick()`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md)
+uses
+[`worldr::harvest()`](https://humlab-speech.github.io/worldr/reference/harvest.html)
+rather than the DIO approximation, so its values and frame count change;
+[`trk_d4c()`](https://humlab-speech.github.io/superassp/reference/trk_d4c.md)
+returns the full `fft_size / 2 + 1` aperiodicity bins its documentation
+now describes. `voicing_threshold` was removed from the DIO, Harvest,
+CheapTrick and D4C wrappers; the DIO argument is named `allowed_range`
+and the others have no worldr equivalent. All four wrappers accept
+`parallel`/`n_cores` for batches.
+
+[`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+returns Voxit’s 16 CSV measures by default (`f0Mean`,
+`f0Range95percent`, `f0Entropy`, `f0MeanAbsVelocity`, `f0MeanAbsAccel`,
+`PauseCount`, `PauseRate`, `PauseDutyCycle`, `MeanPauseDuration`,
+`ComplexityAllPauses`, `ComplexitySyllables`, `ComplexityPhrases`,
+`IntensitySegmentRange95percent`, `IntensityMeanAbsVelocity`,
+`IntensityMeanAbsAccel`, `Dynamism`). `lenient = FALSE` follows Voxit
+and reports an error (as a warning plus all-NA measures) for a sustained
+vowel or another recording with a single voiced stretch; use
+`lenient = TRUE` for those. Gentle (`alignmentFiles`) and Drift
+(`driftFiles`) add their scalar measures, and `full = TRUE` returns
+every scalar measure from
+[`voxitr::voxit_analysis()`](https://humlab-speech.github.io/voxitr/reference/voxit_analysis.html).
+`minF` and `maxF` were removed: Voxit’s SAcC/WORLD reference settings
+are used.
+[`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+now accepts both legacy `word,start,end` alignment CSVs and Gentle’s
+headerless `word,aligned,start,end` format.
+
+Old
+[`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+fields map to Voxit fields as follows (fields with no Voxit equivalent
+are dropped; derive them from `voxit_prep()` contours if needed):
+
+| Old field | Voxit field |
+|----|----|
+| `average_pitch`, `f0_geometric_mean_hz` | `f0Mean` |
+| `pitch_range` | `f0Range` (and `f0Range95percent`) |
+| `pitch_speed`, `f0_velocity_mean_abs` | `f0MeanAbsVelocity` |
+| `pitch_acceleration`, `f0_accel_mean_abs` | `f0MeanAbsAccel` |
+| `pitch_entropy` | `f0Entropy` |
+| `complexity_syllables`, `complexity_phrases`, `dynamism` | `ComplexitySyllables`, `ComplexityPhrases`, `Dynamism` |
+| `WPM`, `pause_count`, `long_pause_count`, `average_pause_length`, `average_pause_rate`, `rhythmic_complexity_of_pauses` | `wpm`, `GentlePauseCount`, `GentleLongSilenceCount`, `GentleMeanPauseDuration`, `GentlePauseRate`, `GentleComplexityAllPauses` (with Gentle data) |
+| `intensity_mean_db` | no direct equivalent; `IntensityMean` (dB/frame) is available with `full = TRUE` |
+| `voicing_percent` | no Voxit field; derive from `voxit_prep()$SAcC$vuv` |
+| `lz_complexity_voiced` | no Voxit field; use [`voxitr::lz_complexity()`](https://humlab-speech.github.io/voxitr/reference/lz_complexity.html) on the contour |
+
+The earlier `intensity_mean_db` calculation used the CheapTrick
+spectrogram on the wrong axis (it produced one value per frequency bin
+instead of per frame). This is corrected by using `voxitr`.
+
 ### Breaking changes
+
+- [`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md),
+  [`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md),
+  [`trk_cheap_trick()`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md)
+  and
+  [`trk_d4c()`](https://humlab-speech.github.io/superassp/reference/trk_d4c.md)
+  now require the suggested `worldr` package and delegate to it; their
+  values, frame grids, and some arguments differ from the bundled
+  implementations.
+  [`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md)
+  is now Harvest rather than DIO. `voicing_threshold` is removed from
+  these wrappers; DIO’s equivalent is `allowed_range`.
+
+- [`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
+  now returns Voxit measures through `voxitr` (requires the suggested
+  `voxitr` package). `minF`/`maxF` are removed, field names and values
+  change as described above, and sustained vowels require
+  `lenient = TRUE`.
 
 - [`lst_polarity()`](https://humlab-speech.github.io/superassp/reference/lst_polarity.md):
   a missing input file now gives `NA` plus a warning instead of an

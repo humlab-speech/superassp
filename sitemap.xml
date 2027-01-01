@@ -32,7 +32,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/calculate_maximum_f0_pladdrr.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/calculate_minimum_intensity_pladdrr.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/calculate_mpt_pladdrr.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/cheap_trick_r.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/cleanupConvertedInputMediaFiles.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/compute_delta.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/constants.html</loc></url>
@@ -44,7 +43,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/create_pitchmark_asspobj.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/create_snackp_asspobj.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/create_spectrogram_asspobj.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/d4c_r.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/differentiate.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-assign_track_units.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-assp_aes_name.html</loc></url>
@@ -111,15 +109,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-tvwlp_wl1.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-undefined_atrem_results.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-undefined_ftrem_results.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_alignment_metrics.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_build_jstf.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_na_alignment_metrics.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_pause_analysis.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_rhythmic_complexity.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_signal_nan_result.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_vuv_complexity.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_world_features.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/dot-voxit_world_pipeline.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/dot-write_wav_file.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/ensure_onnx.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/error_helpers.html</loc></url>
@@ -144,7 +133,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/get_track_label_expr.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/ggtrack.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/harmonics.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/harvest_r.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/index.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/infer_field_schema.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/integrat_r.html</loc></url>
@@ -260,6 +248,7 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_pda.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_rapt.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_reaper.html</loc></url>
+<url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_sacc.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_shs.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_snack.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_pitch_spinet.html</loc></url>
@@ -294,8 +283,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/useWrasspLogger.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/validate_json_track.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/validation_helpers.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/voxit-analysis-stats.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/voxit-dsp-utils.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/wrasspOutputInfos.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/write.AsspDataObj.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/writeSSFFOutputFile.html</loc></url>

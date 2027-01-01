@@ -12,9 +12,11 @@ classical signal processing, and deep learning.
   : Track fundamental frequency using SWIPE (Sawtooth Waveform Inspired
   Pitch Estimator)
 - [`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md)
-  : DIO Pitch Tracking (C++ implementation)
+  : DIO Pitch Tracking (WORLD, via worldr)
 - [`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md)
-  : Harvest Pitch Tracking (C++ implementation)
+  : Harvest Pitch Tracking (WORLD, via worldr)
+- [`trk_pitch_sacc()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_sacc.md)
+  : SAcC Pitch Tracking (via rsacc)
 - [`trk_pitch_reaper()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_reaper.md)
   : Track fundamental frequency using REAPER (Robust Epoch And Pitch
   EstimatoR)
@@ -82,8 +84,7 @@ Spectrum estimation, cepstral analysis, and spectral moments.
 - [`trk_mfcc()`](https://humlab-speech.github.io/superassp/reference/trk_mfcc.md)
   : Extract Mel-Frequency Cepstral Coefficients (MFCCs) via SPTK
 - [`trk_cheap_trick()`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md)
-  : CheapTrick Spectral Envelope Estimation (WORLD vocoder, C++
-  implementation)
+  : CheapTrick Spectral Envelope Estimation (WORLD, via worldr)
 
 ## Energy & Amplitude
 
@@ -104,7 +105,7 @@ Comprehensive voice quality assessment — from single-track measures to
 132-parameter dysphonia toolboxes.
 
 - [`trk_d4c()`](https://humlab-speech.github.io/superassp/reference/trk_d4c.md)
-  : Estimate band aperiodicity using the D4C algorithm (WORLD vocoder)
+  : D4C Aperiodicity Estimation (WORLD, via worldr)
 - [`trk_cpps()`](https://humlab-speech.github.io/superassp/reference/trk_cpps.md)
   : Cepstral Peak Prominence Smoothed (CPPS)
 - [`trk_vuv()`](https://humlab-speech.github.io/superassp/reference/trk_vuv.md)
@@ -164,7 +165,7 @@ Prosodic features, rhythm, articulation complexity, and pitch modelling.
 - [`lst_dysprosody()`](https://humlab-speech.github.io/superassp/reference/lst_dysprosody.md)
   : Extract Dysprosody Prosodic Features
 - [`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
-  : Extract Voxit prosodic complexity features from audio files
+  : Extract Voxit prosodic complexity measures (via voxitr)
 - [`lst_vowel_space()`](https://humlab-speech.github.io/superassp/reference/lst_vowel_space.md)
   : Vowel space analysis (F1×F2 area ratio)
 - [`momel()`](https://humlab-speech.github.io/superassp/reference/momel.md)
@@ -173,10 +174,6 @@ Prosodic features, rhythm, articulation complexity, and pitch modelling.
   : Run INTSINT algorithm on MOMEL targets
 - [`prosody_measures()`](https://humlab-speech.github.io/superassp/reference/prosody_measures.md)
   : Compute prosodic measures from audio file or Sound object
-- [`voxit-analysis-stats`](https://humlab-speech.github.io/superassp/reference/voxit-analysis-stats.md)
-  : Voxit analysis statistics
-- [`voxit-dsp-utils`](https://humlab-speech.github.io/superassp/reference/voxit-dsp-utils.md)
-  : DSP utility functions from Voxit
 
 ## Source-Filter Decomposition
 

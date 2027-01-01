@@ -100,7 +100,7 @@
 <div class="section level2">
 <h2 id="quick-start-pitch-tracking-examples">Quick Start: Pitch Tracking Examples<a class="anchor" aria-label="anchor" href="#quick-start-pitch-tracking-examples"></a>
 </h2>
-<p>The SPTK C++ wrapper functions (<code>trk_pitch_rapt</code>, <code>trk_pitch_swipe</code>, <code>trk_pitch_reaper</code>, <code>trk_pitch_dio</code>, <code>trk_pitch_harvest</code>) provide the easiest way to extract F0 from any media file:</p>
+<p>The pitch trackers (<code>trk_pitch_rapt</code>, <code>trk_pitch_swipe</code>, <code>trk_pitch_reaper</code>, <code>trk_pitch_sacc</code>, and the WORLD wrappers <code>trk_pitch_dio</code>, <code>trk_pitch_harvest</code>) provide the easiest way to extract F0 from any media file. The WORLD and SAcC wrappers use the optional <code>worldr</code> and <code>rsacc</code> packages (<code>remotes::install_github("humlab-speech/worldr")</code>, <code>remotes::install_github("humlab-speech/rsacc")</code>).</p>
 <div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(superassp)</span>
 <span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>wfile <span class="ot">&lt;-</span> <span class="fu">system.file</span>(<span class="st">"samples"</span>,<span class="st">"sustained"</span>,<span class="st">"a1.wav"</span>,<span class="at">package=</span><span class="st">"superassp"</span>)</span>
 <span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>

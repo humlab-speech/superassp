@@ -1,6 +1,6 @@
-# Convert CheapTrick C++ result to AsspDataObj
+# Convert CheapTrick result to AsspDataObj
 
-Convert CheapTrick C++ result to AsspDataObj
+Convert CheapTrick result to AsspDataObj
 
 ## Usage
 
@@ -12,7 +12,8 @@ create_spectrogram_asspobj(ct_result, windowShift)
 
 - ct_result:
 
-  List returned from cheap_trick_cpp
+  List with `spectrogram`, `sample_rate`, `n_frames`, and `fft_size`
+  fields.
 
 - windowShift:
 

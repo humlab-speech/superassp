@@ -1,8 +1,12 @@
-# DIO Pitch Tracking (C++ implementation)
+# DIO Pitch Tracking (WORLD, via worldr)
 
-Extract F0 using the DIO algorithm from the WORLD vocoder (via SPTK).
-DIO is designed for high-quality pitch extraction for speech synthesis
-applications.
+Extracts F0 using the DIO algorithm from the WORLD vocoder through
+[`dio`](https://humlab-speech.github.io/worldr/reference/dio.html). DIO
+is the low-cost WORLD F0 estimator. Set `stonemask = TRUE` to refine its
+contour with
+[`stonemask`](https://humlab-speech.github.io/worldr/reference/stonemask.html).
+All formats supported by av are accepted; audio is decoded at full
+resolution without int16 quantisation.
 
 ## Usage
 
@@ -14,7 +18,8 @@ trk_pitch_dio(
   windowShift = 10,
   minF = 60,
   maxF = 400,
-  voicing_threshold = 0.1,
+  allowed_range = 0.1,
+  stonemask = FALSE,
   toFile = FALSE,
   explicitExt = "f0",
   outputDirectory = NULL,
@@ -28,87 +33,77 @@ trk_pitch_dio(
 
 - listOfFiles:
 
-  Character vector of audio file paths. Any format supported by av is
-  accepted; non-native inputs are transcoded automatically.
+  Character vector of audio file paths.
 
 - beginTime:
 
-  Start time for the extracted portion in seconds. Default: NULL
-  (beginning of signal). Note: uses `beginTime`/`endTime` (seconds)
-  matching DSP function conventions, unlike
-  [`read_audio()`](https://humlab-speech.github.io/superassp/reference/read_audio.md)
-  which uses `begin`/`end`.
+  Numeric. Start of analysis window in seconds. Default 0.
 
 - endTime:
 
-  The end time of the section of the sound files that should be analysed
-  (in seconds). Use 0 for end of file.
+  Numeric. End of analysis window in seconds. Default 0 (end of file).
 
 - windowShift:
 
-  Numeric. Frame shift in milliseconds; sets output frame rate
-  (`1000 / windowShift` Hz). Default 5.0 ms (200 Hz). Must be strictly
-  less than 32 ms (the 512-sample analysis window at 16 kHz). Values
-  other than the training default (5 ms) may slightly reduce accuracy.
+  Numeric. Frame shift in milliseconds (default 10).
 
 - minF:
 
-  Numeric. Minimum F0 in Hz for the internal pitch estimator. Lower
-  values allow lower-pitched voices but may increase false positives.
-  Default 40.0 Hz.
+  Numeric. Lowest F0 to look for in Hz (default 60).
 
 - maxF:
 
-  Numeric. Maximum F0 in Hz to treat as voiced. Default 400 Hz (speech).
-  Must be \<= 2093.75 Hz (model maximum; C7). For music, use 2093.75.
+  Numeric. Highest F0 to look for in Hz (default 400).
 
-- voicing_threshold:
+- allowed_range:
 
-  Voicing threshold (default: 0.1, valid range: 0.02-0.2 for WORLD/DIO)
+  Numeric. Largest relative F0 change allowed between frames; 0.1 is 10
+  percent. Default 0.1.
+
+- stonemask:
+
+  Logical. Refine F0 with
+  [`stonemask`](https://humlab-speech.github.io/worldr/reference/stonemask.html).
+  Default `FALSE`.
 
 - toFile:
 
   Logical. If `TRUE`, write SSFF output files and return the count
-  written. If `FALSE`, return an `AsspDataObj` (single file only).
-  Default `FALSE`.
+  written invisibly. If `FALSE`, return an `AsspDataObj` (or a list for
+  several files). Default `FALSE`.
 
 - explicitExt:
 
-  By default, a character "d" will be prepended to the file name suffix
-  when writing the output to file. The user can also specify an explicit
-  extension which will be used instead.
+  Character. Output extension. Default `"f0"`.
 
 - outputDirectory:
 
-  The directory where the slice file should be stored. If not defiled
-  (NULL), the sparse slice file will placed in the same folder as the
-  media file.
+  Character. Output directory; `NULL` writes beside the input.
 
 - verbose:
 
-  Logical. Show a progress bar (sequential path) or a progress-aware
-  parallel apply (`pbapply`/`pbmcapply`, if installed).
+  Logical. Show progress. Default `TRUE`.
 
 - parallel:
 
-  Logical. Use parallel processing for multiple files. `NULL` (default)
-  enables automatically for 2+ files.
+  Logical. Use parallel processing for multiple files. `NULL` enables it
+  automatically for two or more files.
 
 - n_cores:
 
-  Integer. Number of cores for parallel processing. `NULL` (default)
-  uses `detectCores() - 1`.
+  Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
 ## Value
 
-If toFile=TRUE, returns the number of successfully processed files. If
-toFile=FALSE, returns AsspDataObj or list of AsspDataObj objects.
+If `toFile = FALSE`, an `AsspDataObj` with an `f0` track (Hz, 0 for
+unvoiced frames), or a list of them for multiple files. Frame rate is
+`1000 / windowShift` Hz. If `toFile = TRUE`, the number of files
+written.
 
 ## Examples
 
 ``` r
 wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-
 # \donttest{
 f0 <- trk_pitch_dio(wav, toFile = FALSE, verbose = FALSE)
 head(as.data.frame(f0))
@@ -119,9 +114,8 @@ head(as.data.frame(f0))
 #> 4       0.03  0
 #> 5       0.04  0
 #> 6       0.05  0
-
-# Custom F0 range
-trk_pitch_dio(wav, minF = 80, maxF = 350, toFile = FALSE, verbose = FALSE)
+trk_pitch_dio(wav, minF = 80, maxF = 350, stonemask = TRUE,
+              toFile = FALSE, verbose = FALSE)
 #> In-memory Assp Data Object
 #> Format: SSFF (binary)
 #> 404 records at 100 Hz
