@@ -10,6 +10,9 @@ than the 7 digits of the ARFF file. Changes in behaviour:
 * `beginTime`/`endTime` windows are sample-exact for every format (they were not
   for flac, mp3, ogg, aiff and 24-bit WAV).
 * A signal shorter than 40 ms is an error instead of 988 `NA` values.
+* openSMILE LSP frequencies, LPC functionals and formant statistics depend on
+  floating-point rounding and can differ between platforms, mostly by less than
+  1%. Compare them across machines with that in mind.
 * Float WAV input is scaled as openSMILE's own reader does it. Samples beyond
   full scale are clipped by the decoder.
 

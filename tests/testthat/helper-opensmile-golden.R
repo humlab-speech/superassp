@@ -11,9 +11,14 @@ golden_long_wav <- function() {
   out
 }
 
-# Off the reference platform: relative bound plus a small absolute floor, since
-# several features are essentially zero.
+# Two computations of the same signal on one machine: relative bound plus a small
+# absolute floor, since several features are essentially zero.
 golden_close <- function(x, g) all(abs(unname(x) - g) <= 1e-4 * abs(g) + 1e-8)
+
+# Against the reference on another platform. LSP frequencies, LPC functionals and
+# formants amplify rounding differences: disabling fused multiply-add alone moves
+# 5-11% of values by more than 0.01%, but under 1% of them by more than 1%.
+golden_similar <- function(x, g) mean(abs(unname(x) - g) <= 0.01 * abs(g) + 1e-6) >= 0.98
 
 expect_golden <- function(result, case) {
   ref <- utils::read.csv(golden_file(paste0(case, ".csv")), colClasses = "character")
@@ -26,10 +31,10 @@ expect_golden <- function(result, case) {
     testthat::expect_identical(sprintf("%e", unname(x)), sprintf("%e", g), info = case)
   } else {
     # say which features differ, and by how much: CI logs are all there is
-    off <- which(!(abs(unname(x) - g) <= 1e-4 * abs(g) + 1e-8))
-    worst <- off[order(-abs(unname(x) - g)[off] / (abs(g[off]) + 1e-8))]
-    testthat::expect(golden_close(x, g), sprintf(
-      "%s: %d of %d values outside the bound. Worst: %s", case, length(off), length(g),
+    off <- which(!(abs(unname(x) - g) <= 0.01 * abs(g) + 1e-6))
+    worst <- off[order(-abs(unname(x) - g)[off] / (abs(g[off]) + 1e-6))]
+    testthat::expect(golden_similar(x, g), sprintf(
+      "%s: %d of %d values differ by more than 1%%. Worst: %s", case, length(off), length(g),
       paste(sprintf("%s got %.7g ref %.7g", ref$name[worst], unname(x)[worst], g[worst])[seq_len(min(15, length(worst)))],
             collapse = "; ")))
   }

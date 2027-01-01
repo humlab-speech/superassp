@@ -92,3 +92,11 @@ test_that("lst_emobase leaves LC_NUMERIC alone", {
   lst_emobase(sample_file("a1.wav"))
   expect_identical(Sys.getlocale("LC_NUMERIC"), "C")
 })
+
+test_that("the cross-platform bound rejects another signal's values", {
+  g <- function(case) {
+    as.numeric(read.csv(golden_file(paste0(case, ".csv")), colClasses = "character")$value)
+  }
+  expect_true(golden_similar(g("a1"), g("a1")))
+  expect_false(golden_similar(g("a1_1to2"), g("a1")))
+})
