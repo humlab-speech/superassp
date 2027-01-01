@@ -139,6 +139,12 @@ opensmile_gemaps_cpp <- function(audio_obj, config_file, verbose = FALSE) {
 
 #' @keywords internal
 #' @noRd
+opensmile_emobase_cpp <- function(samples, channels, sample_rate, config_file, verbose = FALSE) {
+    .Call(`_superassp_opensmile_emobase_cpp`, samples, channels, sample_rate, config_file, verbose)
+}
+
+#' @keywords internal
+#' @noRd
 ort_available_cpp <- function() {
     .Call(`_superassp_ort_available_cpp`)
 }

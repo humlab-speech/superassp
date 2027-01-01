@@ -1,52 +1,53 @@
-emobase_raw_arff <- function(wav) {
-  smile <- system.file("opensmile", "bin", "SMILExtract", package = "superassp")
-  conf <- system.file("opensmile", "config", "emobase", "emobase.conf",
-                      package = "superassp")
-  out <- tempfile(fileext = ".arff")
-  on.exit(unlink(out))
-  status <- system(sprintf("%s -C %s -I %s -O %s -instname off -l 0",
-                           shQuote(smile), shQuote(conf), shQuote(wav),
-                           shQuote(out)),
-                   ignore.stdout = TRUE, ignore.stderr = TRUE)
-  stopifnot(status == 0)
-  lines <- readLines(out)
-  nm <- sub("^@attribute\\s+(\\S+)\\s+.*$", "\\1",
-            grep("^@attribute", lines, value = TRUE))
-  data <- lines[(which(lines == "@data") + 1):length(lines)]
-  fields <- strsplit(data[nzchar(trimws(data))][1], ",")[[1]]
-  keep <- !nm %in% c("name", "class")
-  stats::setNames(as.numeric(fields[keep]), nm[keep])
+sample_file <- function(f) {
+  system.file("samples", "sustained", f, package = "superassp", mustWork = TRUE)
+}
+emobase_conf <- function(f) {
+  system.file("opensmile", "config", "emobase", f, package = "superassp", mustWork = TRUE)
 }
 
-test_that("lst_emobase labels every feature with its own ARFF attribute", {
-  skip_on_os("windows")  # SMILExtract.exe fails to launch on CI (exit 65535, no output)
-
-  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(wav == "", "Test file not found")
-  skip_if(system.file("opensmile", "bin", "SMILExtract", package = "superassp") == "",
-          "SMILExtract not built")
-
-  res <- lst_emobase(wav, verbose = FALSE)
-  raw <- emobase_raw_arff(wav)
-  expect_length(res, 988L)
-  expect_identical(names(res), names(raw))
-  expect_equal(unlist(res), raw)
-  expect_true("pcm_intensity_sma_max" %in% names(res))
-  expect_false("class" %in% names(res))
+test_that("lst_emobase matches SMILExtract", {
+  skip_on_os("windows")
+  expect_golden(lst_emobase(sample_file("a1.wav")), "a1")
+  expect_golden(lst_emobase(golden_file("stereo16k.wav")), "stereo16k")
+  expect_golden(lst_emobase(golden_file("pcm24.wav")), "pcm24")
+  expect_golden(lst_emobase(sample_file("a1.wav"), beginTime = 1, endTime = 2), "a1_1to2")
 })
 
-test_that("lst_emobase reads non-WAV and >16-bit input like the 16-bit WAV", {
-  skip_on_os("windows")  # SMILExtract.exe fails to launch on CI (exit 65535, no output)
-
-  wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
-  skip_if(wav == "", "Test file not found")
-  ref <- lst_emobase(wav, verbose = FALSE)
-  # the same recording stored losslessly in other containers / sample formats
-  for (f in c("a2.flac", "a3.au", "a32b.wav")) {
-    other <- system.file("samples", "sustained", f, package = "superassp")
-    expect_equal(lst_emobase(other, verbose = FALSE), ref, info = f)
+test_that("same samples in any container give the same values", {
+  skip_on_os("windows")
+  ref <- lst_emobase(sample_file("a1.wav"))
+  for (f in c("a2.flac", "a3.au", "a32b.wav", "a4.aiff", "a5.nist", "a9.kay", "a64b.wav")) {
+    expect_equal(lst_emobase(sample_file(f)), ref, info = f)
   }
-  win <- lst_emobase(wav, beginTime = 1, endTime = 2, verbose = FALSE)
-  expect_identical(names(win), names(ref))
-  expect_false(isTRUE(all.equal(win, ref)))
+  win <- lst_emobase(sample_file("a1.wav"), beginTime = 0.01234, endTime = 1.98765)
+  for (f in c("a2.flac", "a64b.wav", "a4.aiff")) {
+    expect_equal(lst_emobase(sample_file(f), beginTime = 0.01234, endTime = 1.98765), win, info = f)
+  }
+})
+
+test_that("the emobase window rule equals libassp's on WAV", {
+  a1 <- sample_file("a1.wav")
+  for (w in list(c(1, 2), c(0.01234, 1.98765), c(0.5, 0.6), c(1.00001, 2.99999), c(1.5, 0),
+                 c(0.07, 0.29), c(0.1, 0.7), c(0.57, 1.13))) {
+    expect_identical(length(superassp:::.emobase_window(a1, w[1], w[2])$samples),
+                     nrow(read_audio(a1, w[1], w[2])$audio),
+                     info = paste(w, collapse = "-"))
+  }
+})
+
+test_that("unusable input fails clearly", {
+  skip_on_os("windows")
+  a1 <- sample_file("a1.wav")
+  expect_error(lst_emobase(a1, beginTime = 100), "window")
+  expect_error(lst_emobase(a1, beginTime = 2, endTime = 1), "window")
+  expect_error(lst_emobase(a1, beginTime = 1, endTime = 1.02), "too short")
+})
+
+test_that("the external config processes like emobase.conf", {
+  body <- function(f) {
+    x <- readLines(emobase_conf(f), warn = FALSE, encoding = "latin1")
+    x <- x[which(x == "[fr40:cFramer]"):grep("^Percentiles.iqr", x, useBytes = TRUE)]
+    x[nzchar(x)]
+  }
+  expect_identical(body("emobase_external.conf"), body("emobase.conf"))
 })

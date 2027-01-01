@@ -8,6 +8,7 @@
 #include <memory>
 #include <cstring>
 #include <cstdlib>
+#include <climits>
 #include <clocale>
 #include <fstream>
 #include <thread>
@@ -262,4 +263,35 @@ List opensmile_gemaps_cpp(SEXP audio_obj,
                           std::string config_file,
                           bool verbose = false) {
   return opensmile_extract_cpp(audio_obj, config_file, "GeMAPS", verbose);
+}
+
+// emobase on the file's own rate and channels. `samples` is interleaved s32 as
+// av::read_audio_bin() returns it. The float conversion and mono mixdown are
+// those of openSMILE's WAV reader (smilePcm_convertSamples), so 16- and 24-bit
+// input give exactly what SMILExtract computes from the file.
+// Returns an empty list if the signal is too short for one frame.
+//
+//' @keywords internal
+//' @noRd
+// [[Rcpp::export]]
+List opensmile_emobase_cpp(IntegerVector samples, int channels, int sample_rate,
+                           std::string config_file, bool verbose = false) {
+  if (channels < 1 || sample_rate < 1) {
+    stop("channels and sample_rate must be positive");
+  }
+  const R_xlen_t n = samples.size() / channels;
+  if (n * sizeof(float) > static_cast<size_t>(INT_MAX)) {
+    stop("Signal too long for openSMILE");
+  }
+  const int *s32 = INTEGER(samples);  // INT_MIN is a sample here, not NA
+  std::vector<float> pcm(n);
+  for (R_xlen_t i = 0; i < n; i++) {
+    float t = 0.0f;
+    for (int c = 0; c < channels; c++) {
+      t += static_cast<float>(s32[i * channels + c] / 65536.0);
+    }
+    pcm[i] = (t / static_cast<float>(channels)) / 32767.0f;
+  }
+  return run_smile(pcm.data(), static_cast<int>(n * sizeof(float)), static_cast<long>(n),
+                   config_file, "emobase", verbose, std::to_string(sample_rate));
 }
