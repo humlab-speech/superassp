@@ -19,6 +19,8 @@ emobase_raw_arff <- function(wav) {
 }
 
 test_that("lst_emobase labels every feature with its own ARFF attribute", {
+  skip_on_os("windows")  # SMILExtract.exe fails to launch on CI (exit 65535, no output)
+
   wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(wav == "", "Test file not found")
   skip_if(system.file("opensmile", "bin", "SMILExtract", package = "superassp") == "",
@@ -34,6 +36,8 @@ test_that("lst_emobase labels every feature with its own ARFF attribute", {
 })
 
 test_that("lst_emobase reads non-WAV and >16-bit input like the 16-bit WAV", {
+  skip_on_os("windows")  # SMILExtract.exe fails to launch on CI (exit 65535, no output)
+
   wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(wav == "", "Test file not found")
   ref <- lst_emobase(wav, verbose = FALSE)
