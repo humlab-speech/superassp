@@ -1,8 +1,7 @@
-#' Compute emobase Features via SMILExtract (C++ Implementation)
+#' Compute emobase Features (C++ Implementation)
 #'
-#' Extracts emobase features using the SMILExtract command-line tool.
-#' This approach is used because emobase's frameMode=full is incompatible
-#' with the external audio source architecture used by other feature sets.
+#' Runs the openSMILE emobase configuration through libopensmile on audio
+#' decoded with \pkg{av}, at the file's own sampling rate.
 #'
 #' @param file Path to audio file
 #' @param beginTime Start time in seconds (default: 0)
@@ -11,156 +10,69 @@
 #' @return Named list with 988 emobase features
 #' @keywords internal
 lst_emobase_cpp <- function(file, beginTime = 0, endTime = 0, verbose = FALSE) {
-  
-  # Find SMILExtract binary (built by ./configure at install time)
-  smile_bin <- system.file("opensmile", "bin", "SMILExtract",
-                          package = "superassp")
-  if (smile_bin == "" || !file.exists(smile_bin)) {
-    smile_bin <- system.file("opensmile", "bin", "SMILExtract.exe",
-                            package = "superassp")
-  }
 
-  if (smile_bin == "" || !file.exists(smile_bin)) {
-    cli::cli_abort("SMILExtract binary not found. Please reinstall the package.")
-  }
-  
-  # Find emobase config
-  config_file <- system.file("opensmile", "config", "emobase", "emobase.conf",
-                            package = "superassp")
-  
-  # Development fallback
-  if (config_file == "" || !file.exists(config_file)) {
-    pkg_root <- system.file(package = "superassp")
-    config_file <- file.path(dirname(dirname(pkg_root)), "src",
-                             "opensmile", "config", "emobase", "emobase.conf")
-  }
-  
-  if (!file.exists(config_file)) {
+  config_file <- system.file("opensmile", "config", "emobase",
+                             "emobase_external.conf", package = "superassp")
+  if (!nzchar(config_file)) {
     cli::cli_abort("emobase config file not found")
   }
-  
-  # SMILExtract's wave reader only takes 16-bit PCM RIFF WAV. Whole 16-bit
-  # WAV files go in unchanged; anything else (other containers or codecs,
-  # 24/32-bit PCM, a time window) is decoded with the package loader -- the
-  # INT16 samples every other DSP wrapper sees -- and written to a temporary
-  # 16-bit WAV at the original rate and channel count (openSMILE mixes
-  # channels down itself, as it would for the original file).
-  input_file <- file
-  cleanup_temp <- FALSE
-  whole_s16_wav <- beginTime == 0 && endTime == 0 &&
-    tolower(tools::file_ext(file)) == "wav" &&
-    identical(media_info(file)$audio$codec, "pcm_s16le")
 
-  if (!whole_s16_wav) {
-    audio_obj <- assp_load_audio_for_dsp(file, begin = beginTime,
-                                         end = endTime, framework = "assp")
-    attr(audio_obj, "fileInfo") <- c(21L, 2L)   # RIFF WAV, not the source container
-    input_file <- tempfile(fileext = ".wav")
-    cleanup_temp <- TRUE
-    write_ssff(audio_obj, input_file)
+  .warn_if_lossy_input(file)
+  # the window check keeps its own message; only decoding and openSMILE failures
+  # are re-raised
+  .check_window(beginTime, endTime)
+  result <- .smile_call({
+    audio <- .emobase_window(file, beginTime, endTime)
+    float_input <- startsWith(media_info(file)$audio$codec, "pcm_f")
+    opensmile_emobase_cpp(audio$samples, audio$channels, audio$sample_rate,
+                          float_input, config_file, verbose)
+  }, file)
+  if (length(result) == 0) {
+    cli::cli_abort("{.file {basename(file)}}: the signal is too short for emobase (at least 40 ms is needed).")
   }
+  result
+}
 
-  # Create temp output file
-  output_arff <- tempfile(fileext = ".arff")
-  
-  # Build command (use -O for ARFF output, which is default)
-  cmd <- sprintf("%s -C %s -I %s -O %s -instname off -l 0",
-                shQuote(smile_bin),
-                shQuote(config_file),
-                shQuote(input_file),
-                shQuote(output_arff))
-  
-  if (verbose) {
-    cat("Running SMILExtract...\n")
-    cat("Command:", cmd, "\n")
-  }
-  
-  # Run SMILExtract
-  # Capture output so a failure can report what SMILExtract said (CI diagnosis
-  # of the Windows exit code 65535); echoed only when verbose.
-  smile_log <- tempfile(fileext = ".log")
-  exit_code <- suppressWarnings(system2(
-    smile_bin,
-    args = c("-C", shQuote(config_file), "-I", shQuote(input_file),
-             "-O", shQuote(output_arff), "-instname", "off", "-l", "0"),
-    stdout = smile_log, stderr = smile_log))
-  smile_out <- if (file.exists(smile_log)) readLines(smile_log, warn = FALSE) else character()
-  unlink(smile_log)
-  if (verbose && length(smile_out)) cat(smile_out, sep = "\n")
+#' Decode a file with av and cut a sample-exact time window
+#'
+#' The whole file is decoded and then sliced, because the \code{start_time} and
+#' \code{end_time} of \code{av::read_audio_bin()} are not sample exact. The
+#' window rule is libassp's: first sample \code{ceiling(beginTime * sr)}, last
+#' \code{floor(endTime * sr)}, 0-based and inclusive.
+#'
+#' @return List with \code{samples} (interleaved s32), \code{channels} and
+#'   \code{sample_rate}.
+#' @keywords internal
+#' @noRd
+.emobase_window <- function(file, beginTime = 0, endTime = 0) {
+  .check_window(beginTime, endTime)
+  # ponytail: whole-file decode and one openSMILE buffer for the whole signal;
+  # memory grows with file length (about 4.5x SMILExtract's). Chunked feeding
+  # would need smile_run() on a worker thread.
+  invisible(utils::capture.output(x <- av::read_audio_bin(file), type = "message"))
+  channels <- attr(x, "channels")
+  sample_rate <- attr(x, "sample_rate")
+  n <- length(x) %/% channels
 
-  in_size <- file.size(input_file)   # NA once unlinked, so read before cleanup
-  if (cleanup_temp && file.exists(input_file)) {
-    unlink(input_file)
+  first <- ceiling(beginTime * sample_rate)
+  last <- if (endTime > 0) min(floor(endTime * sample_rate), n - 1) else n - 1
+  if (last < first) {
+    cli::cli_abort("Empty time window ({beginTime} to {endTime} s) in {.file {basename(file)}}.")
   }
+  if (first > 0 || last < n - 1) {
+    x <- x[(first * channels + 1):((last + 1) * channels)]
+  }
+  attributes(x) <- NULL  # in place of a copy through as.integer()
+  list(samples = x, channels = as.integer(channels),
+       sample_rate = as.integer(sample_rate))
+}
 
-  if (exit_code != 0) {
-    if (file.exists(output_arff)) unlink(output_arff)
-    cli::cli_abort(c(
-      "SMILExtract failed with exit code {exit_code}.",
-      i = "binary: {.path {smile_bin}} (exists: {file.exists(smile_bin)})",
-      i = "input: {.path {input_file}} ({in_size} bytes); config: {.path {config_file}}",
-      i = "output: {.code {utils::tail(smile_out, 15)}}"))
+#' @keywords internal
+#' @noRd
+.check_window <- function(beginTime, endTime) {
+  ok <- function(t) is.numeric(t) && length(t) == 1 && is.finite(t) && t >= 0
+  if (!ok(beginTime) || !ok(endTime) || (endTime > 0 && endTime <= beginTime)) {
+    cli::cli_abort(c("Invalid time window ({beginTime} to {endTime} s).",
+                     "i" = "Give single non-negative times with {.arg endTime} after {.arg beginTime}, or 0 for the end of the file."))
   }
-  
-  if (!file.exists(output_arff)) {
-    cli::cli_abort("SMILExtract did not produce output file")
-  }
-  
-  # Read CSV output
-  if (!requireNamespace("readr", quietly = TRUE)) {
-    cli::cli_abort("readr package required for CSV parsing")
-  }
-  
-  # Read ARFF format (openSMILE default)
-  lines <- readLines(output_arff)
-  
-  # Find @data line
-  data_idx <- which(lines == "@data")
-  if (length(data_idx) == 0) {
-    unlink(output_arff)
-    cli::cli_abort("Invalid ARFF format: @data section not found")
-  }
-  
-  # Extract attribute names
-  attr_lines <- lines[grep("^@attribute", lines)]
-  feature_names <- sub("^@attribute\\s+(\\S+)\\s+.*$", "\\1", attr_lines)
-  
-  # Find first non-empty line after @data
-  data_line_idx <- data_idx + 1
-  while (data_line_idx <= length(lines) && nchar(trimws(lines[data_line_idx])) == 0) {
-    data_line_idx <- data_line_idx + 1
-  }
-  
-  if (data_line_idx > length(lines)) {
-    unlink(output_arff)
-    cli::cli_abort("No data found after @data section")
-  }
-  
-  data_line <- lines[data_line_idx]
-  
-  # ARFF rows hold one field per @attribute, in order: the instance name
-  # ('off' with -instname off), the features, and a trailing 'class' ('?').
-  # Pair fields with attributes by position and keep the features, so a
-  # name can never slide onto its neighbour's value.
-  data_line <- sub('^"[^"]*",', 'name,', data_line)   # quoted instance name
-  parts <- strsplit(data_line, ",")[[1]]
-  if (length(parts) != length(feature_names)) {
-    unlink(output_arff)
-    cli::cli_abort(c(
-      "Malformed emobase ARFF row.",
-      "i" = "{length(feature_names)} attribute{?s} but {length(parts)} field{?s}."
-    ))
-  }
-  keep <- !feature_names %in% c("name", "frameTime", "class")
-  result <- as.list(as.numeric(parts[keep]))
-  names(result) <- feature_names[keep]
-
-  # Cleanup
-  unlink(output_arff)
-  
-  if (verbose) {
-    cat("Extracted", length(result), "features\n")
-  }
-  
-  return(result)
 }

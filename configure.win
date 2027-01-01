@@ -1,6 +1,6 @@
 #!/bin/sh
 # Windows counterpart of ./configure, run by R CMD INSTALL under Rtools'
-# bundled shell. Builds the same openSMILE artifacts (SMILExtract.exe here)
+# bundled shell. Builds the same openSMILE artifacts
 # via the same CMake invocation.
 
 set -e
@@ -26,16 +26,8 @@ fi
 
 bash "$PKG_ROOT/src/build_opensmile.sh"
 
-SMILEXTRACT_BUILT="$PKG_ROOT/src/opensmile/.build_r/progsrc/smilextract/SMILExtract.exe"
-if [ ! -f "$SMILEXTRACT_BUILT" ]; then
-  SMILEXTRACT_BUILT="$PKG_ROOT/src/opensmile/.build_r/progsrc/smilextract/SMILExtract"
-fi
-if [ ! -f "$SMILEXTRACT_BUILT" ]; then
-  echo "ERROR: openSMILE build did not produce SMILExtract(.exe)" >&2
-  exit 1
-fi
-
-mkdir -p "$PKG_ROOT/inst/opensmile/bin"
-cp "$SMILEXTRACT_BUILT" "$PKG_ROOT/inst/opensmile/bin/SMILExtract.exe"
+# Earlier versions built the SMILExtract executable into inst/; do not let a
+# stale copy in this checkout be installed.
+rm -rf "$PKG_ROOT/inst/opensmile/bin"
 
 exit 0

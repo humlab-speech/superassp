@@ -2,7 +2,7 @@
 % Please edit documentation in R/list_cpp_opensmile_emobase_helper.R
 \name{lst_emobase_cpp}
 \alias{lst_emobase_cpp}
-\title{Compute emobase Features via SMILExtract (C++ Implementation)}
+\title{Compute emobase Features (C++ Implementation)}
 \usage{
 lst_emobase_cpp(file, beginTime = 0, endTime = 0, verbose = FALSE)
 }
@@ -19,8 +19,7 @@ lst_emobase_cpp(file, beginTime = 0, endTime = 0, verbose = FALSE)
 Named list with 988 emobase features
 }
 \description{
-Extracts emobase features using the SMILExtract command-line tool.
-This approach is used because emobase's frameMode=full is incompatible
-with the external audio source architecture used by other feature sets.
+Runs the openSMILE emobase configuration through libopensmile on audio
+decoded with \pkg{av}, at the file's own sampling rate.
 }
 \keyword{internal}

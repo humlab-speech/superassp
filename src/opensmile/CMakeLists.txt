@@ -129,10 +129,6 @@ configure_file(src/include/core/git_version.hpp.in src/include/core/git_version.
 add_subdirectory(src/newmat)
 add_subdirectory(progsrc/smileapi)
 
-if(NOT IS_IOS_PLATFORM AND NOT IS_IOS_WATCH_PLATFORM)
-    add_subdirectory(progsrc/smilextract)
-endif()
-
 # libopensmile target #########################################################
 
 set(opensmile_SOURCES

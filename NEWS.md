@@ -1,3 +1,25 @@
+# superassp (development version)
+
+`lst_emobase()` now runs openSMILE in-process through libopensmile; the
+`SMILExtract` executable is no longer built or installed. Audio is decoded with
+`av`. Values for 16-bit input are unchanged, now at full float precision rather
+than the 7 digits of the ARFF file. Changes in behaviour:
+
+* 24- and 32-bit input is no longer rounded to 16 bits first, so values differ
+  slightly; for 24-bit files they equal openSMILE's own.
+* `beginTime`/`endTime` windows are sample-exact for every format (they were not
+  for flac, mp3, ogg, aiff and 24-bit WAV).
+* A signal shorter than 40 ms is an error instead of 988 `NA` values.
+* openSMILE LSP frequencies, LPC functionals and formant statistics depend on
+  floating-point rounding and can differ between platforms, mostly by less than
+  1%. Compare them across machines with that in mind.
+* Float WAV input is scaled as openSMILE's own reader does it. Samples beyond
+  full scale are clipped by the decoder.
+
+Fixed: `lst_GeMAPS()`, `lst_eGeMAPS()` and `lst_ComParE_2016()` failed with
+"callback not triggered" on audio longer than 4.4 s, and changed the session's
+`LC_NUMERIC` to `en_US`.
+
 # superassp 3.4.0
 
 COVAREP-derived functions now call the `covarepr` package, a port of COVAREP
