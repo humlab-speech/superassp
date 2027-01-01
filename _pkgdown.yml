@@ -1,0 +1,237 @@
+url: https://humlab-speech.github.io/superassp/
+template:
+  bootstrap: 5
+
+home:
+  title: "superassp"
+  description: "Speech Signal Processing Using Various Frameworks with a wrassp-like Interface"
+
+articles:
+- title: "Guides"
+  navbar: "Guides"
+  contents:
+  - getting_started
+  - voice-quality
+  - ssff-jstf-io
+
+reference:
+- title: "Pitch & F0 Tracking"
+  desc: >
+    Fundamental frequency estimation — 18 algorithms spanning C++ (fastest),
+    classical signal processing, and deep learning.
+  contents:
+  - trk_pitch_rapt
+  - trk_pitch_swipe
+  - trk_pitch_dio
+  - trk_pitch_harvest
+  - trk_pitch_sacc
+  - trk_pitch_reaper
+  - trk_pitch_yin
+  - trk_pitch_pda
+  - trk_tandem
+  - trk_pitch_swiftf0
+  - trk_pitch_crepe
+  - trk_pitch_cc
+  - trk_pitch_ac
+  - trk_pitch_shs
+  - trk_pitch_spinet
+  - trk_pitch_srh
+  - trk_pitch_ksv
+  - trk_ksvfo
+  - trk_pitch_mhs
+  - trk_pitch_snack
+
+- title: "Formant Analysis"
+  desc: "Formant frequency and bandwidth tracking."
+  contents:
+  - trk_formant_forest
+  - trk_formant_deepformants
+  - trk_formant_tvwlp
+  - trk_formant_burg
+  - trk_formant_cgdzp
+  - trk_formant_snack
+  - trk_formant_formantnet
+
+- title: "Spectral Analysis"
+  desc: "Spectrum estimation, cepstral analysis, and spectral moments."
+  contents:
+  - trk_dft_spectrum
+  - trk_css_spectrum
+  - trk_lps_spectrum
+  - trk_cepstrum
+  - trk_spectral_moments
+  - trk_mfcc
+  - trk_cheap_trick
+
+- title: "Energy & Amplitude"
+  desc: "Signal energy, zero-crossings, autocorrelation, and intensity."
+  contents:
+  - trk_rms
+  - trk_zcr
+  - trk_acf
+  - trk_intensity
+  - trk_intensity_world
+
+- title: "Voice Quality & Aperiodicity"
+  desc: >
+    Comprehensive voice quality assessment — from single-track measures
+    to 132-parameter dysphonia toolboxes.
+  contents:
+  - trk_d4c
+  - trk_cpps
+  - trk_vuv
+  - trk_praatsauce
+  - lst_covarep_vq
+  - lst_vq
+  - lst_pharyngeal
+  - lst_voice_report
+  - lst_voice_tremor
+  - lst_dsi
+  - lst_avqi
+  - trk_covarep_creak
+  - trk_covarep_env_te
+  - trk_covarep_gci_se_vq
+  - trk_covarep_mdq
+  - trk_covarep_vad_drugman
+  - trk_covarep_vq_gci
+  - trk_creak_vat
+  - trk_iaif_vat
+  - trk_peakslope
+  - trk_pitch_vat
+  - trk_hmpd
+  - lst_lf_vat_synthesis
+  - lst_vq_vat
+  - lst_polarity
+
+- title: "Prosody & Intonation"
+  desc: "Prosodic features, rhythm, articulation complexity, and pitch modelling."
+  contents:
+  - lst_dysprosody
+  - lst_voxit
+  - trk_voxit_contours
+  - lst_world_synthesis
+  - lst_vowel_space
+  - momel
+  - intsint
+  - prosody_measures
+
+- title: "Source-Filter Decomposition"
+  desc: "Glottal source and vocal tract separation."
+  contents:
+  - trk_gfmiaif
+  - trk_covarep_iaif
+
+- title: "OpenSMILE Feature Sets"
+  desc: "Standardized acoustic feature extraction via OpenSMILE C++."
+  contents:
+  - lst_GeMAPS
+  - lst_eGeMAPS
+  - lst_emobase
+  - lst_ComParE_2016
+
+- title: "Epoch Detection"
+  desc: "Glottal closure instants and pitch marks."
+  contents:
+  - trk_pitchmark_estk
+  - trk_pitchmark_reaper
+  - lst_covarep_gci_sedreams
+
+- title: "Psychoacoustics"
+  desc: "Equal-loudness contours and loudness unit conversions (ISO 226, ISO 532)."
+  contents:
+  - iso226_phon
+  - iso532-sone
+
+- title: "Unit Conversion"
+  desc: "Psychoacoustic scale conversions (Hz, Bark, ERB, Mel, semitone, phon, sone)."
+  contents:
+  - starts_with("ucnv_")
+
+- title: "I/O — Audio & SSFF"
+  desc: "Load audio, read/write SSFF signal files."
+  contents:
+  - read_audio
+  - av_to_asspDataObj
+  - avaudio_to_av
+  - avaudio_to_tempfile
+  - read_ssff
+  - write_ssff
+  - prep_recode
+
+- title: "I/O — JSON Track Format (JSTF)"
+  desc: "Create, read, write, and manipulate JSON Track Format files."
+  contents:
+  - read_track
+  - write_track
+  - create_json_track_obj
+  - append_json_track_slice
+  - merge_json_tracks
+  - subset_json_track
+  - validate_json_track
+  - json_track_core
+  - json_track_methods
+  - read_jstf
+  - write_jstf
+  - jstf_io
+
+- title: "Classes & Data Structures"
+  desc: "Core data classes, S7 generics, and AsspDataObj accessors."
+  contents:
+  - is_avaudio
+  - as_avaudio
+  - AsspDataObj
+  - JsonTrackObj
+  - s7-methods
+  - dur
+  - numRecs
+  - rate
+  - startTime
+  - tracks
+
+- title: "ASSP Constants & Types"
+  desc: "Enumerated types and constants from the ASSP signal processing library."
+  contents:
+  - AsspFileFormats
+  - AsspLpTypes
+  - AsspSpectTypes
+  - AsspWindowTypes
+  - isAsspLpType
+  - isAsspSpectType
+  - isAsspWindowType
+  - wrasspOutputInfos
+
+- title: "Package Utilities"
+  desc: "Introspection, visualisation, and media conversion helpers."
+  contents:
+  - geom_track
+  - geom_spectrogram
+  - ggtrack
+  - get_track_label
+  - get_track_label_expr
+  - differentiate
+
+- title: "pladdrr Integration Helpers"
+  desc: "Audio loading and format conversion helpers for pladdrr backends."
+  contents:
+  - av_load_for_pladdrr
+  - pladdrr_df_to_superassp
+  - rmsana_memory
+  - process_media_file
+
+- title: "Legacy Functions"
+  desc: >
+    Pre-v1.0 functions retained for backward compatibility.
+    Prefer the `trk_*` equivalents for new code.
+  contents:
+  - pitch
+  - harmonics
+  - trk_afdiff
+  - trk_affilter
+  - trk_arf
+  - trk_lar
+  - trk_lpc
+  - trk_rfc
+  - useWrasspLogger
+  - read.AsspDataObj
+  - write.AsspDataObj
+

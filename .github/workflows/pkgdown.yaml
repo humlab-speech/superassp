@@ -1,0 +1,71 @@
+# Workflow derived from https://github.com/r-lib/actions/tree/v2/examples
+on:
+  push:
+    branches: [main, master]
+    tags: ['*']
+  pull_request:
+    branches: [main, master]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+name: pkgdown
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-pandoc@v2.14.1
+
+      - uses: r-lib/actions/setup-r@v2.14.1
+        with:
+          use-public-rspm: true
+
+      - name: Install system dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -y && sudo apt-get install -y libgsl-dev
+
+      - uses: r-lib/actions/setup-r-dependencies@v2.14.1
+        with:
+          # The GitHub-only Suggests is named in the list below: CRAN
+          # forbids the Remotes: field, and pak cannot solve pladdrr from
+          # the repositories alone. The pladdrr tests skip when it is absent.
+          extra-packages: |
+            github::humlab-speech/pladdrr
+            github::humlab-speech/covarepr
+            github::humlab-speech/voxitr
+            github::humlab-speech/rsacc
+            github::humlab-speech/worldr
+            any::pkgdown
+            any::Rcpp
+            any::RcppXsimd
+            any::RcppArmadillo
+            any::R6
+            any::rlang
+            any::data.table
+            any::ggplot2
+            local::.
+          needs: website
+
+      - name: Build site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      - name: Deploy to GitHub pages 🚀
+        if: github.event_name != 'pull_request'
+        uses: JamesIves/github-pages-deploy-action@v4.8.0
+        with:
+          clean: false
+          branch: gh-pages
+          folder: docs

@@ -1,0 +1,62 @@
+
+# -DNDEBUG matches the flags CRAN's builders use (see the win-builder compile
+# lines) and keeps the local build identical to them.  Without it, Rcpp's
+# Rcpp/r_cast.h takes its "#ifndef NDEBUG" branch, whose abort() call surfaces as
+# 'Found _abort' in the compiled-code check.
+PKG_CPPFLAGS = -DNDEBUG -I assp -DWRASSP -I SPTK/include -I SPTK/third_party -I SPTK/third_party/REAPER -I opensmile/src/include -I opensmile/progsrc/include -I opensmile/.build_r/src -I tandem/tandem_64 -I ../inst/onnxruntime/include -DRCPPXSIMD_AVAILABLE
+
+# On macOS, Xcode 16+ ships the real libc++ headers inside the SDK rather than
+# at the legacy CommandLineTools path.  The stale stub directory at
+#   /Library/Developer/CommandLineTools/usr/include/c++/v1/
+# contains only three old files and shadows the full SDK headers, making
+# <cmath> and other standard headers invisible.  ./configure prepends the
+# SDK's own c++/v1 directory through  -I/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1 so it is found first.
+# The placeholder expands to nothing elsewhere.  Keeping the platform decision
+# in ./configure leaves this file free of GNU make conditionals and of the
+# make shell function, both of which R CMD check rejects in a shipped Makevars.
+CXX_STD = CXX17
+
+PKG_CXXFLAGS = $(SHLIB_OPENMP_CXXFLAGS) -I/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1
+PKG_LIBS = opensmile/.build_r/libopensmile.a -ldl $(LAPACK_LIBS) $(BLAS_LIBS) $(FLIBS) $(SHLIB_OPENMP_CXXFLAGS)
+
+C_SOURCES = assp/acf.c assp/dataobj.c assp/freqconv.c assp/mhs.c assp/smp2dur.c assp/asspana.c assp/diff.c assp/headers.c assp/miscstring.c assp/spectra.c assp/asspfio.c assp/dsputils.c assp/isgerman.c assp/myrand.c assp/statistics.c assp/asspmess.c assp/fft.c assp/ksv.c assp/myrint.c assp/trace.c assp/aucheck.c assp/fgetl.c assp/labelobj.c assp/numdecim.c assp/winfuncs.c assp/auconv.c assp/filter.c assp/lpc.c assp/parsepath.c assp/zcr.c assp/bitarray.c assp/filters.c assp/math.c assp/rfc.c assp/chain.c assp/fmt.c assp/memswab.c assp/rms.c dataobj.c performAssp.c types.c superassp_init.c debug_dobj.c
+
+# SPTK pitch extraction sources
+SPTK_PITCH_SOURCES = SPTK/src/analysis/pitch_extraction_by_rapt.cc SPTK/src/analysis/pitch_extraction_by_swipe.cc SPTK/src/analysis/pitch_extraction_by_reaper.cc
+
+# SPTK MFCC sources
+SPTK_MFCC_SOURCES = SPTK/src/analysis/mel_frequency_cepstral_coefficients_analysis.cc SPTK/src/analysis/mel_filter_bank_analysis.cc SPTK/src/math/discrete_cosine_transform.cc SPTK/src/conversion/waveform_to_spectrum.cc SPTK/src/conversion/spectrum_to_spectrum.cc SPTK/src/conversion/filter_coefficients_to_spectrum.cc
+
+# SPTK math sources (only required files)
+SPTK_MATH_SOURCES = SPTK/src/math/fourier_transform.cc SPTK/src/math/discrete_fourier_transform.cc SPTK/src/math/fast_fourier_transform.cc SPTK/src/math/real_valued_fast_fourier_transform.cc SPTK/src/math/matrix.cc SPTK/src/math/symmetric_matrix.cc
+
+# SPTK utils sources
+SPTK_UTILS_SOURCES = SPTK/src/utils/sptk_utils.cc
+
+# SPTK generation sources (for random number generation)
+SPTK_GENERATION_SOURCES = SPTK/src/generation/normal_distributed_random_value_generation.cc
+
+# SPTK third-party dependencies
+SPTK_REAPER_SOURCES = SPTK/third_party/REAPER/core/file_resource.cc SPTK/third_party/REAPER/core/float_matrix.cc SPTK/third_party/REAPER/core/track.cc SPTK/third_party/REAPER/epoch_tracker/epoch_tracker.cc SPTK/third_party/REAPER/epoch_tracker/fd_filter.cc SPTK/third_party/REAPER/epoch_tracker/fft_reaper.cc SPTK/third_party/REAPER/epoch_tracker/lpc_analyzer.cc SPTK/third_party/REAPER/wave/codec_riff.cc SPTK/third_party/REAPER/wave/wave_io.cc SPTK/third_party/REAPER/wave/wave.cc
+
+SPTK_SNACK_SOURCES = SPTK/third_party/Snack/jkGetF0.cc SPTK/third_party/Snack/sigproc.cc
+
+SPTK_SWIPE_SOURCES = SPTK/third_party/SWIPE/swipe.cc SPTK/third_party/SWIPE/vector.cc
+
+
+
+# TANDEM 64-channel sources
+TANDEM_SOURCES = tandem/tandem_64/tool.cpp tandem/tandem_64/gammaTone.cpp tandem/tandem_64/filter.cpp tandem/tandem_64/feature.cpp tandem/tandem_64/voicedMask.cpp tandem/tandem_64/pitch.cpp tandem/tandem_64/segmentation.cpp tandem/tandem_64/mScaleInten.cpp
+
+CXX_SOURCES = RcppExports.cpp dsp_helpers.cpp estk_pda.cpp estk_pitchmark.cpp sptk_pitch.cpp sptk_mfcc.cpp opensmile_wrapper.cpp opensmile/progsrc/smileapi/SMILEapi.cpp yin_wrapper.cpp ssff_convert.cpp tandem_wrapper.cpp tandem_memory.cpp dysprosody_momel.cpp gfmiaif.cpp simd_exports.cpp ort_loader.cpp ort_session.cpp crepe_inference.cpp snack_pitch_wrapper.cpp snack_formant_wrapper.cpp tvwlp_core.cpp vat_dsp_exports.cpp vat_srh_pitch.cpp vat_iaif_lpc.cpp vat_iaif_full.cpp vat_lpc_residual.cpp vat_se_vq_dp.cpp vat_gci_se_vq.cpp vat_voice_quality.cpp vat_creak_detect.cpp vat_ann.cpp vat_lf.cpp $(TANDEM_SOURCES)
+
+
+# Standalone .cc sources (not part of the vendored SPTK tree)
+CC_SOURCES = snack_formant.cc
+
+# SPTK C++ sources (now enabled)
+SPTK_CXX_SOURCES = $(SPTK_PITCH_SOURCES) $(SPTK_MFCC_SOURCES) $(SPTK_MATH_SOURCES) $(SPTK_UTILS_SOURCES) $(SPTK_GENERATION_SOURCES) $(SPTK_REAPER_SOURCES) $(SPTK_SNACK_SOURCES) $(SPTK_SWIPE_SOURCES)
+
+# All object files
+OBJECTS = $(C_SOURCES:.c=.o) $(CXX_SOURCES:.cpp=.o) $(CC_SOURCES:.cc=.o) $(SPTK_CXX_SOURCES:.cc=.o)
+

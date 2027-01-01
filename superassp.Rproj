@@ -1,0 +1,23 @@
+Version: 1.0
+ProjectId: 36354813-5cea-4b2a-9865-acac5f42087f
+
+RestoreWorkspace: Default
+SaveWorkspace: Default
+AlwaysSaveHistory: Default
+
+EnableCodeIndexing: Yes
+UseSpacesForTab: Yes
+NumSpacesForTab: 2
+Encoding: UTF-8
+
+RnwWeave: Sweave
+LaTeX: pdfLaTeX
+
+BuildType: Package
+PackageUseDevtools: Yes
+PackageInstallArgs: --no-multiarch --with-keep.source
+PackageRoxygenize: rd,collate,namespace,vignette
+
+PythonType: conda
+PythonVersion: 3.8.13
+PythonPath: ~/opt/anaconda3/envs/pysuperassp/bin/python3.8
