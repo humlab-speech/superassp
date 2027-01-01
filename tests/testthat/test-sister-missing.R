@@ -33,6 +33,7 @@ test_that("lst_voxit aborts with the install hint without voxitr", {
 test_that("the guards cover every wrapper that calls .require_*()", {
   skip_if_not(dir.exists(test_path("..", "..", "R")), "R sources not available (installed package)")
   src <- list.files(test_path("..", "..", "R"), pattern = "\\.R$", full.names = TRUE)
+  skip_if(length(src) == 0, "no R sources (installed or covr layout)")
   hits <- function(fun) {
     out <- unlist(lapply(src, function(p) {
       l <- readLines(p, warn = FALSE)
