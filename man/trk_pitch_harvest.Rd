@@ -16,7 +16,8 @@ trk_pitch_harvest(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL
+  n_cores = NULL,
+  include_voicing = TRUE
 )
 }
 \arguments{
@@ -43,9 +44,11 @@ trk_pitch_harvest(
 \item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
 
 \item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
+
+\item{include_voicing}{Logical. Add a \code{voicing} track (1 voiced, 0 unvoiced) from \code{worldr::harvest()}'s \code{vuv}. Default \code{TRUE}; set \code{FALSE} for the single \code{f0} track.}
 }
 \value{
-If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames), or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames) and, when \code{include_voicing = TRUE}, a \code{voicing} track (1 voiced, 0 unvoiced); or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
 Extracts F0 using the Harvest algorithm from the WORLD vocoder through \code{\link[worldr]{harvest}}. Harvest is robust and accurate for speech analysis and is the usual F0 front end for CheapTrick and D4C. All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.

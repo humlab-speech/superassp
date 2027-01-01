@@ -17,7 +17,10 @@ trk_d4c(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL
+  n_cores = NULL,
+  f0_floor = 71,
+  fft_size = NULL,
+  requiem = FALSE
 )
 }
 \arguments{
@@ -46,9 +49,15 @@ trk_d4c(
 \item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
 
 \item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
+
+\item{f0_floor}{Numeric. Lower F0 bound used to choose the FFT size, matching \code{\link{trk_cheap_trick}}. Default 71; \code{NULL} uses worldr's default.}
+
+\item{fft_size}{Numeric. Explicit even FFT size for D4C. Overrides \code{f0_floor}. Must match the size used by \code{\link{trk_cheap_trick}} when the two outputs will be used together. Default \code{NULL}.}
+
+\item{requiem}{Logical. Use \code{worldr::d4c_requiem()} and return a \code{band_aperiodicity} track (dB at 0 Hz, each multiple of 3 kHz, and fs/2) instead of the full \code{aperiodicity} track. \code{f0_floor} and \code{fft_size} are ignored in this mode. Default \code{FALSE}.}
 }
 \value{
-If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{aperiodicity} track (0-1), or a list for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{aperiodicity} track (0-1) when \code{requiem = FALSE}, or a \code{band_aperiodicity} track when \code{requiem = TRUE}; or a list for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
 Estimates per-frame, per-frequency aperiodicity using D4C from the WORLD vocoder through \code{\link[worldr]{harvest}} and \code{\link[worldr]{d4c}}. Aperiodicity is 0 for a purely periodic voice and 1 for a fully aperiodic/noisy signal. The output is an \code{AsspDataObj} with an \code{aperiodicity} track (\code{n_frames} by \code{fft_size / 2 + 1}). All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.

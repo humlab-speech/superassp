@@ -18,7 +18,10 @@ trk_pitch_dio(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL
+  n_cores = NULL,
+  include_voicing = TRUE,
+  channels_in_octave = 2,
+  target_fs = 4000
 )
 }
 \arguments{
@@ -49,9 +52,15 @@ trk_pitch_dio(
 \item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
 
 \item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
+
+\item{include_voicing}{Logical. Add a \code{voicing} track (1 voiced, 0 unvoiced) from \code{worldr::dio()}'s \code{vuv}. Default \code{TRUE}; set \code{FALSE} for the single \code{f0} track.}
+
+\item{channels_in_octave}{Numeric. Number of DIO low-pass filters per octave. Default 2.}
+
+\item{target_fs}{Numeric. Sampling frequency in Hz DIO decimates to. Default 4000.}
 }
 \value{
-If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames), or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
+If \code{toFile = FALSE}, an \code{AsspDataObj} with an \code{f0} track (Hz, 0 for unvoiced frames) and, when \code{include_voicing = TRUE}, a \code{voicing} track (1 voiced, 0 unvoiced); or a list of them for multiple files. Frame rate is \code{1000 / windowShift} Hz. If \code{toFile = TRUE}, the number of files written.
 }
 \description{
 Extracts F0 using the DIO algorithm from the WORLD vocoder through \code{\link[worldr]{dio}}. DIO is the low-cost WORLD F0 estimator. Set \code{stonemask = TRUE} to refine its contour with \code{\link[worldr]{stonemask}}. All formats supported by \pkg{av} are accepted; audio is decoded at full resolution without int16 quantisation.

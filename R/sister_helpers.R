@@ -140,24 +140,56 @@ worldr_available <- function() requireNamespace("worldr", quietly = TRUE)
   max(8, 2^ceiling(log2(3 * fs / f0_floor + 1)))
 }
 
-# Convert a worldr F0 result to AsspDataObj through the existing helper.
-.worldr_f0_asspobj <- function(f0, fs, windowShift) {
-  create_f0_asspobj(
-    list(f0 = matrix(as.numeric(f0), ncol = 1L),
-         sample_rate = as.numeric(fs),
-         n_frames = length(f0)),
-    windowShift
+# Resolve an explicit FFT size or derive it from f0_floor; NULL uses worldr's default.
+.resolve_worldr_fft_size <- function(fs, f0_floor = NULL, fft_size = NULL) {
+  if (!is.null(fft_size)) {
+    if (!is.numeric(fft_size) || length(fft_size) != 1L ||
+        !is.finite(fft_size) || fft_size < 8 || fft_size %% 2 != 0) {
+      cli::cli_abort("{.arg fft_size} must be a single even number of at least 8.")
+    }
+    return(as.integer(fft_size))
+  }
+  if (!is.null(f0_floor)) {
+    return(as.integer(.worldr_fft_size(fs, f0_floor)))
+  }
+  NULL
+}
+
+# Convert a worldr F0 result to AsspDataObj, optionally with its voicing track.
+.worldr_f0_asspobj <- function(f0, fs, windowShift, voicing = NULL) {
+  tracks <- list(f0 = matrix(as.numeric(f0), ncol = 1L))
+  track_formats <- "REAL32"
+  if (!is.null(voicing)) {
+    tracks$voicing <- matrix(as.numeric(voicing), ncol = 1L)
+    track_formats <- c(track_formats, "REAL32")
+  }
+  new_asspdataobj(
+    tracks = tracks,
+    sampleRate = 1000.0 / windowShift,
+    trackFormats = track_formats,
+    endRecord = length(f0),
+    origFreq = as.numeric(fs),
+    fileInfo = c(20L, 2L)
   )
 }
 
 # Convert an rsacc::sacc() result to an AsspDataObj (fixed 10 ms frames).
-create_sacc_asspobj <- function(res, sample_rate) {
+create_sacc_asspobj <- function(res, sample_rate, include_posteriors = FALSE) {
   n_frames <- length(res$f0)
+  tracks <- list(f0 = matrix(as.numeric(res$f0), ncol = 1L),
+                 p_voiced = matrix(as.numeric(res$p_voiced), ncol = 1L))
+  track_formats <- c("REAL32", "REAL32")
+  if (include_posteriors) {
+    if (is.null(res$log_posteriors)) {
+      cli::cli_abort("rsacc::sacc() did not return {.field log_posteriors}.")
+    }
+    tracks$log_posteriors <- t(as.matrix(res$log_posteriors))
+    track_formats <- c(track_formats, "REAL32")
+  }
   out <- new_asspdataobj(
-    tracks = list(f0 = matrix(as.numeric(res$f0), ncol = 1L),
-                  p_voiced = matrix(as.numeric(res$p_voiced), ncol = 1L)),
+    tracks = tracks,
     sampleRate = 100.0,
-    trackFormats = c("REAL32", "REAL32"),
+    trackFormats = track_formats,
     endRecord = n_frames,
     origFreq = as.numeric(sample_rate),
     fileInfo = c(20L, 2L)

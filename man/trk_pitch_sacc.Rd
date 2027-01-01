@@ -14,7 +14,8 @@ trk_pitch_sacc(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL
+  n_cores = NULL,
+  include_posteriors = FALSE
 )
 }
 \arguments{
@@ -37,12 +38,15 @@ trk_pitch_sacc(
 \item{parallel}{Logical. Use parallel processing for multiple files. \code{NULL} enables it automatically for two or more files.}
 
 \item{n_cores}{Integer. Number of cores; \code{NULL} uses \code{detectCores() - 1}.}
+
+\item{include_posteriors}{Logical. Add a \code{log_posteriors} track (one row per frame, 68 columns: "no pitch" followed by the 67 pitch classes from low to high) from \code{rsacc::sacc()}. Default \code{FALSE}.}
 }
 \value{
 If \code{toFile = FALSE}, an \code{AsspDataObj} with tracks:
 \describe{
   \item{\code{f0}}{REAL32, fundamental frequency in Hz (0 when unvoiced).}
   \item{\code{p_voiced}}{REAL32, voicing probability before the contour search, 0-1.}
+  \item{\code{log_posteriors}}{REAL32, present only when \code{include_posteriors = TRUE}; one row per frame, 68 columns.}
 }
 Frame rate is 100 Hz. If \code{toFile = TRUE}, the number of files written.
 }

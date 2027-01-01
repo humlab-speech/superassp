@@ -96,7 +96,8 @@ now come from the separate packages:
 
 All three are in `Suggests` and `Remotes`; superassp ships thin wrappers
 (`R/ssff_cpp_sptk_harvest.R`, `R/ssff_cpp_sptk_dio.R`, `R/ssff_cpp_world_cheap_trick.R`,
-`R/ssff_cpp_sptk_d4c.R`, `R/ssff_cpp_sacc.R`, `R/list_r_voxit.R`, and shared guards/loader
-in `R/sister_helpers.R`) that abort with an install hint when a package is missing.
+`R/ssff_cpp_world_intensity.R`, `R/ssff_cpp_sptk_d4c.R`, `R/ssff_cpp_sacc.R`,
+`R/ssff_cpp_voxit_contours.R`, `R/list_r_voxit.R`, `R/list_r_world_synthesis.R`, and shared
+guards/loader in `R/sister_helpers.R`) that abort with an install hint when a package is missing.
 `src/Makevars.in` no longer compiles SPTK's WORLD sources or `pitch_extraction.cc`;
 RAPT, SWIPE and REAPER remain in SPTK.

@@ -115,6 +115,27 @@ The earlier `intensity_mean_db` calculation used the CheapTrick spectrogram on
 the wrong axis (it produced one value per frequency bin instead of per frame).
 This is corrected by using `voxitr`.
 
+Additional WORLD, SAcC and Voxit outputs are now exposed:
+
+* `trk_intensity_world()` returns the WORLD spectrum-envelope intensity track
+  from `worldr::envelope_power()` (dB relative to the recording's maximum by
+  default, or linear relative power with `dB = FALSE`). This is distinct from
+  the Praat dB SPL `trk_intensity()`.
+* `trk_pitch_harvest()` and `trk_pitch_dio()` add a `voicing` track by default
+  (`include_voicing = TRUE`, from worldr's `vuv`). DIO also gains
+  `channels_in_octave` and `target_fs` arguments.
+* `trk_pitch_sacc(include_posteriors = TRUE)` adds the 68-column
+  `log_posteriors` track from `rsacc::sacc()`.
+* `trk_d4c()` gains `f0_floor` and `fft_size` to match CheapTrick's FFT size,
+  and `requiem = TRUE` to return `worldr::d4c_requiem()`'s
+  `band_aperiodicity` track.
+* `trk_voxit_contours()` exposes the `voxitr::voxit_prep()` contours as tracks
+  (`f0`, `f0_world`, `vuv`, `vuv_world`, `intensity`, `sps`, and optionally
+  `spectrogram` and `aperiodicity`).
+* `lst_world_synthesis()` reruns a recording through the WORLD vocoder
+  (`worldr::synthesis()` or `synthesis_requiem()`) and returns the synthesised
+  samples, or writes an audio file when `toFile = TRUE`.
+
 ## Breaking changes
 
 * `trk_pitch_harvest()`, `trk_pitch_dio()`, `trk_cheap_trick()` and `trk_d4c()`

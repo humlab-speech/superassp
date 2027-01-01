@@ -21,8 +21,12 @@
 #' @param parallel Logical. Use parallel processing for multiple files. `NULL`
 #'   enables it automatically for two or more files.
 #' @param n_cores Integer. Number of cores; `NULL` uses `detectCores() - 1`.
+#' @param include_voicing Logical. Add a `voicing` track (1 voiced, 0 unvoiced)
+#'   from `worldr::harvest()`'s `vuv`. Default `TRUE`; set `FALSE` for the
+#'   single `f0` track.
 #' @return If `toFile = FALSE`, an `AsspDataObj` with an `f0` track (Hz, 0 for
-#'   unvoiced frames), or a list of them for multiple files. Frame rate is
+#'   unvoiced frames) and, when `include_voicing = TRUE`, a `voicing` track
+#'   (1 voiced, 0 unvoiced); or a list of them for multiple files. Frame rate is
 #'   `1000 / windowShift` Hz. If `toFile = TRUE`, the number of files written.
 #' @export
 #' @examples
@@ -43,7 +47,8 @@ trk_pitch_harvest <- function(listOfFiles,
                               outputDirectory = NULL,
                               verbose = TRUE,
                               parallel = NULL,
-                              n_cores = NULL) {
+                              n_cores = NULL,
+                              include_voicing = TRUE) {
   .require_worldr("trk_pitch_harvest")
 
   if (is.null(listOfFiles) || length(listOfFiles) == 0) {
@@ -72,7 +77,10 @@ trk_pitch_harvest <- function(listOfFiles,
       w <- .load_wave_exact(file_path, begin = bt, end = et, fn = "trk_pitch_harvest")
       res <- worldr::harvest(w$x, w$fs, f0_floor = minF, f0_ceil = maxF,
                              frame_period = windowShift)
-      out_obj <- .worldr_f0_asspobj(res$f0, w$fs, windowShift)
+      out_obj <- .worldr_f0_asspobj(
+        res$f0, w$fs, windowShift,
+        voicing = if (include_voicing) res$vuv else NULL
+      )
 
       if (toFile) {
         out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
@@ -94,7 +102,8 @@ trk_pitch_harvest <- function(listOfFiles,
     n_cores = n_cores,
     verbose = verbose,
     export_vars = c("listOfFiles", "beginTime", "endTime", "minF", "maxF",
-                    "windowShift", "toFile", "explicitExt", "outputDirectory"),
+                    "windowShift", "toFile", "explicitExt", "outputDirectory",
+                    "include_voicing"),
     export_env = environment()
   )
 
@@ -109,7 +118,7 @@ trk_pitch_harvest <- function(listOfFiles,
 }
 
 attr(trk_pitch_harvest, "ext") <- "f0"
-attr(trk_pitch_harvest, "tracks") <- c("f0")
+attr(trk_pitch_harvest, "tracks") <- c("f0", "voicing")
 attr(trk_pitch_harvest, "outputType") <- "SSFF"
 attr(trk_pitch_harvest, "nativeFiletypes") <- c("wav", "flac", "mp3", "mp4", "mkv", "avi")
 attr(trk_pitch_harvest, "suggestCaching") <- FALSE

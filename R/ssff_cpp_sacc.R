@@ -21,10 +21,15 @@
 #' @param parallel Logical. Use parallel processing for multiple files. `NULL`
 #'   enables it automatically for two or more files.
 #' @param n_cores Integer. Number of cores; `NULL` uses `detectCores() - 1`.
+#' @param include_posteriors Logical. Add a `log_posteriors` track (one row per
+#'   frame, 68 columns: "no pitch" followed by the 67 pitch classes from low to
+#'   high) from `rsacc::sacc()`. Default `FALSE`.
 #' @return If `toFile = FALSE`, an `AsspDataObj` with tracks:
 #'   \describe{
 #'     \item{\code{f0}}{REAL32, fundamental frequency in Hz (0 when unvoiced).}
 #'     \item{\code{p_voiced}}{REAL32, voicing probability before the contour search, 0-1.}
+#'     \item{\code{log_posteriors}}{REAL32, present only when
+#'       `include_posteriors = TRUE`; one row per frame, 68 columns.}
 #'   }
 #'   Frame rate is 100 Hz. If `toFile = TRUE`, the number of files written.
 #' @export
@@ -43,7 +48,8 @@ trk_pitch_sacc <- function(listOfFiles,
                            outputDirectory = NULL,
                            verbose = TRUE,
                            parallel = NULL,
-                           n_cores = NULL) {
+                           n_cores = NULL,
+                           include_posteriors = FALSE) {
   .require_rsacc("trk_pitch_sacc")
 
   if (is.null(listOfFiles) || length(listOfFiles) == 0) {
@@ -71,7 +77,9 @@ trk_pitch_sacc <- function(listOfFiles,
     tryCatch({
       w <- .load_wave_exact(file_path, begin = bt, end = et, fn = "trk_pitch_sacc")
       res <- rsacc::sacc(w$x, w$fs, hmm_vp = hmm_vp)
-      out_obj <- create_sacc_asspobj(res, w$fs)
+      out_obj <- create_sacc_asspobj(
+        res, w$fs, include_posteriors = include_posteriors
+      )
 
       if (toFile) {
         out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
@@ -93,7 +101,8 @@ trk_pitch_sacc <- function(listOfFiles,
     n_cores = n_cores,
     verbose = verbose,
     export_vars = c("listOfFiles", "beginTime", "endTime", "hmm_vp",
-                    "toFile", "explicitExt", "outputDirectory"),
+                    "toFile", "explicitExt", "outputDirectory",
+                    "include_posteriors"),
     export_env = environment()
   )
 

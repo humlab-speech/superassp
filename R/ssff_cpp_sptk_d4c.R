@@ -23,9 +23,19 @@
 #' @param parallel Logical. Use parallel processing for multiple files. `NULL`
 #'   enables it automatically for two or more files.
 #' @param n_cores Integer. Number of cores; `NULL` uses `detectCores() - 1`.
+#' @param f0_floor Numeric. Lower F0 bound used to choose the FFT size, matching
+#'   [trk_cheap_trick()]. Default 71; `NULL` uses worldr's default.
+#' @param fft_size Numeric. Explicit even FFT size for D4C. Overrides
+#'   `f0_floor`. Must match the size used by [trk_cheap_trick()] when the two
+#'   outputs will be used together. Default `NULL`.
+#' @param requiem Logical. Use `worldr::d4c_requiem()` and return a
+#'   `band_aperiodicity` track (dB at 0 Hz, each multiple of 3 kHz, and fs/2)
+#'   instead of the full `aperiodicity` track. `f0_floor` and `fft_size` are
+#'   ignored in this mode. Default `FALSE`.
 #' @return If `toFile = FALSE`, an `AsspDataObj` with an `aperiodicity` track
-#'   (0-1), or a list for multiple files. Frame rate is `1000 / windowShift` Hz.
-#'   If `toFile = TRUE`, the number of files written.
+#'   (0-1) when `requiem = FALSE`, or a `band_aperiodicity` track when
+#'   `requiem = TRUE`; or a list for multiple files. Frame rate is
+#'   `1000 / windowShift` Hz. If `toFile = TRUE`, the number of files written.
 #' @export
 #' @examples
 #' wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
@@ -45,8 +55,15 @@ trk_d4c <- function(listOfFiles,
                     outputDirectory = NULL,
                     verbose = TRUE,
                     parallel = NULL,
-                    n_cores = NULL) {
+                    n_cores = NULL,
+                    f0_floor = 71.0,
+                    fft_size = NULL,
+                    requiem = FALSE) {
   .require_worldr("trk_d4c")
+
+  if (!is.null(fft_size)) {
+    fft_size <- .resolve_worldr_fft_size(NULL, NULL, fft_size)
+  }
 
   if (is.null(listOfFiles) || length(listOfFiles) == 0) {
     cli::cli_abort("No input files specified in {.arg listOfFiles}")
@@ -74,13 +91,27 @@ trk_d4c <- function(listOfFiles,
       w <- .load_wave_exact(file_path, begin = bt, end = et, fn = "trk_d4c")
       source <- worldr::harvest(w$x, w$fs, f0_floor = minF, f0_ceil = maxF,
                                 frame_period = windowShift)
-      ap <- worldr::d4c(w$x, w$fs, source, threshold = threshold)
-      out_obj <- create_aperiodicity_asspobj(
-        list(aperiodicity = t(ap$aperiodicity),
-             sample_rate = w$fs,
-             n_frames = length(source$f0)),
-        windowShift
-      )
+      if (requiem) {
+        ap <- worldr::d4c_requiem(w$x, w$fs, source, threshold = threshold)
+        out_obj <- new_asspdataobj(
+          tracks = list(band_aperiodicity = t(ap$band_aperiodicity)),
+          sampleRate = 1000.0 / windowShift,
+          trackFormats = "REAL32",
+          endRecord = length(source$f0),
+          origFreq = as.numeric(w$fs),
+          fileInfo = c(20L, 2L)
+        )
+      } else {
+        fft_size_use <- .resolve_worldr_fft_size(w$fs, f0_floor, fft_size)
+        ap <- worldr::d4c(w$x, w$fs, source, threshold = threshold,
+                          fft_size = fft_size_use)
+        out_obj <- create_aperiodicity_asspobj(
+          list(aperiodicity = t(ap$aperiodicity),
+               sample_rate = w$fs,
+               n_frames = length(source$f0)),
+          windowShift
+        )
+      }
 
       if (toFile) {
         out_file <- generate_output_path(file_path, explicitExt, outputDirectory)
@@ -103,7 +134,7 @@ trk_d4c <- function(listOfFiles,
     verbose = verbose,
     export_vars = c("listOfFiles", "beginTime", "endTime", "windowShift",
                     "minF", "maxF", "threshold", "toFile", "explicitExt",
-                    "outputDirectory"),
+                    "outputDirectory", "f0_floor", "fft_size", "requiem"),
     export_env = environment()
   )
 

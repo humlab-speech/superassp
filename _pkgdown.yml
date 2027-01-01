@@ -70,6 +70,7 @@ reference:
   - trk_zcr
   - trk_acf
   - trk_intensity
+  - trk_intensity_world
 
 - title: "Voice Quality & Aperiodicity"
   desc: >
@@ -107,6 +108,8 @@ reference:
   contents:
   - lst_dysprosody
   - lst_voxit
+  - trk_voxit_contours
+  - lst_world_synthesis
   - lst_vowel_space
   - momel
   - intsint

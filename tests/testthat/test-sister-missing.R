@@ -4,7 +4,8 @@ test_that("every worldr-backed export aborts with the install hint without world
   testthat::local_mocked_bindings(worldr_available = function() FALSE, .package = "superassp")
   wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(wav == "", "sample wav not found")
-  fns <- c("trk_pitch_harvest", "trk_pitch_dio", "trk_cheap_trick", "trk_d4c")
+  fns <- c("trk_pitch_harvest", "trk_pitch_dio", "trk_cheap_trick", "trk_d4c",
+           "trk_intensity_world", "lst_world_synthesis")
   exported <- getNamespaceExports("superassp")
   for (f in fns) {
     expect_true(f %in% exported, info = f)
@@ -26,6 +27,7 @@ test_that("lst_voxit aborts with the install hint without voxitr", {
   wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
   skip_if(wav == "", "sample wav not found")
   expect_error(lst_voxit(wav, verbose = FALSE), "needs the voxitr package")
+  expect_error(trk_voxit_contours(wav, verbose = FALSE), "needs the voxitr package")
 })
 
 test_that("the guards cover every wrapper that calls .require_*()", {
@@ -39,7 +41,8 @@ test_that("the guards cover every wrapper that calls .require_*()", {
     setdiff(out, "fn")
   }
   expect_setequal(hits("require_worldr"),
-                  c("trk_pitch_harvest", "trk_pitch_dio", "trk_cheap_trick", "trk_d4c"))
+                  c("trk_pitch_harvest", "trk_pitch_dio", "trk_cheap_trick",
+                    "trk_d4c", "trk_intensity_world", "lst_world_synthesis"))
   expect_setequal(hits("require_rsacc"), "trk_pitch_sacc")
-  expect_setequal(hits("require_voxitr"), "lst_voxit")
+  expect_setequal(hits("require_voxitr"), c("lst_voxit", "trk_voxit_contours"))
 })
