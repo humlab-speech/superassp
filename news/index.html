@@ -41,6 +41,7 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="superassp-development-version">superassp (development version)<a class="anchor" aria-label="anchor" href="#superassp-development-version"></a></h2>
+<p>The openSMILE feature sets (<code><a href="../reference/lst_emobase.html">lst_emobase()</a></code>, GeMAPS, eGeMAPS, ComParE) no longer crash R on Windows. libopensmile was built with <code>-D__STATIC_LINK</code> and, on Windows, <code>-D__WINDOWS</code>, but the package’s own sources were compiled without them, so the two sides disagreed on class layout and <code>smile_initialize()</code> jumped to a bad address. The Windows test skips and the CI trace diagnostics are gone.</p>
 <p><code><a href="../reference/lst_emobase.html">lst_emobase()</a></code> now runs openSMILE in-process through libopensmile; the <code>SMILExtract</code> executable is no longer built or installed. Audio is decoded with <code>av</code>. Values for 16-bit input are unchanged, now at full float precision rather than the 7 digits of the ARFF file. Changes in behaviour:</p>
 <ul><li>24- and 32-bit input is no longer rounded to 16 bits first, so values differ slightly; for 24-bit files they equal openSMILE’s own.</li>
 <li>
