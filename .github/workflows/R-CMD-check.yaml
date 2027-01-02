@@ -98,6 +98,19 @@ jobs:
           # only documented, justified WARNINGs can pass.
           error-on: '"error"'
 
+      # Diagnostic: which toolchain built libopensmile.a (hypothesis: not R's).
+      - name: openSMILE CMake toolchain (Windows)
+        if: runner.os == 'Windows' && !cancelled()
+        continue-on-error: true
+        shell: bash
+        run: |
+          for f in $(find check -name CMakeCache.txt 2>/dev/null); do
+            echo "== $f"
+            grep -E '^(CMAKE_GENERATOR|CMAKE_C_COMPILER|CMAKE_CXX_COMPILER|CMAKE_CXX_FLAGS|CMAKE_C_FLAGS|CMAKE_BUILD_TYPE):' "$f"
+          done
+          echo "R CC:    $(R CMD config CC)"
+          echo "R CXX17: $(R CMD config CXX17)"
+
       # The openSMILE tests are skipped on Windows because a native crash there
       # kills the whole test run. Call emobase in its own process instead, so a
       # crash is reported without hiding the check results.
@@ -117,13 +130,15 @@ jobs:
           GDB=$(command -v gdb || ls /c/rtools45/*/bin/gdb.exe 2>/dev/null | head -1 || true)
           echo "gdb: ${GDB:-not found}"
           [ -n "$GDB" ] || exit 0
-          RBIN="$(Rscript -e 'cat(file.path(R.home("bin"), "x64", "Rterm.exe"))')"
+          RBIN="$(Rscript -e 'cat(file.path(R.home("bin"), "Rterm.exe"))')"
+          echo "Rterm: $RBIN"
           cat > bt.R <<'EOF'
           library(superassp, lib.loc = "check/superassp.Rcheck")
           lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp"))
           EOF
-          "$GDB" -batch -ex run -ex bt -ex "info sharedlibrary" \
-            --args "$RBIN" --vanilla -f bt.R 2>&1 | tail -80
+          "$GDB" -batch -ex "set pagination off" -ex run -ex bt -ex "thread apply all bt" \
+            -ex "info sharedlibrary" \
+            --args "$RBIN" --vanilla -f bt.R 2>&1 | tail -120
 
       - name: Fail on unexpected R CMD check WARNINGs
         if: always()
