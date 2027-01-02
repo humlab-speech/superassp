@@ -51,7 +51,7 @@ head(as.data.frame(creak))
 #> 3       0.02 0.031346901         0
 #> 4       0.03 0.031346901         0
 #> 5       0.04 0.005675121         0
-#> 6       0.05 0.005072598         0
+#> 6       0.05 0.005072599         0
 ```
 
 Glottal closure instants (GCIs) — the time points used to anchor many
