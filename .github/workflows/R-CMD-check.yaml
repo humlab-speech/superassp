@@ -33,12 +33,6 @@ jobs:
       R_KEEP_PKG_SOURCE: yes
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
-      # CI diagnostic: windows-latest R CMD check has been dying silently
-      # inside the openSMILE eGeMAPS/GeMAPS/ComParE C++ path (see
-      # OPENSMILE_TRACE in src/opensmile_wrapper.cpp). Force the trace on
-      # windows only so we get a stack of "last thing that happened" prints
-      # in 00check.log from the next failing run. Remove once root-caused.
-      SUPERASSP_OPENSMILE_TRACE: ${{ matrix.config.os == 'windows-latest' && '1' || '' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -97,48 +91,6 @@ jobs:
           # Keep this at "error" and enforce warning policy below so that
           # only documented, justified WARNINGs can pass.
           error-on: '"error"'
-
-      # Diagnostic: which toolchain built libopensmile.a (hypothesis: not R's).
-      - name: openSMILE CMake toolchain (Windows)
-        if: runner.os == 'Windows' && !cancelled()
-        continue-on-error: true
-        shell: bash
-        run: |
-          for f in $(find check -name CMakeCache.txt 2>/dev/null); do
-            echo "== $f"
-            grep -E '^(CMAKE_GENERATOR|CMAKE_C_COMPILER|CMAKE_CXX_COMPILER|CMAKE_CXX_FLAGS|CMAKE_C_FLAGS|CMAKE_BUILD_TYPE):' "$f"
-          done
-          echo "R CC:    $(R CMD config CC)"
-          echo "R CXX17: $(R CMD config CXX17)"
-
-      # The openSMILE tests are skipped on Windows because a native crash there
-      # kills the whole test run. Call emobase in its own process instead, so a
-      # crash is reported without hiding the check results.
-      - name: openSMILE emobase smoke test (Windows)
-        if: runner.os == 'Windows' && !cancelled()
-        shell: bash
-        run: |
-          Rscript -e 'library(superassp, lib.loc = "check/superassp.Rcheck"); x <- lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp")); stopifnot(length(x) == 988); cat("emobase OK\n")'
-
-      # Diagnostic: backtrace for the Windows openSMILE segfault. Runs only
-      # when the smoke test failed; never fails the job itself.
-      - name: openSMILE emobase backtrace (Windows, gdb)
-        if: runner.os == 'Windows' && failure()
-        continue-on-error: true
-        shell: bash
-        run: |
-          GDB=$(command -v gdb || ls /c/rtools45/*/bin/gdb.exe 2>/dev/null | head -1 || true)
-          echo "gdb: ${GDB:-not found}"
-          [ -n "$GDB" ] || exit 0
-          RBIN="$(Rscript -e 'cat(file.path(R.home("bin"), "Rterm.exe"))')"
-          echo "Rterm: $RBIN"
-          cat > bt.R <<'EOF'
-          library(superassp, lib.loc = "check/superassp.Rcheck")
-          lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp"))
-          EOF
-          "$GDB" -batch -ex "set pagination off" -ex run -ex bt -ex "thread apply all bt" \
-            -ex "info sharedlibrary" \
-            --args "$RBIN" --vanilla -f bt.R 2>&1 | tail -120
 
       - name: Fail on unexpected R CMD check WARNINGs
         if: always()

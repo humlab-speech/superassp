@@ -64,26 +64,6 @@ void superassp_install_smile_console() {
 
 using namespace Rcpp;
 
-// CI diagnostic: windows-latest R CMD check has been dying silently (no
-// testthat output, no R error) while extracting eGeMAPS/GeMAPS/ComParE
-// features. Unlike a normal R error, a native crash here leaves no trace in
-// the check log because the process terminates mid-write. This trace, gated
-// by an env var so normal runs stay silent, prints and hard-flushes before
-// and after every openSMILE C API call so a windows-latest CI run pinpoints
-// which call kills the process. Remove once the windows crash is root-caused
-// and fixed; see R-CMD-check.yaml for where SUPERASSP_OPENSMILE_TRACE is set.
-static bool opensmile_trace_enabled() {
-  const char *v = std::getenv("SUPERASSP_OPENSMILE_TRACE");
-  return v != nullptr && v[0] != '\0' && std::strcmp(v, "0") != 0;
-}
-
-#define OPENSMILE_TRACE(msg) do { \
-  if (opensmile_trace_enabled()) { \
-    Rcpp::Rcout << "[opensmile_trace] " << msg << std::endl; \
-    R_FlushConsole(); \
-  } \
-} while (0)
-
 // Feature collector class to store results from callback
 class FeatureCollector {
 public:
@@ -155,7 +135,6 @@ static Rcpp::List run_smile(const void *data, int n_bytes, long n_samples,
 
   // openSMILE sets LC_NUMERIC to en_US and leaves it there; R requires "C".
   const std::string numeric_locale = std::setlocale(LC_NUMERIC, NULL);
-  OPENSMILE_TRACE("smile_initialize() with config=" << config_file);
   const smileres_t init = smile_initialize(smile.get(), config_file.c_str(),
                                            static_cast<int>(options.size()), options.data(),
                                            1,      // Log level 1 = warnings only
@@ -168,14 +147,11 @@ static Rcpp::List run_smile(const void *data, int n_bytes, long n_samples,
   check(smile_extsink_set_data_callback(smile.get(), "functionals",
                                         feature_callback, &collector),
         "Failed to set data callback");
-  OPENSMILE_TRACE("writing " << n_bytes << " bytes");
   check(smile_extaudiosource_write_data(smile.get(), "externalAudio", data, n_bytes),
         "Failed to write audio to OpenSMILE");
   check(smile_extaudiosource_set_external_eoi(smile.get(), "externalAudio"),
         "Failed to set end of input");
-  OPENSMILE_TRACE("calling smile_run()");
   check(smile_run(smile.get()), "OpenSMILE processing failed");
-  OPENSMILE_TRACE("smile_run() done, collected=" << collector.collected);
 
   Rcpp::List result = Rcpp::List::create();
   if (!collector.collected) return result;
@@ -216,7 +192,6 @@ List opensmile_extract_cpp(SEXP audio_obj,
                             std::string config_file,
                             std::string feature_set_name = "features",
                             bool verbose = false) {
-  OPENSMILE_TRACE("opensmile_extract_cpp() entered, feature_set_name=" << feature_set_name);
 
   // Validate input
   if (!Rf_inherits(audio_obj, "AsspDataObj")) {

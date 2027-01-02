@@ -6,7 +6,6 @@ emobase_conf <- function(f) {
 }
 
 test_that("lst_emobase matches SMILExtract", {
-  skip_on_os("windows")
   expect_golden(lst_emobase(sample_file("a1.wav")), "a1")
   expect_golden(lst_emobase(golden_file("stereo16k.wav")), "stereo16k")
   expect_golden(lst_emobase(golden_file("pcm24.wav")), "pcm24")
@@ -14,7 +13,6 @@ test_that("lst_emobase matches SMILExtract", {
 })
 
 test_that("same samples in any container give the same values", {
-  skip_on_os("windows")
   ref <- lst_emobase(sample_file("a1.wav"))
   for (f in c("a2.flac", "a3.au", "a32b.wav", "a4.aiff", "a5.nist", "a9.kay", "a64b.wav")) {
     expect_equal(lst_emobase(sample_file(f)), ref, info = f)
@@ -36,7 +34,6 @@ test_that("the emobase window rule equals libassp's on WAV", {
 })
 
 test_that("unusable input fails clearly", {
-  skip_on_os("windows")
   a1 <- sample_file("a1.wav")
   expect_error(lst_emobase(a1, beginTime = 100), "window")
   expect_error(lst_emobase(a1, beginTime = 2, endTime = 1), "window")
@@ -67,12 +64,10 @@ test_that("the off-platform golden bound tolerates noise in near-zero features o
 })
 
 test_that("float WAV is scaled as SMILExtract scales it", {
-  skip_on_os("windows")
   expect_golden(lst_emobase(golden_file("float32.wav")), "float32")
 })
 
 test_that("a window of a 24-bit file equals those samples on their own", {
-  skip_on_os("windows")
   full <- golden_file("pcm24.wav")
   cut <- tempfile(fileext = ".wav")
   x <- av::read_audio_bin(full)[(0.2 * 44100 + 1):(0.6 * 44100 + 1)]
@@ -87,7 +82,6 @@ test_that("a window of a 24-bit file equals those samples on their own", {
 })
 
 test_that("lst_emobase leaves LC_NUMERIC alone", {
-  skip_on_os("windows")
   Sys.setlocale("LC_NUMERIC", "C")
   lst_emobase(sample_file("a1.wav"))
   expect_identical(Sys.getlocale("LC_NUMERIC"), "C")

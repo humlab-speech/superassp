@@ -1,5 +1,11 @@
 # superassp (development version)
 
+The openSMILE feature sets (`lst_emobase()`, GeMAPS, eGeMAPS, ComParE) no longer
+crash R on Windows. libopensmile was built with `-D__STATIC_LINK` and, on
+Windows, `-D__WINDOWS`, but the package's own sources were compiled without
+them, so the two sides disagreed on class layout and `smile_initialize()` jumped
+to a bad address. The Windows test skips and the CI trace diagnostics are gone.
+
 `lst_emobase()` now runs openSMILE in-process through libopensmile; the
 `SMILExtract` executable is no longer built or installed. Audio is decoded with
 `av`. Values for 16-bit input are unchanged, now at full float precision rather
