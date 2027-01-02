@@ -51,8 +51,8 @@ superassp:::superassp_summary()
 #> lst_eGeMAPS                     egm                     (88 tracks)
 #> lst_emobase                     emb                    (988 tracks)
 #> trk_covarep_env_te              ete                            mcep
-#> trk_pitch_dio                    f0                              f0
-#> trk_pitch_harvest                f0                              f0
+#> trk_pitch_dio                    f0                      f0,voicing
+#> trk_pitch_harvest                f0                      f0,voicing
 #> trk_pitch_rapt                   f0                              f0
 #> trk_pitch_reaper                 f0                              f0
 #> trk_pitch_swipe                  f0                              f0
@@ -101,7 +101,9 @@ superassp:::superassp_summary()
 #> trk_covarep_vq_gci              vqg                      (5 tracks)
 #> lst_vq_vat                      vqv                                
 #> trk_vuv                         vuv                         voicing
+#> trk_voxit_contours              vxc                      (6 tracks)
 #> lst_voxit                       vxt                                
+#> trk_intensity_world            wint                       intensity
 #> trk_pitch_yin                   yip                         F0,prob
 #> trk_zcr                         zcr                         ZCR[Hz]
 ```

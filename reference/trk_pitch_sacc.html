@@ -56,7 +56,8 @@
 <span>  outputDirectory <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  include_posteriors <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -103,6 +104,10 @@
 <dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
 <dd><p>Integer. Number of cores; <code>NULL</code> uses <code>detectCores() - 1</code>.</p></dd>
 
+
+<dt id="arg-include-posteriors">include_posteriors<a class="anchor" aria-label="anchor" href="#arg-include-posteriors"></a></dt>
+<dd><p>Logical. Add a <code>log_posteriors</code> track (one row per frame, 68 columns: "no pitch" followed by the 67 pitch classes from low to high) from <code><a href="https://humlab-speech.github.io/rsacc/reference/sacc.html" class="external-link">rsacc::sacc()</a></code>. Default <code>FALSE</code>.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -111,6 +116,9 @@
 
   <dt><code>p_voiced</code></dt>
 <dd><p>REAL32, voicing probability before the contour search, 0-1.</p></dd>
+
+  <dt><code>log_posteriors</code></dt>
+<dd><p>REAL32, present only when <code>include_posteriors = TRUE</code>; one row per frame, 68 columns.</p></dd>
 
 
 </dl><p>Frame rate is 100 Hz. If <code>toFile = TRUE</code>, the number of files written.</p>

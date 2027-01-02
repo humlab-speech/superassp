@@ -12,6 +12,13 @@ rather than the 7 digits of the ARFF file. Changes in behaviour:
   differ slightly; for 24-bit files they equal openSMILE’s own.
 - `beginTime`/`endTime` windows are sample-exact for every format (they
   were not for flac, mp3, ogg, aiff and 24-bit WAV).
+- (all wrappers) Time windows on audio decoded by `av` are now
+  sample-exact. `av` does not seek accurately, so
+  [`read_audio()`](https://humlab-speech.github.io/superassp/reference/read_audio.md)
+  and the wrappers that decode with it returned too many or too few
+  samples for a window, or started late (an ogg window of 1-2 s held
+  half a second of audio). Results for windowed flac, aiff, mp3, mp4,
+  ogg and 24-bit input change.
 - A signal shorter than 40 ms is an error instead of 988 `NA` values.
 - openSMILE LSP frequencies, LPC functionals and formant statistics
   depend on floating-point rounding and can differ between platforms,
@@ -195,6 +202,39 @@ are dropped; derive them from `voxit_prep()` contours if needed):
 The earlier `intensity_mean_db` calculation used the CheapTrick
 spectrogram on the wrong axis (it produced one value per frequency bin
 instead of per frame). This is corrected by using `voxitr`.
+
+Additional WORLD, SAcC and Voxit outputs are now exposed:
+
+- [`trk_intensity_world()`](https://humlab-speech.github.io/superassp/reference/trk_intensity_world.md)
+  returns the WORLD spectrum-envelope intensity track from
+  [`worldr::envelope_power()`](https://humlab-speech.github.io/worldr/reference/envelope_power.html)
+  (dB relative to the recording’s maximum by default, or linear relative
+  power with `dB = FALSE`). This is distinct from the Praat dB SPL
+  [`trk_intensity()`](https://humlab-speech.github.io/superassp/reference/trk_intensity.md).
+- [`trk_pitch_harvest()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_harvest.md)
+  and
+  [`trk_pitch_dio()`](https://humlab-speech.github.io/superassp/reference/trk_pitch_dio.md)
+  add a `voicing` track by default (`include_voicing = TRUE`, from
+  worldr’s `vuv`). DIO also gains `channels_in_octave` and `target_fs`
+  arguments.
+- `trk_pitch_sacc(include_posteriors = TRUE)` adds the 68-column
+  `log_posteriors` track from
+  [`rsacc::sacc()`](https://humlab-speech.github.io/rsacc/reference/sacc.html).
+- [`trk_d4c()`](https://humlab-speech.github.io/superassp/reference/trk_d4c.md)
+  gains `f0_floor` and `fft_size` to match CheapTrick’s FFT size, and
+  `requiem = TRUE` to return
+  [`worldr::d4c_requiem()`](https://humlab-speech.github.io/worldr/reference/d4c.html)’s
+  `band_aperiodicity` track.
+- [`trk_voxit_contours()`](https://humlab-speech.github.io/superassp/reference/trk_voxit_contours.md)
+  exposes the
+  [`voxitr::voxit_prep()`](https://humlab-speech.github.io/voxitr/reference/voxit_prep.html)
+  contours as tracks (`f0`, `f0_world`, `vuv`, `vuv_world`, `intensity`,
+  `sps`, and optionally `spectrogram` and `aperiodicity`).
+- [`lst_world_synthesis()`](https://humlab-speech.github.io/superassp/reference/lst_world_synthesis.md)
+  reruns a recording through the WORLD vocoder
+  ([`worldr::synthesis()`](https://humlab-speech.github.io/worldr/reference/synthesis.html)
+  or `synthesis_requiem()`) and returns the synthesised samples, or
+  writes an audio file when `toFile = TRUE`.
 
 ### Breaking changes
 
