@@ -1,3 +1,11 @@
+# Errors from decoding or from openSMILE, re-raised with the file they concern.
+.smile_call <- function(expr, file) {
+  tryCatch(expr, error = function(e) {
+    cli::cli_abort("openSMILE feature extraction failed for {.file {basename(file)}}.",
+                   parent = e)
+  })
+}
+
 #' Generic OpenSMILE Feature Extraction using C++
 #'
 #' Internal function that extracts OpenSMILE features using the C++ implementation
@@ -53,7 +61,8 @@ opensmile_extract_generic <- function(file, config_name, config_dir,
   }
 
   # Call C++ extraction function
-  result <- opensmile_extract_cpp(audio_obj, config_file, feature_set_name, verbose)
+  result <- .smile_call(
+    opensmile_extract_cpp(audio_obj, config_file, feature_set_name, verbose), file)
 
   if (.opensmile_trace) {
     cat("[opensmile_trace] R: opensmile_extract_cpp() returned\n")
