@@ -107,6 +107,24 @@ jobs:
         run: |
           Rscript -e 'library(superassp, lib.loc = "check/superassp.Rcheck"); x <- lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp")); stopifnot(length(x) == 988); cat("emobase OK\n")'
 
+      # Diagnostic: backtrace for the Windows openSMILE segfault. Runs only
+      # when the smoke test failed; never fails the job itself.
+      - name: openSMILE emobase backtrace (Windows, gdb)
+        if: runner.os == 'Windows' && failure()
+        continue-on-error: true
+        shell: bash
+        run: |
+          GDB=$(command -v gdb || ls /c/rtools45/*/bin/gdb.exe 2>/dev/null | head -1 || true)
+          echo "gdb: ${GDB:-not found}"
+          [ -n "$GDB" ] || exit 0
+          RBIN="$(Rscript -e 'cat(file.path(R.home("bin"), "x64", "Rterm.exe"))')"
+          cat > bt.R <<'EOF'
+          library(superassp, lib.loc = "check/superassp.Rcheck")
+          lst_emobase(system.file("samples", "sustained", "a1.wav", package = "superassp"))
+          EOF
+          "$GDB" -batch -ex run -ex bt -ex "info sharedlibrary" \
+            --args "$RBIN" --vanilla -f bt.R 2>&1 | tail -80
+
       - name: Fail on unexpected R CMD check WARNINGs
         if: always()
         shell: bash
