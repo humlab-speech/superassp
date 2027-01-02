@@ -1,1 +1,2 @@
 tests/testthat/golden/** -text
+inst/opensmile/config/** text eol=lf

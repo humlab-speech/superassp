@@ -1700,7 +1700,9 @@ int cFileConfigReader::addLine(int n, const char *line, int lineNr)
 
 void cConfigFileBuffer::loadFile(const char *filename, FILE *f) {
   std::ifstream is;
-  is = std::ifstream(filename, std::ifstream::in);   
+  // binary: text mode on Windows folds CRLF while tellg() counts the raw bytes,
+  // so read() returned fewer bytes than size_ and the tail was zero-filled.
+  is = std::ifstream(filename, std::ifstream::in | std::ifstream::binary);
   if (is) {
     // get length of file:
     is.seekg(0, is.end);
