@@ -320,8 +320,6 @@ Signal energy, zero-crossings, autocorrelation, and intensity.
   : Track short-term autocorrelation function
 - [`trk_intensity()`](https://humlab-speech.github.io/superassp/reference/trk_intensity.md)
   : Sound intensity contour
-- [`trk_intensity_world()`](https://humlab-speech.github.io/superassp/reference/trk_intensity_world.md)
-  : WORLD Intensity Contour (via worldr)
 
 ## Voice Quality & Aperiodicity
 
@@ -390,10 +388,6 @@ Prosodic features, rhythm, articulation complexity, and pitch modelling.
   : Extract Dysprosody Prosodic Features
 - [`lst_voxit()`](https://humlab-speech.github.io/superassp/reference/lst_voxit.md)
   : Extract Voxit prosodic complexity measures (via voxitr)
-- [`trk_voxit_contours()`](https://humlab-speech.github.io/superassp/reference/trk_voxit_contours.md)
-  : Voxit contour tracks (via voxitr)
-- [`lst_world_synthesis()`](https://humlab-speech.github.io/superassp/reference/lst_world_synthesis.md)
-  : WORLD Vocoder Resynthesis (via worldr)
 - [`lst_vowel_space()`](https://humlab-speech.github.io/superassp/reference/lst_vowel_space.md)
   : Vowel space analysis (F1×F2 area ratio)
 - [`momel()`](https://humlab-speech.github.io/superassp/reference/momel.md)

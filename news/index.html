@@ -45,7 +45,6 @@
 <ul><li>24- and 32-bit input is no longer rounded to 16 bits first, so values differ slightly; for 24-bit files they equal openSMILE’s own.</li>
 <li>
 <code>beginTime</code>/<code>endTime</code> windows are sample-exact for every format (they were not for flac, mp3, ogg, aiff and 24-bit WAV).</li>
-<li>(all wrappers) Time windows on audio decoded by <code>av</code> are now sample-exact. <code>av</code> does not seek accurately, so <code><a href="../reference/read_audio.html">read_audio()</a></code> and the wrappers that decode with it returned too many or too few samples for a window, or started late (an ogg window of 1-2 s held half a second of audio). Results for windowed flac, aiff, mp3, mp4, ogg and 24-bit input change.</li>
 <li>A signal shorter than 40 ms is an error instead of 988 <code>NA</code> values.</li>
 <li>openSMILE LSP frequencies, LPC functionals and formant statistics depend on floating-point rounding and can differ between platforms, mostly by less than 1%. Compare them across machines with that in mind.</li>
 <li>Float WAV input is scaled as openSMILE’s own reader does it. Samples beyond full scale are clipped by the decoder.</li>
@@ -110,20 +109,7 @@
 </tr><tr><td><code>lz_complexity_voiced</code></td>
 <td>no Voxit field; use <code><a href="https://humlab-speech.github.io/voxitr/reference/lz_complexity.html" class="external-link">voxitr::lz_complexity()</a></code> on the contour</td>
 </tr></tbody></table><p>The earlier <code>intensity_mean_db</code> calculation used the CheapTrick spectrogram on the wrong axis (it produced one value per frequency bin instead of per frame). This is corrected by using <code>voxitr</code>.</p>
-<p>Additional WORLD, SAcC and Voxit outputs are now exposed:</p>
-<ul><li>
-<code><a href="../reference/trk_intensity_world.html">trk_intensity_world()</a></code> returns the WORLD spectrum-envelope intensity track from <code><a href="https://humlab-speech.github.io/worldr/reference/envelope_power.html" class="external-link">worldr::envelope_power()</a></code> (dB relative to the recording’s maximum by default, or linear relative power with <code>dB = FALSE</code>). This is distinct from the Praat dB SPL <code><a href="../reference/trk_intensity.html">trk_intensity()</a></code>.</li>
-<li>
-<code><a href="../reference/trk_pitch_harvest.html">trk_pitch_harvest()</a></code> and <code><a href="../reference/trk_pitch_dio.html">trk_pitch_dio()</a></code> add a <code>voicing</code> track by default (<code>include_voicing = TRUE</code>, from worldr’s <code>vuv</code>). DIO also gains <code>channels_in_octave</code> and <code>target_fs</code> arguments.</li>
-<li>
-<code>trk_pitch_sacc(include_posteriors = TRUE)</code> adds the 68-column <code>log_posteriors</code> track from <code><a href="https://humlab-speech.github.io/rsacc/reference/sacc.html" class="external-link">rsacc::sacc()</a></code>.</li>
-<li>
-<code><a href="../reference/trk_d4c.html">trk_d4c()</a></code> gains <code>f0_floor</code> and <code>fft_size</code> to match CheapTrick’s FFT size, and <code>requiem = TRUE</code> to return <code><a href="https://humlab-speech.github.io/worldr/reference/d4c.html" class="external-link">worldr::d4c_requiem()</a></code>’s <code>band_aperiodicity</code> track.</li>
-<li>
-<code><a href="../reference/trk_voxit_contours.html">trk_voxit_contours()</a></code> exposes the <code><a href="https://humlab-speech.github.io/voxitr/reference/voxit_prep.html" class="external-link">voxitr::voxit_prep()</a></code> contours as tracks (<code>f0</code>, <code>f0_world</code>, <code>vuv</code>, <code>vuv_world</code>, <code>intensity</code>, <code>sps</code>, and optionally <code>spectrogram</code> and <code>aperiodicity</code>).</li>
-<li>
-<code><a href="../reference/lst_world_synthesis.html">lst_world_synthesis()</a></code> reruns a recording through the WORLD vocoder (<code><a href="https://humlab-speech.github.io/worldr/reference/synthesis.html" class="external-link">worldr::synthesis()</a></code> or <code>synthesis_requiem()</code>) and returns the synthesised samples, or writes an audio file when <code>toFile = TRUE</code>.</li>
-</ul></div>
+</div>
 <div class="section level3">
 <h3 id="breaking-changes-3-4-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-3-4-0"></a></h3>
 <ul><li><p><code><a href="../reference/trk_pitch_harvest.html">trk_pitch_harvest()</a></code>, <code><a href="../reference/trk_pitch_dio.html">trk_pitch_dio()</a></code>, <code><a href="../reference/trk_cheap_trick.html">trk_cheap_trick()</a></code> and <code><a href="../reference/trk_d4c.html">trk_d4c()</a></code> now require the suggested <code>worldr</code> package and delegate to it; their values, frame grids, and some arguments differ from the bundled implementations. <code><a href="../reference/trk_pitch_harvest.html">trk_pitch_harvest()</a></code> is now Harvest rather than DIO. <code>voicing_threshold</code> is removed from these wrappers; DIO’s equivalent is <code>allowed_range</code>.</p></li>

@@ -26,10 +26,7 @@ trk_d4c(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL,
-  f0_floor = 71,
-  fft_size = NULL,
-  requiem = FALSE
+  n_cores = NULL
 )
 ```
 
@@ -91,34 +88,11 @@ trk_d4c(
 
   Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
-- f0_floor:
-
-  Numeric. Lower F0 bound used to choose the FFT size, matching
-  [`trk_cheap_trick`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md).
-  Default 71; `NULL` uses worldr's default.
-
-- fft_size:
-
-  Numeric. Explicit even FFT size for D4C. Overrides `f0_floor`. Must
-  match the size used by
-  [`trk_cheap_trick`](https://humlab-speech.github.io/superassp/reference/trk_cheap_trick.md)
-  when the two outputs will be used together. Default `NULL`.
-
-- requiem:
-
-  Logical. Use
-  [`worldr::d4c_requiem()`](https://humlab-speech.github.io/worldr/reference/d4c.html)
-  and return a `band_aperiodicity` track (dB at 0 Hz, each multiple of 3
-  kHz, and fs/2) instead of the full `aperiodicity` track. `f0_floor`
-  and `fft_size` are ignored in this mode. Default `FALSE`.
-
 ## Value
 
-If `toFile = FALSE`, an `AsspDataObj` with an `aperiodicity` track (0-1)
-when `requiem = FALSE`, or a `band_aperiodicity` track when
-`requiem = TRUE`; or a list for multiple files. Frame rate is
-`1000 / windowShift` Hz. If `toFile = TRUE`, the number of files
-written.
+If `toFile = FALSE`, an `AsspDataObj` with an `aperiodicity` track
+(0-1), or a list for multiple files. Frame rate is `1000 / windowShift`
+Hz. If `toFile = TRUE`, the number of files written.
 
 ## Examples
 

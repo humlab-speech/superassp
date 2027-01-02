@@ -59,10 +59,7 @@
 <span>  outputDirectory <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  verbose <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  parallel <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  f0_floor <span class="op">=</span> <span class="fl">71</span>,</span>
-<span>  fft_size <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  requiem <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span>  n_cores <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -121,22 +118,10 @@
 <dt id="arg-n-cores">n_cores<a class="anchor" aria-label="anchor" href="#arg-n-cores"></a></dt>
 <dd><p>Integer. Number of cores; <code>NULL</code> uses <code>detectCores() - 1</code>.</p></dd>
 
-
-<dt id="arg-f-floor">f0_floor<a class="anchor" aria-label="anchor" href="#arg-f-floor"></a></dt>
-<dd><p>Numeric. Lower F0 bound used to choose the FFT size, matching <code><a href="trk_cheap_trick.html">trk_cheap_trick</a></code>. Default 71; <code>NULL</code> uses worldr's default.</p></dd>
-
-
-<dt id="arg-fft-size">fft_size<a class="anchor" aria-label="anchor" href="#arg-fft-size"></a></dt>
-<dd><p>Numeric. Explicit even FFT size for D4C. Overrides <code>f0_floor</code>. Must match the size used by <code><a href="trk_cheap_trick.html">trk_cheap_trick</a></code> when the two outputs will be used together. Default <code>NULL</code>.</p></dd>
-
-
-<dt id="arg-requiem">requiem<a class="anchor" aria-label="anchor" href="#arg-requiem"></a></dt>
-<dd><p>Logical. Use <code><a href="https://humlab-speech.github.io/worldr/reference/d4c.html" class="external-link">worldr::d4c_requiem()</a></code> and return a <code>band_aperiodicity</code> track (dB at 0 Hz, each multiple of 3 kHz, and fs/2) instead of the full <code>aperiodicity</code> track. <code>f0_floor</code> and <code>fft_size</code> are ignored in this mode. Default <code>FALSE</code>.</p></dd>
-
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>If <code>toFile = FALSE</code>, an <code>AsspDataObj</code> with an <code>aperiodicity</code> track (0-1) when <code>requiem = FALSE</code>, or a <code>band_aperiodicity</code> track when <code>requiem = TRUE</code>; or a list for multiple files. Frame rate is <code>1000 / windowShift</code> Hz. If <code>toFile = TRUE</code>, the number of files written.</p>
+    <p>If <code>toFile = FALSE</code>, an <code>AsspDataObj</code> with an <code>aperiodicity</code> track (0-1), or a list for multiple files. Frame rate is <code>1000 / windowShift</code> Hz. If <code>toFile = TRUE</code>, the number of files written.</p>
     </div>
 
     <div class="section level2">

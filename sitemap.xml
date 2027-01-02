@@ -171,7 +171,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/lst_voxit.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/lst_vq.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/lst_vq_vat.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/lst_world_synthesis.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/makeOutputDirectory.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/merge_json_tracks.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/momel.html</loc></url>
@@ -234,7 +233,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_hmpd.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_iaif_vat.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_intensity.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/trk_intensity_world.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_lar.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_lpc.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_lps_spectrum.html</loc></url>
@@ -266,7 +264,6 @@
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_rms.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_spectral_moments.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_tandem.html</loc></url>
-<url><loc>https://humlab-speech.github.io/superassp/reference/trk_voxit_contours.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_vuv.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/trk_zcr.html</loc></url>
 <url><loc>https://humlab-speech.github.io/superassp/reference/ucnv_bark_to_hz.html</loc></url>

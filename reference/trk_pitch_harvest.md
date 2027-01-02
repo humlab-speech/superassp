@@ -22,8 +22,7 @@ trk_pitch_harvest(
   outputDirectory = NULL,
   verbose = TRUE,
   parallel = NULL,
-  n_cores = NULL,
-  include_voicing = TRUE
+  n_cores = NULL
 )
 ```
 
@@ -80,18 +79,11 @@ trk_pitch_harvest(
 
   Integer. Number of cores; `NULL` uses `detectCores() - 1`.
 
-- include_voicing:
-
-  Logical. Add a `voicing` track (1 voiced, 0 unvoiced) from
-  [`worldr::harvest()`](https://humlab-speech.github.io/worldr/reference/harvest.html)'s
-  `vuv`. Default `TRUE`; set `FALSE` for the single `f0` track.
-
 ## Value
 
 If `toFile = FALSE`, an `AsspDataObj` with an `f0` track (Hz, 0 for
-unvoiced frames) and, when `include_voicing = TRUE`, a `voicing` track
-(1 voiced, 0 unvoiced); or a list of them for multiple files. Frame rate
-is `1000 / windowShift` Hz. If `toFile = TRUE`, the number of files
+unvoiced frames), or a list of them for multiple files. Frame rate is
+`1000 / windowShift` Hz. If `toFile = TRUE`, the number of files
 written.
 
 ## Examples
@@ -101,20 +93,19 @@ wav <- system.file("samples", "sustained", "a1.wav", package = "superassp")
 # \donttest{
 f0 <- trk_pitch_harvest(wav, toFile = FALSE, verbose = FALSE)
 head(as.data.frame(f0))
-#>   frame_time f0 voicing
-#> 1       0.00  0       0
-#> 2       0.01  0       0
-#> 3       0.02  0       0
-#> 4       0.03  0       0
-#> 5       0.04  0       0
-#> 6       0.05  0       0
+#>   frame_time f0
+#> 1       0.00  0
+#> 2       0.01  0
+#> 3       0.02  0
+#> 4       0.03  0
+#> 5       0.04  0
+#> 6       0.05  0
 trk_pitch_harvest(wav, minF = 75, maxF = 300, toFile = FALSE, verbose = FALSE)
 #> In-memory Assp Data Object
 #> Format: SSFF (binary)
 #> 404 records at 100 Hz
 #> Duration: 4.040000 s
-#> Number of tracks: 2 
+#> Number of tracks: 1 
 #>   f0 (1 fields)
-#>   voicing (1 fields)
 # }
 ```
