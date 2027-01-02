@@ -9,6 +9,11 @@ than the 7 digits of the ARFF file. Changes in behaviour:
   slightly; for 24-bit files they equal openSMILE's own.
 * `beginTime`/`endTime` windows are sample-exact for every format (they were not
   for flac, mp3, ogg, aiff and 24-bit WAV).
+* (all wrappers) Time windows on audio decoded by `av` are now sample-exact.
+  `av` does not seek accurately, so `read_audio()` and the wrappers that decode
+  with it returned too many or too few samples for a window, or started late
+  (an ogg window of 1-2 s held half a second of audio). Results for windowed
+  flac, aiff, mp3, mp4, ogg and 24-bit input change.
 * A signal shorter than 40 ms is an error instead of 988 `NA` values.
 * openSMILE LSP frequencies, LPC functionals and formant statistics depend on
   floating-point rounding and can differ between platforms, mostly by less than

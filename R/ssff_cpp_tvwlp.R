@@ -138,10 +138,7 @@ trk_formant_tvwlp <- function(listOfFiles,
       orig_sr <- as.numeric(media_info(file_path)$audio$sample_rate)
 
       invisible(utils::capture.output(
-        audio_data <- av::read_audio_bin(
-          audio = file_path,
-          start_time  = if (bt > 0) bt else NULL,
-          end_time    = if (et > 0) et else NULL,
+        audio_data <- .av_read_window(file_path, bt, et,
           channels    = 1,
           sample_rate = 8000L
         ),

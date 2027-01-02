@@ -161,10 +161,7 @@ trk_pitch_crepe <- function(listOfFiles,
 
     # -- Load audio ----------------------------------------------------------
     invisible(utils::capture.output(
-      audio_data <- av::read_audio_bin(
-        audio = origSoundFile,
-        start_time = if (bt > 0) bt else NULL,
-        end_time = if (et > 0) et else NULL,
+      audio_data <- .av_read_window(origSoundFile, bt, et,
         channels = 1,
         sample_rate = target_sr
       ),

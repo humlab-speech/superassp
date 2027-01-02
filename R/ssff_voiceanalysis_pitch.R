@@ -99,10 +99,7 @@ trk_pitch_vat <- function(listOfFiles,
     bt <- beginTime[i]; et <- endTime[i]
     tryCatch({
       invisible(utils::capture.output(
-        audio_data <- av::read_audio_bin(
-          audio = file_path,
-          start_time = if (bt > 0) bt else NULL,
-          end_time   = if (et > 0) et else NULL,
+        audio_data <- .av_read_window(file_path, bt, et,
           channels = 1, sample_rate = target_sr
         ), type = "message"))
 

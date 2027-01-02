@@ -96,11 +96,10 @@ av_to_asspDataObj <- function(file_path, start_time = 0, end_time = NULL,
   decode <- tryCatch({
     audio_data <- NULL
     invisible(utils::capture.output(
-      audio_data <- av::read_audio_bin(file_path,
-                                       channels    = probe$channels,
-                                       start_time  = probe$start_time,
-                                       end_time    = probe$end_time,
-                                       sample_rate = probe$target_sample_rate),
+      audio_data <- .av_read_window(file_path, probe$start_time,
+                                    if (is.null(end_time)) 0 else probe$end_time,
+                                    channels    = probe$channels,
+                                    sample_rate = probe$target_sample_rate),
       type = "message"
     ))
     list(success = TRUE, data = audio_data)
