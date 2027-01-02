@@ -24,7 +24,7 @@ if [ ! -f "$PKG_ROOT/src/Makevars.in" ]; then
   exit 1
 fi
 
-sed "s|@MACOS_CXX_INCLUDE@|$MACOS_CXX_INCLUDE|" \
+sed -e "s|@MACOS_CXX_INCLUDE@|$MACOS_CXX_INCLUDE|" -e "s|@OPENSMILE_WIN_DEFS@||" \
   "$PKG_ROOT/src/Makevars.in" > "$PKG_ROOT/src/Makevars"
 
 if ! command -v cmake >/dev/null 2>&1; then
